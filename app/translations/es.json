@@ -1,48 +1,4 @@
 {
-  "tour": {
-    "skip": "Omitir",
-    "back": "Atrás",
-    "next": "Siguiente",
-    "done": "Entendido",
-    "quick-tip": "Aviso rápido",
-    "replay": "Ver guía de nuevo",
-    "balance": {
-      "title": "Tu balance total",
-      "body": "Muestra tus ZEC disponibles. En {app} solo se gastan fondos blindados (privados); si recibes fondos transparentes, la app te avisará para blindarlos."
-    },
-    "sync": {
-      "title": "Sincronización con la red",
-      "body": "Aquí ves el progreso mientras {app} busca tus transacciones en la red, empezando por las más recientes."
-    },
-    "receive": {
-      "title": "Recibe ZEC",
-      "body": "Toca aquí para ver tu código QR y compartir tu dirección blindada (privada) o transparente."
-    },
-    "send": {
-      "title": "Envía pagos y mensajes",
-      "body": "Envía ZEC escaneando un QR o pegando una dirección. En envíos blindados incluso puedes incluir una nota privada (memo)."
-    },
-    "swap": {
-      "title": "Intercambia tus fondos",
-      "body": "Convierte ZEC a otras criptomonedas (o viceversa) sin salir de la aplicación."
-    },
-    "menu": {
-      "title": "Más opciones y ajustes",
-      "body": "Desde aquí accedes a tu libreta de direcciones, servidores, idioma y la configuración avanzada de tu billetera."
-    },
-    "seed": {
-      "title": "Guarda tu frase semilla",
-      "body": "Es la única llave para recuperar tus fondos. Encuéntrala aquí en el menú, anótala en papel y nunca la compartas con nadie."
-    },
-    "seed-card": {
-      "title": "Guarda tu frase semilla",
-      "body": "Es la única llave para recuperar tus fondos. Toca esta tarjeta para anotarla en papel y nunca la compartas con nadie."
-    },
-    "transparent": {
-      "title": "Tienes fondos transparentes",
-      "body": "Recibiste ZEC en una dirección transparente. Toca {shield} para pasarlos a tu saldo privado antes de gastarlos."
-    }
-  },
   "wait": "Por favor espere...",
   "updating": {
     "firstlaunchingmessage-title": "Optimizando {app}",
@@ -1725,5 +1681,49 @@
     "fail-title": "No se pudo guardar la billetera",
     "fail-body": "El almacenamiento del dispositivo está lleno. Libera espacio e inténtalo de nuevo.",
     "retry": "Reintentar"
+  },
+  "tour": {
+    "skip": "Omitir",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "done": "Entendido",
+    "quick-tip": "Aviso rápido",
+    "replay": "Ver guía de nuevo",
+    "balance": {
+      "title": "Tu balance total",
+      "body": "Muestra tus {currency} disponibles. En {app} solo se gastan fondos blindados (privados); si recibes fondos transparentes, la app te avisará para blindarlos."
+    },
+    "sync": {
+      "title": "Sincronización con la red",
+      "body": "Aquí ves el progreso mientras {app} busca tus transacciones en la red, empezando por las más recientes."
+    },
+    "receive": {
+      "title": "Recibe {currency}",
+      "body": "Toca aquí para ver tu código QR y compartir tu dirección blindada (privada) o transparente."
+    },
+    "send": {
+      "title": "Envía pagos y mensajes",
+      "body": "Envía {currency} escaneando un QR o pegando una dirección. En envíos blindados incluso puedes incluir una nota privada (memo)."
+    },
+    "swap": {
+      "title": "Intercambia tus fondos",
+      "body": "Convierte {currency} a otras criptomonedas (o viceversa) sin salir de la aplicación."
+    },
+    "menu": {
+      "title": "Más opciones y ajustes",
+      "body": "Desde aquí accedes a tu libreta de direcciones, servidores, idioma y la configuración avanzada de tu billetera."
+    },
+    "seed": {
+      "title": "Guarda tu frase semilla",
+      "body": "Es la única llave para recuperar tus fondos. Encuéntrala aquí en el menú, anótala en papel y nunca la compartas con nadie."
+    },
+    "seed-card": {
+      "title": "Guarda tu frase semilla",
+      "body": "Es la única llave para recuperar tus fondos. Toca esta tarjeta para anotarla en papel y nunca la compartas con nadie."
+    },
+    "transparent": {
+      "title": "Tienes fondos transparentes",
+      "body": "Recibiste {currency} en una dirección transparente. Toca {shield} para pasarlos a tu saldo privado antes de gastarlos."
+    }
   }
 }
