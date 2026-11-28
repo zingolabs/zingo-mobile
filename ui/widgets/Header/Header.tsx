@@ -56,7 +56,8 @@ import { hostOf } from '@screens/Server/useCustomServer';
 import MixnetIcon from '@ui/primitives/Icons/MixnetIcon';
 import { viewPhase } from '@app/walletBackend/transforms/mixnetView';
 import BalanceRow from './components/BalanceRow';
-import PriceRow from './components/PriceRow';
+import PriceRow, { CARD_MARGIN_TOP } from './components/PriceRow';
+import { TourTarget } from '@app/context/spotlightTour';
 import { MenuMorphIcon } from '@ui/widgets/MenuMorphIcon';
 import { ChevronLeft } from '@ui/primitives/Icons/Chevron';
 import { AvatarCategory } from '@ui/widgets/Avatar';
@@ -135,6 +136,7 @@ const Header: React.FunctionComponent<HeaderProps> = ({
 }) => {
   const navigation = useNavigation<WalletNavigation>();
   const route = useRoute();
+  const onHistory = route.name === Route.History;
   const context = useContext(ContextAppLoaded);
   const {
     totalBalance,
@@ -253,6 +255,21 @@ const Header: React.FunctionComponent<HeaderProps> = ({
   };
 
   const hasTitle = !!title || !!titleElement;
+  const balanceRow = (
+    <BalanceRow
+      noBalance={noBalance}
+      noPrivacy={noPrivacy}
+      setPrivacyOption={setPrivacyOption}
+      privacy={privacy}
+      translate={translate}
+      totalBalance={totalBalance}
+      info={info}
+      zecPrice={zecPrice}
+      server={server}
+      receivedLegend={receivedLegend}
+      onUsdRowLayout={onUsdRowLayout}
+    />
+  );
 
   return (
     <>
@@ -298,33 +315,37 @@ const Header: React.FunctionComponent<HeaderProps> = ({
             </View>
           </View>
 
-          <BalanceRow
-            noBalance={noBalance}
-            noPrivacy={noPrivacy}
-            setPrivacyOption={setPrivacyOption}
-            privacy={privacy}
-            translate={translate}
-            totalBalance={totalBalance}
-            info={info}
-            zecPrice={zecPrice}
-            server={server}
-            receivedLegend={receivedLegend}
-            onUsdRowLayout={onUsdRowLayout}
-          />
+          {noBalance ? (
+            balanceRow
+          ) : (
+            <TourTarget
+              id="balance"
+              active={onHistory}
+              style={{ alignItems: 'center' }}
+            >
+              {balanceRow}
+            </TourTarget>
+          )}
 
           {!noBalance && !noSyncingStatus && (
-            <SyncLine
-              server={server}
-              netInfo={netInfo}
-              percentage={percentageOutputsScanned}
-              syncInProgress={syncInProgress}
-              translate={translate}
-              opening={
-                switching.kind === 'opening' ? switching.wallet.meta.name : ''
-              }
-              health={serverHealth}
-              onDefaultBack={askDefaultBack}
-            />
+            <TourTarget
+              id="sync"
+              active={onHistory}
+              style={{ marginTop: CARD_MARGIN_TOP }}
+            >
+              <SyncLine
+                server={server}
+                netInfo={netInfo}
+                percentage={percentageOutputsScanned}
+                syncInProgress={syncInProgress}
+                translate={translate}
+                opening={
+                  switching.kind === 'opening' ? switching.wallet.meta.name : ''
+                }
+                health={serverHealth}
+                onDefaultBack={askDefaultBack}
+              />
+            </TourTarget>
           )}
 
           {!noBalance && !noPriceRow && (
@@ -457,34 +478,36 @@ const Header: React.FunctionComponent<HeaderProps> = ({
                   </Pressable>
                 </Animated.View>
               )}
-              <Pressable
-                kind="icon"
-                hitSlop={slopFor(24)}
-                testID="header.drawmenu"
-                accessible={true}
-                accessibilityLabel={translate('menudrawer-acc') as string}
-                onPress={toggleMenuDrawer}
-              >
-                <MenuMorphIcon />
-                {menuDot !== null && (
-                  <View
-                    testID="header.menudot"
-                    pointerEvents="none"
-                    style={{
-                      position: 'absolute',
-                      top: -1,
-                      right: -2,
-                      width: 9,
-                      height: 9,
-                      borderRadius: 5,
-                      borderWidth: 2,
-                      borderColor: colors.bgCanvas,
-                      backgroundColor: menuDot,
-                      boxSizing: 'content-box',
-                    }}
-                  />
-                )}
-              </Pressable>
+              <TourTarget id="menu" active={onHistory}>
+                <Pressable
+                  kind="icon"
+                  hitSlop={slopFor(24)}
+                  testID="header.drawmenu"
+                  accessible={true}
+                  accessibilityLabel={translate('menudrawer-acc') as string}
+                  onPress={toggleMenuDrawer}
+                >
+                  <MenuMorphIcon />
+                  {menuDot !== null && (
+                    <View
+                      testID="header.menudot"
+                      pointerEvents="none"
+                      style={{
+                        position: 'absolute',
+                        top: -1,
+                        right: -2,
+                        width: 9,
+                        height: 9,
+                        borderRadius: 5,
+                        borderWidth: 2,
+                        borderColor: colors.bgCanvas,
+                        backgroundColor: menuDot,
+                        boxSizing: 'content-box',
+                      }}
+                    />
+                  )}
+                </Pressable>
+              </TourTarget>
             </View>
           </>
         )}

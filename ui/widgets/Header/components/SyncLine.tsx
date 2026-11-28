@@ -28,7 +28,6 @@ import { useSyncFreshness } from '@app/hooks/lastSynced';
 import { useNowMs } from '@app/hooks/useNowMs';
 import { isFallingBehind } from '@app/walletBackend/utils/syncFreshness';
 import Text from '@ui/primitives/Text';
-import { CARD_MARGIN_TOP } from './PriceRow';
 import { CloudDownloadIcon } from '@ui/primitives/Icons/CloudDownloadIcon';
 import { ServerHealthView } from '@app/services/serverHealthMonitor';
 import { showServerHealth } from '@app/services/showServerHealth';
@@ -416,8 +415,6 @@ export default function SyncLine({
         alignItems: 'center',
         minHeight: 28,
         maxWidth,
-        /** The price card sits this far below; the same above centres the line. */
-        marginTop: CARD_MARGIN_TOP,
         paddingHorizontal: 12,
         borderRadius: radiusPill,
       }}
