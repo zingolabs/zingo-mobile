@@ -1,4 +1,48 @@
 {
+  "tour": {
+    "skip": "Pular",
+    "back": "Voltar",
+    "next": "Próximo",
+    "done": "Entendi",
+    "quick-tip": "Dica rápida",
+    "replay": "Ver o guia de novo",
+    "balance": {
+      "title": "Seu saldo total",
+      "body": "Mostra seus ZEC disponíveis. No {app} só se gastam fundos blindados (privados); se você receber fundos transparentes, o app vai avisar para blindá-los."
+    },
+    "sync": {
+      "title": "Sincronização com a rede",
+      "body": "Aqui você vê o progresso enquanto o {app} procura suas transações na rede, começando pelas mais recentes."
+    },
+    "receive": {
+      "title": "Receba ZEC",
+      "body": "Toque aqui para ver seu QR Code e compartilhar seu endereço blindado (privado) ou transparente."
+    },
+    "send": {
+      "title": "Envie pagamentos e mensagens",
+      "body": "Envie ZEC lendo um QR Code ou colando um endereço. Em envios blindados você pode até incluir uma nota privada (memo)."
+    },
+    "swap": {
+      "title": "Troque seus fundos",
+      "body": "Converta ZEC em outras criptomoedas (ou vice-versa) sem sair do aplicativo."
+    },
+    "menu": {
+      "title": "Mais opções e ajustes",
+      "body": "Acesse sua agenda de endereços, servidores, idioma e configurações avançadas da carteira por aqui."
+    },
+    "seed": {
+      "title": "Guarde sua frase-semente",
+      "body": "É a única chave para recuperar seus fundos. Encontre-a aqui no menu, anote em papel e nunca compartilhe com ninguém."
+    },
+    "seed-card": {
+      "title": "Guarde sua frase-semente",
+      "body": "É a única chave para recuperar seus fundos. Toque neste cartão para anotá-la em papel e nunca compartilhe com ninguém."
+    },
+    "transparent": {
+      "title": "Você tem fundos transparentes",
+      "body": "Você recebeu ZEC em um endereço transparente. Toque em {shield} para movê-los ao seu saldo privado antes de gastar."
+    }
+  },
   "wait": "Aguarde um momento...",
   "updating": {
     "firstlaunchingmessage-title": "Otimizando a {app}",

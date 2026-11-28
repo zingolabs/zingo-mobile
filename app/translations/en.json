@@ -1,4 +1,48 @@
 {
+  "tour": {
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "done": "Got it",
+    "quick-tip": "Quick tip",
+    "replay": "Replay guide",
+    "balance": {
+      "title": "Your total balance",
+      "body": "It shows your available ZEC. {app} spends shielded (private) funds only. If you receive transparent funds, the app reminds you to shield them."
+    },
+    "sync": {
+      "title": "Network sync",
+      "body": "Here you see the progress while {app} looks for your transactions on the network, starting with the most recent."
+    },
+    "receive": {
+      "title": "Receive ZEC",
+      "body": "Tap here to view your QR code and share your shielded (private) or transparent address."
+    },
+    "send": {
+      "title": "Send payments & messages",
+      "body": "Send ZEC by scanning a QR code or pasting an address. Shielded sends even let you attach a private memo."
+    },
+    "swap": {
+      "title": "Swap your funds",
+      "body": "Exchange ZEC for other cryptocurrencies (or vice versa) without leaving the app."
+    },
+    "menu": {
+      "title": "More options & settings",
+      "body": "Access your address book, servers, language, and advanced wallet settings from here."
+    },
+    "seed": {
+      "title": "Back up your seed phrase",
+      "body": "This is the only key to recover your funds. Find it here in the menu, write it down on paper, and never share it."
+    },
+    "seed-card": {
+      "title": "Back up your seed phrase",
+      "body": "This is the only key to recover your funds. Tap this card to write it down on paper, and never share it."
+    },
+    "transparent": {
+      "title": "You have transparent funds",
+      "body": "You received ZEC at a transparent address. Tap {shield} to move them into your private balance before spending."
+    }
+  },
   "wait": "Please wait...",
   "updating": {
     "firstlaunchingmessage-title": "Optimizing {app}",
