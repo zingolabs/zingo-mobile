@@ -1725,5 +1725,8 @@
       "title": "Tienes fondos transparentes",
       "body": "Recibiste {currency} en una dirección transparente. Toca {shield} para pasarlos a tu saldo privado antes de gastarlos."
     }
+  },
+  "whatsnew": {
+    "reopen": "Ver novedades"
   }
 }

@@ -15,11 +15,17 @@ import { ContextAppLoaded } from '@app/context';
 import { useOptionsPanel } from '@app/context/optionsPanel';
 import { expandTabBar } from '@app/navigation/tabBarScroll';
 import { duration } from '@app/theme/motion';
+import { getVersion } from 'react-native-device-info';
 import {
   readTourSeen,
   TourKind,
   writeTourSeen,
 } from '@app/services/TourSeenImpl';
+import {
+  readWhatsNewSeen,
+  writeWhatsNewSeen,
+} from '@app/services/WhatsNewSeenImpl';
+import { showsWhatsNew } from '@app/releases/whatsNew';
 
 export type TourTargetId =
   | 'balance'
@@ -39,6 +45,7 @@ type Spot =
 
 export type TourRun =
   | { kind: 'idle' }
+  | { kind: 'whatsNew' }
   | {
       kind: 'running';
       tour: TourKind;
@@ -48,6 +55,9 @@ export type TourRun =
     };
 
 type Home = { focused: boolean; transparent: boolean };
+
+/** What can open over History on arrival, in this order. */
+type Arrival = TourKind | 'whatsNew';
 
 const INITIAL: ReadonlyArray<TourTargetId> = [
   'balance',
@@ -80,22 +90,25 @@ export function tourSteps(
   return readOnly ? steps : [...steps, 'seed'];
 }
 
-const armedListeners = new Set<() => void>();
-let armed = false;
+/** How this launch came: unknown until the settings are read. */
+type Install = 'unknown' | 'fresh' | 'update';
 
-/** Lets the initial tour start on the next visit to History: a fresh install. */
-export function armInitialTour(): void {
-  armed = true;
-  armedListeners.forEach(listener => listener());
+const installListeners = new Set<() => void>();
+let install: Install = 'unknown';
+
+/** Tells History's arrivals whether the app was just installed: the tour then, the news after an update. */
+export function markInstall(fresh: boolean): void {
+  install = fresh ? 'fresh' : 'update';
+  installListeners.forEach(listener => listener());
 }
 
-const subscribeArmed = (listener: () => void) => {
-  armedListeners.add(listener);
+const subscribeInstall = (listener: () => void) => {
+  installListeners.add(listener);
   return () => {
-    armedListeners.delete(listener);
+    installListeners.delete(listener);
   };
 };
-const readArmed = () => armed;
+const readInstall = () => install;
 
 type TourApi = {
   register: (
@@ -135,7 +148,7 @@ export function SpotlightTourProvider({
   const panel = useOptionsPanel();
   const hostRef = useRef<View>(null);
   const targets = useRef(new Map<TourTargetId, React.RefObject<View | null>>());
-  const isArmed = useSyncExternalStore(subscribeArmed, readArmed);
+  const installed = useSyncExternalStore(subscribeInstall, readInstall);
 
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [run, setRun] = useState<TourRun>({ kind: 'idle' });
@@ -143,15 +156,15 @@ export function SpotlightTourProvider({
     focused: false,
     transparent: false,
   });
-  const [want, setWant] = useState<Record<TourKind, boolean>>({
+  const [want, setWant] = useState<Record<Arrival, boolean>>({
     initial: false,
+    whatsNew: false,
     transparent: false,
   });
-  const [checked, setChecked] = useState<Record<TourKind, boolean>>({
-    initial: false,
-    transparent: false,
-  });
-  const [initialResolved, setInitialResolved] = useState(false);
+  const [arrivals, setArrivals] = useState<'unread' | 'reading' | 'read'>(
+    'unread',
+  );
+  const [transparentChecked, setTransparentChecked] = useState(false);
 
   const finish = useCallback(() => setRun({ kind: 'idle' }), []);
   const next = useCallback(
@@ -174,46 +187,56 @@ export function SpotlightTourProvider({
   );
 
   useEffect(() => {
-    if (!isArmed || checked.initial) {
+    if (installed === 'unknown' || arrivals !== 'unread') {
       return;
     }
-    setChecked(c => ({ ...c, initial: true }));
-    readTourSeen('initial').then(seen => {
-      if (!seen) {
-        setWant(w => ({ ...w, initial: true }));
+    setArrivals('reading');
+    (async () => {
+      const current = getVersion();
+      if (installed === 'fresh') {
+        await writeWhatsNewSeen(current);
+        if (!(await readTourSeen('initial'))) {
+          setWant(w => ({ ...w, initial: true }));
+        }
+      } else if (showsWhatsNew(current, await readWhatsNewSeen())) {
+        setWant(w => ({ ...w, whatsNew: true }));
       }
-      setInitialResolved(true);
-    });
-  }, [isArmed, checked.initial]);
+      setArrivals('read');
+    })();
+  }, [installed, arrivals]);
 
   useEffect(() => {
-    if (!home.transparent || checked.transparent) {
+    if (!home.transparent || transparentChecked || arrivals !== 'read') {
       return;
     }
-    if (isArmed && !initialResolved) {
-      return;
-    }
-    setChecked(c => ({ ...c, transparent: true }));
+    setTransparentChecked(true);
     readTourSeen('transparent').then(seen => {
       if (!seen) {
         setWant(w => ({ ...w, transparent: true }));
       }
     });
-  }, [home.transparent, checked.transparent, isArmed, initialResolved]);
+  }, [home.transparent, transparentChecked, arrivals]);
 
   useEffect(() => {
     if (run.kind !== 'idle' || !home.focused) {
       return;
     }
-    const tour: TourKind | 'none' = want.initial
+    const arrival: Arrival | 'none' = want.initial
       ? 'initial'
-      : want.transparent && home.transparent
-        ? 'transparent'
-        : 'none';
-    if (tour === 'none') {
+      : want.whatsNew
+        ? 'whatsNew'
+        : want.transparent && home.transparent
+          ? 'transparent'
+          : 'none';
+    if (arrival === 'none') {
       return;
     }
-    setWant(w => ({ ...w, [tour]: false }));
+    setWant(w => ({ ...w, [arrival]: false }));
+    if (arrival === 'whatsNew') {
+      setRun({ kind: 'whatsNew' });
+      return;
+    }
+    const tour = arrival;
     const steps = tourSteps(tour, new Set(targets.current.keys()), readOnly);
     if (steps.length === 0) {
       return;

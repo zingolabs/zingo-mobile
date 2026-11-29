@@ -1725,5 +1725,8 @@
       "title": "Şeffaf fonlarınız var",
       "body": "Şeffaf bir adrese {currency} aldınız. Harcamadan önce gizliliğinizi korumak için {shield} düğmesine dokunun."
     }
+  },
+  "whatsnew": {
+    "reopen": "Yenilikleri gör"
   }
 }

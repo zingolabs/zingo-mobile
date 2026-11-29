@@ -1725,5 +1725,8 @@
       "title": "You have transparent funds",
       "body": "You received {currency} at a transparent address. Tap {shield} to move them into your private balance before spending."
     }
+  },
+  "whatsnew": {
+    "reopen": "See what's new"
   }
 }
