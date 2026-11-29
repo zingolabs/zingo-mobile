@@ -396,7 +396,10 @@
       "unknown": "Mixnet kullanılamıyor"
     },
     "reenable": "Mixnet'i yeniden etkinleştir",
-    "reconnecting": "Mixnet'e yeniden bağlanılıyor…"
+    "reconnecting": "Mixnet'e yeniden bağlanılıyor…",
+    "error-fetch": "Mixnet üzerinden istek başarısız oldu.",
+    "error-fetch-url": "Bu adres mixnet üzerinden istenemez.",
+    "error-fetch-payload": "Mixnet'ten gelen yanıt bozuk."
   },
   "mixnetdoctor": {
     "back-acc": "Geri",

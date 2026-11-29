@@ -396,7 +396,10 @@
       "unknown": "Mixnet indisponível"
     },
     "reenable": "Reativar mixnet",
-    "reconnecting": "Reconectando à mixnet…"
+    "reconnecting": "Reconectando à mixnet…",
+    "error-fetch": "A solicitação pela mixnet falhou.",
+    "error-fetch-url": "Esse endereço não pode ser pedido pela mixnet.",
+    "error-fetch-payload": "A resposta da mixnet chegou malformada."
   },
   "mixnetdoctor": {
     "back-acc": "Voltar",

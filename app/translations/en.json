@@ -396,7 +396,10 @@
       "unknown": "Mixnet unavailable"
     },
     "reenable": "Re-enable mixnet",
-    "reconnecting": "Reconnecting to mixnet…"
+    "reconnecting": "Reconnecting to mixnet…",
+    "error-fetch": "The request over the mixnet failed.",
+    "error-fetch-url": "The address cannot be fetched over the mixnet.",
+    "error-fetch-payload": "The answer from the mixnet arrived malformed."
   },
   "mixnetdoctor": {
     "back-acc": "Back",
