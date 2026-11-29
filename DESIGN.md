@@ -107,6 +107,7 @@ typography:
     fontSize: 56px
     fontWeight: 800
     lineHeight: 62px
+    letterSpacing: -2.52px
   balance:
     fontFamily: system-ui
     fontSize: 36px
@@ -511,7 +512,7 @@ One variant per role. Weight overrides are limited to the cases listed here.
 
 | Role | Style |
 |---|---|
-| The version number of What's New | `version` 56/62 800, in the release gradient |
+| The version number of What's New | `version` 56/62 800, letter spacing -2.52, in the release gradient |
 | Balance, the hero amount of a detail or review | `balance` 36/40; the unit after it in `subtitle`, `fgMuted` |
 | State title (sending, tracking, a result) | `subtitle` 18/24 |
 | Title of any bar: panels, sheets and menu screens | `barTitle` 16/28, through `TitleBar` or the menu screens' header |

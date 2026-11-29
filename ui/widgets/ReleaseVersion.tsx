@@ -6,6 +6,7 @@ import Animated, {
   ReduceMotion,
   useAnimatedProps,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
@@ -21,12 +22,16 @@ import Svg, {
 
 import { space12, textVariants, useTheme } from '@app/theme';
 import { duration, ease } from '@app/theme/motion';
+import Text from '@ui/primitives/Text';
 
 const AnimatedGradient = Animated.createAnimatedComponent(LinearGradient);
 
 const HEIGHT = 100;
-/** One pass of the gradient is this many times the width; two passes loop without a seam. */
-const PASS = 2.8;
+/** The gradient tile, as a multiple of the text's width. */
+const TILE = 2.8;
+/** The gradient's direction, 110 degrees clockwise from up. */
+const DIR_X = Math.sin((110 * Math.PI) / 180);
+const DIR_Y = -Math.cos((110 * Math.PI) / 180);
 const AURA_W = 230;
 const AURA_H = 84;
 /** The height of a digit, as a share of the font size: the baseline that centres one in its line. */
@@ -39,6 +44,7 @@ export default function ReleaseVersion({ version }: { version: string }) {
   const shift = useSharedValue(0);
   const breath = useSharedValue(0);
   const type = textVariants.version;
+  const still = useReducedMotion();
 
   useEffect(() => {
     shift.value = withRepeat(
@@ -62,9 +68,15 @@ export default function ReleaseVersion({ version }: { version: string }) {
   }, [shift, breath]);
 
   const gradient = useAnimatedProps(() => {
-    const pass = width * PASS;
-    const x1 = -pass * shift.value;
-    return { x1, x2: x1 + pass * 2 };
+    const tile = width * TILE;
+    const length = tile * DIR_X + type.lineHeight * Math.abs(DIR_Y);
+    const offset = still
+      ? (width - tile) / 2
+      : (tile - width) * TILE * shift.value;
+    const origin = (((offset % tile) + tile) % tile) - tile;
+    const x1 = origin + tile / 2 - (DIR_X * length) / 2;
+    const y1 = type.lineHeight / 2 - (DIR_Y * length) / 2;
+    return { x1, y1, x2: x1 + DIR_X * length * 2, y2: y1 + DIR_Y * length * 2 };
   });
   const aura = useAnimatedStyle(() => ({
     opacity: 0.55 + 0.45 * breath.value,
@@ -97,7 +109,6 @@ export default function ReleaseVersion({ version }: { version: string }) {
       testID="whatsnew.version"
       accessibilityRole="header"
       accessibilityLabel={version}
-      onLayout={e => setWidth(e.nativeEvent.layout.width)}
       style={{
         height: HEIGHT,
         marginBottom: space12,
@@ -133,14 +144,22 @@ export default function ReleaseVersion({ version }: { version: string }) {
           />
         </Svg>
       </Animated.View>
+      <Text
+        variant="version"
+        allowFontScaling={false}
+        accessibilityElementsHidden
+        importantForAccessibility="no"
+        onLayout={e => setWidth(e.nativeEvent.layout.width)}
+        style={styles.measure}
+      >
+        {version}
+      </Text>
       {width > 0 && (
         <Svg width={width} height={type.lineHeight}>
           <Defs>
             <AnimatedGradient
               id="release-gradient"
               gradientUnits="userSpaceOnUse"
-              y1={0}
-              y2={0}
               animatedProps={gradient}
             >
               {gradientStops}
@@ -152,7 +171,7 @@ export default function ReleaseVersion({ version }: { version: string }) {
             textAnchor="middle"
             fontSize={type.fontSize}
             fontWeight={type.fontWeight}
-            letterSpacing={-type.fontSize * 0.045}
+            letterSpacing={type.letterSpacing}
             fill="url(#release-gradient)"
           >
             {version}
@@ -164,6 +183,10 @@ export default function ReleaseVersion({ version }: { version: string }) {
 }
 
 const styles = StyleSheet.create({
+  measure: {
+    position: 'absolute',
+    opacity: 0,
+  },
   aura: {
     position: 'absolute',
     width: AURA_W,

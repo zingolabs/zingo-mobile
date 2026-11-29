@@ -23,6 +23,7 @@ type VariantStyle = {
   lineHeight: number;
   fontWeight: TextStyle['fontWeight'];
   cap: number;
+  letterSpacing?: number;
   mono?: true;
 };
 
@@ -32,6 +33,7 @@ export const textVariants: Record<TextVariant, VariantStyle> = {
     lineHeight: 62,
     fontWeight: '800',
     cap: fontScaleDisplay,
+    letterSpacing: -2.52,
   },
   balance: {
     fontSize: 36,
