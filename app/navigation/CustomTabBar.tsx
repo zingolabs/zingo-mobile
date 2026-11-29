@@ -27,6 +27,7 @@ import {
   SwapTabIcon,
 } from '@ui/primitives/Icons/TabIcons';
 import { expandTabBar, tabBarCompact } from './tabBarScroll';
+import { TourTarget, TourTargetId } from '@app/context/spotlightTour';
 
 /** The 28 pt mark with this much above and below it, as dev's bar. */
 const ICON = 28;
@@ -99,6 +100,14 @@ function tabOf(routeName: string): {
   };
 }
 
+/** The tour step of a tab other than Home. */
+const tourIdOf = (routeName: string): TourTargetId =>
+  routeName === Route.Send
+    ? 'send'
+    : routeName === Route.Swap
+      ? 'swap'
+      : 'receive';
+
 const colorMotion = {
   duration: duration.tabColor,
   easing: ease.standard,
@@ -142,23 +151,29 @@ const Tab = ({
   const onLayer = useAnimatedStyle(() => ({ opacity: on.value }));
 
   return (
-    <Pressable
-      kind="icon"
-      testID={testID}
-      style={styles.tab}
-      onPress={onPress}
-      onLongPress={onLongPress}
-      accessibilityRole="tab"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: focused }}
+    <TourTarget
+      id={tourIdOf(routeName)}
+      active={routeName !== Route.History}
+      style={styles.target}
     >
-      <Animated.View style={icon}>
-        {tab.icon(idle)}
-        <Animated.View style={[StyleSheet.absoluteFill, onLayer]}>
-          {tab.icon(selected)}
+      <Pressable
+        kind="icon"
+        testID={testID}
+        style={styles.tab}
+        onPress={onPress}
+        onLongPress={onLongPress}
+        accessibilityRole="tab"
+        accessibilityLabel={label}
+        accessibilityState={{ selected: focused }}
+      >
+        <Animated.View style={icon}>
+          {tab.icon(idle)}
+          <Animated.View style={[StyleSheet.absoluteFill, onLayer]}>
+            {tab.icon(selected)}
+          </Animated.View>
         </Animated.View>
-      </Animated.View>
-    </Pressable>
+      </Pressable>
+    </TourTarget>
   );
 };
 
@@ -293,6 +308,9 @@ const styles = StyleSheet.create({
   capsule: {
     position: 'absolute',
     backgroundColor: themeTokens.bgTabCapsule,
+  },
+  target: {
+    flex: 1,
   },
   tab: {
     flex: 1,

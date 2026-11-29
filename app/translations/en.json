@@ -1681,5 +1681,52 @@
     "fail-title": "Couldn’t save the wallet",
     "fail-body": "The device’s storage is full. Free some space and try again.",
     "retry": "Retry"
+  },
+  "tour": {
+    "skip": "Skip",
+    "back": "Back",
+    "next": "Next",
+    "done": "Got it",
+    "quick-tip": "Helpful tip",
+    "replay": "Replay guide",
+    "balance": {
+      "title": "Your {currency} balance",
+      "body": "Shows your available balance. In {app}, you can only spend shielded funds—if transparent funds arrive, the app will prompt you to shield them."
+    },
+    "sync": {
+      "title": "Network sync status",
+      "body": "Shows progress as {app} scans the network for your transactions, starting with the most recent."
+    },
+    "receive": {
+      "title": "Receive {currency}",
+      "body": "View and share the QR code for your shielded or transparent address to receive funds."
+    },
+    "send": {
+      "title": "Send payments & memos",
+      "body": "Send {currency} by scanning a QR code or pasting an address. Shielded transfers let you include a private memo."
+    },
+    "swap": {
+      "title": "Swap assets",
+      "body": "Convert {currency} to other cryptocurrencies and back without leaving the app."
+    },
+    "menu": {
+      "title": "Menu & settings",
+      "body": "Access your Address book, servers, language, and wallet settings."
+    },
+    "seed": {
+      "title": "Back up your seed phrase",
+      "body": "This is the only key to recover your funds. Open it here, write it down on paper, and never share it."
+    },
+    "seed-card": {
+      "title": "Back up your seed phrase",
+      "body": "This is the only key to recover your funds. Tap this card to write it down on paper, and never share it."
+    },
+    "transparent": {
+      "title": "You have transparent funds",
+      "body": "You received {currency} on a transparent address. Tap {shield} to move it into your private balance before spending."
+    }
+  },
+  "whatsnew": {
+    "reopen": "See what's new"
   }
 }

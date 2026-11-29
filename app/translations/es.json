@@ -1681,5 +1681,52 @@
     "fail-title": "No se pudo guardar la billetera",
     "fail-body": "El almacenamiento del dispositivo está lleno. Libera espacio e inténtalo de nuevo.",
     "retry": "Reintentar"
+  },
+  "tour": {
+    "skip": "Omitir",
+    "back": "Atrás",
+    "next": "Siguiente",
+    "done": "Entendido",
+    "quick-tip": "Aviso útil",
+    "replay": "Ver guía de nuevo",
+    "balance": {
+      "title": "Tu balance en {currency}",
+      "body": "Muestra tu saldo disponible. En {app} solo puedes gastar fondos blindados; si recibes transparentes, la app te avisará para blindarlos."
+    },
+    "sync": {
+      "title": "Estado de sincronización",
+      "body": "Indica el avance mientras {app} escanea la red en busca de tus movimientos, priorizando los más recientes."
+    },
+    "receive": {
+      "title": "Recibir {currency}",
+      "body": "Visualiza y comparte el código QR de tu dirección blindada o transparente para recibir fondos."
+    },
+    "send": {
+      "title": "Enviar pagos y notas",
+      "body": "Envía {currency} escaneando un QR o pegando una dirección. En envíos blindados puedes adjuntar una nota privada (memo)."
+    },
+    "swap": {
+      "title": "Intercambiar fondos",
+      "body": "Convierte {currency} a otras criptomonedas y viceversa directamente desde la app."
+    },
+    "menu": {
+      "title": "Menú y ajustes",
+      "body": "Accede a tu Libreta de direcciones, servidores, idioma y configuración de tu billetera."
+    },
+    "seed": {
+      "title": "Respalda tu frase semilla",
+      "body": "Es la única forma de recuperar tus fondos. Ábrela aquí, anótala en papel y nunca la compartas."
+    },
+    "seed-card": {
+      "title": "Respalda tu frase semilla",
+      "body": "Es la única llave para recuperar tus fondos. Toca esta tarjeta para anotarla en papel y nunca la compartas con nadie."
+    },
+    "transparent": {
+      "title": "Tienes fondos transparentes",
+      "body": "Recibiste {currency} en una dirección transparente. Toca {shield} para moverlos a tu saldo privado antes de gastarlos."
+    }
+  },
+  "whatsnew": {
+    "reopen": "Ver novedades"
   }
 }

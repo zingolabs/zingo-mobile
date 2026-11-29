@@ -28,7 +28,8 @@ export const BUTTON_HEIGHT = buttonMinHeight;
  * sheet · nym: only actions through the mixnet ·
  * secondary: an outlined action beside others of the same weight (Copy,
  * Verify), on the inset fill of the surface it sits on · viewOnly: the
- * view-only notice's action, a pill in the view-only blue.
+ * view-only notice's action, a pill in the view-only blue · tour: Next and
+ * Done on the spotlight tour's regular card.
  */
 export type ButtonVariant =
   | 'primary'
@@ -38,7 +39,8 @@ export type ButtonVariant =
   | 'dangerText'
   | 'nym'
   | 'secondary'
-  | 'viewOnly';
+  | 'viewOnly'
+  | 'tour';
 
 /** small: inside banners and rows only. */
 export type ButtonSize = 'regular' | 'small';
@@ -93,6 +95,7 @@ const Button: React.FunctionComponent<ButtonProps> = ({
     primary: colors.bgAccent,
     danger: colors.bgDanger,
     nym: colors.bgNym,
+    tour: colors.bgTour,
     text: undefined,
     quiet: undefined,
     dangerText: undefined,
@@ -100,23 +103,25 @@ const Button: React.FunctionComponent<ButtonProps> = ({
     viewOnly: undefined,
   }[variant];
   const label =
-    fill !== undefined
-      ? colors.fgOnAccent
-      : viewOnly
-        ? colors.fgDefault
-        : variant === 'quiet'
-          ? colors.fgMuted
-          : variant === 'dangerText'
-            ? disabled
-              ? colors.fgMuted
-              : colors.fgDanger
-            : outlined
+    variant === 'tour'
+      ? colors.fgOnTour
+      : fill !== undefined
+        ? colors.fgOnAccent
+        : viewOnly
+          ? colors.fgDefault
+          : variant === 'quiet'
+            ? colors.fgMuted
+            : variant === 'dangerText'
               ? disabled
                 ? colors.fgMuted
-                : colors.fgDefault
-              : disabled
-                ? colors.fgAccentDisabled
-                : colors.fgAccent;
+                : colors.fgDanger
+              : outlined
+                ? disabled
+                  ? colors.fgMuted
+                  : colors.fgDefault
+                : disabled
+                  ? colors.fgAccentDisabled
+                  : colors.fgAccent;
 
   return (
     <Pressable
