@@ -14,6 +14,8 @@ import Animated, {
 import Svg, {
   Defs,
   Ellipse,
+  FeGaussianBlur,
+  Filter,
   LinearGradient,
   RadialGradient,
   Stop,
@@ -34,8 +36,18 @@ const DIR_X = Math.sin((110 * Math.PI) / 180);
 const DIR_Y = -Math.cos((110 * Math.PI) / 180);
 const AURA_W = 230;
 const AURA_H = 84;
+const AURA_BLUR = 18;
+/** The aura's canvas, wide enough for its blur. */
+const AURA_CANVAS_W = AURA_W + AURA_BLUR * 6;
+const AURA_CANVAS_H = AURA_H + AURA_BLUR * 6;
 /** The height of a digit, as a share of the font size: the baseline that centres one in its line. */
 const CAP = 0.72;
+
+/** A hex colour split into its RGB and its alpha, for SVG stops. */
+const stopOf = (hex: string) => ({
+  stopColor: hex.slice(0, 7),
+  stopOpacity: hex.length === 9 ? parseInt(hex.slice(7), 16) / 255 : 1,
+});
 
 /** A release's version number in the moving release gradient, over a soft aura. */
 export default function ReleaseVersion({ version }: { version: string }) {
@@ -44,6 +56,7 @@ export default function ReleaseVersion({ version }: { version: string }) {
   const shift = useSharedValue(0);
   const breath = useSharedValue(0);
   const type = textVariants.version;
+  const bleed = type.fontSize;
   const still = useReducedMotion();
 
   useEffect(() => {
@@ -74,7 +87,7 @@ export default function ReleaseVersion({ version }: { version: string }) {
       ? (width - tile) / 2
       : (tile - width) * TILE * shift.value;
     const origin = (((offset % tile) + tile) % tile) - tile;
-    const x1 = origin + tile / 2 - (DIR_X * length) / 2;
+    const x1 = bleed + origin + tile / 2 - (DIR_X * length) / 2;
     const y1 = type.lineHeight / 2 - (DIR_Y * length) / 2;
     return { x1, y1, x2: x1 + DIR_X * length * 2, y2: y1 + DIR_Y * length * 2 };
   });
@@ -117,8 +130,18 @@ export default function ReleaseVersion({ version }: { version: string }) {
       }}
     >
       <Animated.View pointerEvents="none" style={[styles.aura, aura]}>
-        <Svg width={AURA_W} height={AURA_H}>
+        <Svg width={AURA_CANVAS_W} height={AURA_CANVAS_H}>
           <Defs>
+            <Filter
+              id="release-blur"
+              filterUnits="userSpaceOnUse"
+              x={0}
+              y={0}
+              width={AURA_CANVAS_W}
+              height={AURA_CANVAS_H}
+            >
+              <FeGaussianBlur stdDeviation={AURA_BLUR} />
+            </Filter>
             <RadialGradient
               id="release-aura"
               cx="50%"
@@ -126,21 +149,22 @@ export default function ReleaseVersion({ version }: { version: string }) {
               rx="50%"
               ry="50%"
             >
-              <Stop offset="0" stopColor={colors.bgReleaseAura} />
-              <Stop offset="0.42" stopColor={colors.bgReleaseAuraFade} />
+              <Stop offset="0" {...stopOf(colors.bgReleaseAura)} />
+              <Stop offset="0.42" {...stopOf(colors.bgReleaseAuraFade)} />
               <Stop
                 offset="0.72"
-                stopColor={colors.bgReleaseAuraFade}
+                stopColor={stopOf(colors.bgReleaseAuraFade).stopColor}
                 stopOpacity={0}
               />
             </RadialGradient>
           </Defs>
           <Ellipse
-            cx={AURA_W / 2}
-            cy={AURA_H / 2}
+            cx={AURA_CANVAS_W / 2}
+            cy={AURA_CANVAS_H / 2}
             rx={AURA_W / 2}
             ry={AURA_H / 2}
             fill="url(#release-aura)"
+            filter="url(#release-blur)"
           />
         </Svg>
       </Animated.View>
@@ -155,7 +179,7 @@ export default function ReleaseVersion({ version }: { version: string }) {
         {version}
       </Text>
       {width > 0 && (
-        <Svg width={width} height={type.lineHeight}>
+        <Svg width={width + bleed * 2} height={type.lineHeight}>
           <Defs>
             <AnimatedGradient
               id="release-gradient"
@@ -166,7 +190,7 @@ export default function ReleaseVersion({ version }: { version: string }) {
             </AnimatedGradient>
           </Defs>
           <SvgText
-            x={width / 2}
+            x={width / 2 + bleed}
             y={(type.lineHeight + CAP * type.fontSize) / 2}
             textAnchor="middle"
             fontSize={type.fontSize}
@@ -189,7 +213,7 @@ const styles = StyleSheet.create({
   },
   aura: {
     position: 'absolute',
-    width: AURA_W,
-    height: AURA_H,
+    width: AURA_CANVAS_W,
+    height: AURA_CANVAS_H,
   },
 });
