@@ -51,6 +51,8 @@ const scrimPath = (
 /** The hole's margin around its target, and its distance from the screen's edges. */
 const PAD = 6;
 const EDGE = 4;
+/** The smallest hole, for a target that measures next to nothing. */
+const MIN_HOLE = 20;
 
 const glide = {
   duration: duration.medium,
@@ -123,8 +125,11 @@ function Spotlight({
 
   const x = Math.max(EDGE, rect.x - PAD);
   const y = Math.max(EDGE, rect.y - PAD);
-  const w = Math.min(width - x - EDGE, rect.width + PAD * 2);
-  const h = rect.height + PAD * 2;
+  const w = Math.min(
+    width - x - EDGE,
+    Math.max(MIN_HOLE, rect.width + PAD * 2),
+  );
+  const h = Math.max(MIN_HOLE, rect.height + PAD * 2);
   const roomBelow = height - insets.bottom - (y + h);
   const cardTop =
     roomBelow >= cardH + space12 * 2
