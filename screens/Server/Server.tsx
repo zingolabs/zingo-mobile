@@ -1,6 +1,9 @@
 /* eslint-disable react-native/no-inline-styles */
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
-import React, { useEffect, useState } from 'react';
+import {
+  KeyboardAwareScrollView,
+  KeyboardAwareScrollViewRef,
+} from 'react-native-keyboard-controller';
+import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -53,6 +56,7 @@ import { hostOf, useCustomServer } from './useCustomServer';
 import { EDGE_FADE, useScrollEdges } from '@ui/widgets/ScrollEdges';
 import { BUTTON_HEIGHT } from '@ui/primitives/Button';
 import { dismissOnDrag } from '@ui/primitives/keyboardDismiss';
+import { useKeyboardHeight } from '@app/hooks/useKeyboardHeight';
 
 export type ServerProps = {
   translate: (key: string) => TranslateType;
@@ -235,6 +239,18 @@ const Server: React.FunctionComponent<ServerProps> = ({
   const { lift, onLayout } = useLift(placement, CARD_TOP);
   const { colors } = useTheme();
   const { edges, fades } = useScrollEdges();
+  const scroller = useRef<KeyboardAwareScrollViewRef>(null);
+  const keyboard = useKeyboardHeight();
+  /**
+   * The scroll view lifts a field as the keyboard rises, but skips it when the
+   * field's selection arrives after the keyboard settles, which the Custom
+   * host's autofocus can do on a slow device; Done then covers the row.
+   */
+  useEffect(() => {
+    if (keyboard > 0) {
+      scroller.current?.assureFocusedInputVisible();
+    }
+  }, [keyboard]);
   const t = (key: string, values: Record<string, string> = {}) =>
     fill(translate(`server.${key}`) as string, values);
   const offline = server.kind === 'offline';
@@ -630,6 +646,7 @@ const Server: React.FunctionComponent<ServerProps> = ({
         {/** Done rides the keyboard, so the focused field stops above it
             with Test and Save, the row below it, in view. */}
         <KeyboardAwareScrollView
+          ref={scroller}
           {...edges}
           bottomOffset={
             2 * BUTTON_HEIGHT + space8 + space12 + space16 + EDGE_FADE
