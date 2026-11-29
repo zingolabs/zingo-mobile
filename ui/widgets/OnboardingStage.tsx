@@ -2,6 +2,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
+  Easing,
+  EasingFunction,
+  EasingFunctionFactory,
   Keyframe,
   ReduceMotion,
   runOnJS,
@@ -47,18 +50,26 @@ export const axisExit = (toX: number) =>
 
 type Pose = { opacity: number; x: number; y: number; scale: number };
 
-/** One move of a route between a pose and rest; easing left out is withTiming's own. */
+/** One move of a route between a pose and rest. */
 type Motion = {
   pose: Pose;
   duration: number;
   delay: number;
-  easing?: (typeof ease)[keyof typeof ease];
+  easing: EasingFunction | EasingFunctionFactory;
 };
+
+/** withTiming's default, which the fades without a curve had. */
+const timingDefault = Easing.inOut(Easing.quad);
 
 const REST: Pose = { opacity: 1, x: 0, y: 0, scale: 1 };
 const faded = (pose: Partial<Pose>): Pose => ({ ...REST, opacity: 0, ...pose });
 
-const welcomeEnter: Motion = { pose: faded({}), duration: 300, delay: 520 };
+const welcomeEnter: Motion = {
+  pose: faded({}),
+  duration: 300,
+  delay: 520,
+  easing: timingDefault,
+};
 const welcomeExit: Motion = {
   pose: faded({ y: -25 }),
   duration: 240,
@@ -99,6 +110,7 @@ const importingExit: Motion = {
   pose: faded({}),
   duration: duration.base,
   delay: 0,
+  easing: timingDefault,
 };
 const axisIn = (fromX: number): Motion => ({
   pose: faded({ x: fromX }),
