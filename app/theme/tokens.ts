@@ -119,13 +119,11 @@ export type ThemeColors = {
   fgCategory5: string;
   bgCategory5: string;
 
-  /** The version number of What's New: its gradient, deep to light, and the aura behind it. */
+  /** A What's New version without leaf glyphs: its gradient, deep to light. */
   fgRelease1: string;
   fgRelease2: string;
   fgRelease3: string;
   fgRelease4: string;
-  bgReleaseAura: string;
-  bgReleaseAuraFade: string;
 };
 
 const surface = '#031124';
@@ -232,6 +230,4 @@ export const themeTokens: ThemeColors = {
   fgRelease2: '#20C45C',
   fgRelease3: '#1AE58A',
   fgRelease4: '#A7F3D0',
-  bgReleaseAura: '#20C45C38',
-  bgReleaseAuraFade: '#1AE58A18',
 };

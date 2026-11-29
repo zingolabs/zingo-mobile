@@ -1,32 +1,34 @@
 /* eslint-disable react-native/no-inline-styles */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   ReduceMotion,
   useAnimatedProps,
-  useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
 import Svg, {
+  ClipPath,
   Defs,
-  Ellipse,
-  FeGaussianBlur,
-  Filter,
+  G,
+  Image,
   LinearGradient,
-  RadialGradient,
+  Path,
   Stop,
   Text as SvgText,
 } from 'react-native-svg';
 
 import { space12, textVariants, useTheme } from '@app/theme';
-import { duration, ease } from '@app/theme/motion';
+import { duration } from '@app/theme/motion';
 import Text from '@ui/primitives/Text';
+import { ReleaseGlyph, releaseGlyphs } from '@ui/widgets/ReleaseGlyphs';
 
 const AnimatedGradient = Animated.createAnimatedComponent(LinearGradient);
+
+const LEAF = require('../../assets/img/release/leaf.jpg');
 
 const HEIGHT = 100;
 /** The gradient tile, as a multiple of the text's width. */
@@ -34,27 +36,84 @@ const TILE = 2.8;
 /** The gradient's direction, 110 degrees clockwise from up. */
 const DIR_X = Math.sin((110 * Math.PI) / 180);
 const DIR_Y = -Math.cos((110 * Math.PI) / 180);
-const AURA_W = 230;
-const AURA_H = 84;
-const AURA_BLUR = 18;
-/** The aura's canvas, wide enough for its blur. */
-const AURA_CANVAS_W = AURA_W + AURA_BLUR * 6;
-const AURA_CANVAS_H = AURA_H + AURA_BLUR * 6;
 /** The height of a digit, as a share of the font size: the baseline that centres one in its line. */
 const CAP = 0.72;
 
-/** A hex colour split into its RGB and its alpha, for SVG stops. */
-const stopOf = (hex: string) => ({
-  stopColor: hex.slice(0, 7),
-  stopOpacity: hex.length === 9 ? parseInt(hex.slice(7), 16) / 255 : 1,
-});
-
-/** A release's version number in the moving release gradient, over a soft aura. */
+/** A release's version number in leaf-filled glyphs, or in the release gradient when a character has no glyph. */
 export default function ReleaseVersion({ version }: { version: string }) {
+  const chars = [...version];
+  return (
+    <View
+      testID="whatsnew.version"
+      accessibilityRole="header"
+      accessibilityLabel={version}
+      style={{
+        height: HEIGHT,
+        marginBottom: space12,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}
+    >
+      {chars.every(c => c in releaseGlyphs) ? (
+        <LeafVersion glyphs={chars.map(c => releaseGlyphs[c])} />
+      ) : (
+        <GradientVersion version={version} />
+      )}
+    </View>
+  );
+}
+
+/** The version drawn glyph by glyph, each one clipping the shared leaf artwork. */
+function LeafVersion({ glyphs }: { glyphs: ReleaseGlyph[] }) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const type = textVariants.version;
+  const tracking = type.letterSpacing ?? 0;
+  const pens = glyphs.reduce<number[]>(
+    (acc, g, i) => [
+      ...acc,
+      i === 0 ? 0 : acc[i - 1] + glyphs[i - 1].advance + tracking,
+    ],
+    [],
+  );
+  const width = pens[pens.length - 1] + glyphs[glyphs.length - 1].advance;
+  return (
+    <Svg
+      width={width}
+      height={type.lineHeight}
+      viewBox={`0 0 ${width} ${type.lineHeight}`}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <Defs>
+        {glyphs.map((g, i) => (
+          <ClipPath key={i} id={`${id}-glyph-${i}`}>
+            <Path d={g.d} clipRule="evenodd" />
+          </ClipPath>
+        ))}
+      </Defs>
+      {glyphs.map((g, i) => (
+        <G key={i} transform={`translate(${pens[i]} 0)`}>
+          <G clipPath={`url(#${id}-glyph-${i})`}>
+            <Image
+              href={LEAF}
+              x={g.textureX}
+              y={g.textureY}
+              width={g.textureSize}
+              height={g.textureSize}
+              preserveAspectRatio="none"
+            />
+          </G>
+        </G>
+      ))}
+    </Svg>
+  );
+}
+
+/** The version as text in the moving release gradient. */
+function GradientVersion({ version }: { version: string }) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const shift = useSharedValue(0);
-  const breath = useSharedValue(0);
   const type = textVariants.version;
   const bleed = type.fontSize;
   const still = useReducedMotion();
@@ -69,16 +128,7 @@ export default function ReleaseVersion({ version }: { version: string }) {
       -1,
       false,
     );
-    breath.value = withRepeat(
-      withTiming(1, {
-        duration: duration.releaseAura,
-        easing: ease.standard,
-        reduceMotion: ReduceMotion.System,
-      }),
-      -1,
-      true,
-    );
-  }, [shift, breath]);
+  }, [shift]);
 
   const gradient = useAnimatedProps(() => {
     const tile = width * TILE;
@@ -91,10 +141,6 @@ export default function ReleaseVersion({ version }: { version: string }) {
     const y1 = type.lineHeight / 2 - (DIR_Y * length) / 2;
     return { x1, y1, x2: x1 + DIR_X * length * 2, y2: y1 + DIR_Y * length * 2 };
   });
-  const aura = useAnimatedStyle(() => ({
-    opacity: 0.55 + 0.45 * breath.value,
-    transform: [{ scale: 0.94 + 0.12 * breath.value }],
-  }));
 
   const stops = [
     colors.fgRelease1,
@@ -118,56 +164,7 @@ export default function ReleaseVersion({ version }: { version: string }) {
   ];
 
   return (
-    <View
-      testID="whatsnew.version"
-      accessibilityRole="header"
-      accessibilityLabel={version}
-      style={{
-        height: HEIGHT,
-        marginBottom: space12,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-    >
-      <Animated.View pointerEvents="none" style={[styles.aura, aura]}>
-        <Svg width={AURA_CANVAS_W} height={AURA_CANVAS_H}>
-          <Defs>
-            <Filter
-              id="release-blur"
-              filterUnits="userSpaceOnUse"
-              x={0}
-              y={0}
-              width={AURA_CANVAS_W}
-              height={AURA_CANVAS_H}
-            >
-              <FeGaussianBlur stdDeviation={AURA_BLUR} />
-            </Filter>
-            <RadialGradient
-              id="release-aura"
-              cx="50%"
-              cy="50%"
-              rx="50%"
-              ry="50%"
-            >
-              <Stop offset="0" {...stopOf(colors.bgReleaseAura)} />
-              <Stop offset="0.42" {...stopOf(colors.bgReleaseAuraFade)} />
-              <Stop
-                offset="0.72"
-                stopColor={stopOf(colors.bgReleaseAuraFade).stopColor}
-                stopOpacity={0}
-              />
-            </RadialGradient>
-          </Defs>
-          <Ellipse
-            cx={AURA_CANVAS_W / 2}
-            cy={AURA_CANVAS_H / 2}
-            rx={AURA_W / 2}
-            ry={AURA_H / 2}
-            fill="url(#release-aura)"
-            filter="url(#release-blur)"
-          />
-        </Svg>
-      </Animated.View>
+    <>
       <Text
         variant="version"
         allowFontScaling={false}
@@ -202,7 +199,7 @@ export default function ReleaseVersion({ version }: { version: string }) {
           </SvgText>
         </Svg>
       )}
-    </View>
+    </>
   );
 }
 
@@ -210,10 +207,5 @@ const styles = StyleSheet.create({
   measure: {
     position: 'absolute',
     opacity: 0,
-  },
-  aura: {
-    position: 'absolute',
-    width: AURA_CANVAS_W,
-    height: AURA_CANVAS_H,
   },
 });

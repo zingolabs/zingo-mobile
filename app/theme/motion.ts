@@ -34,9 +34,8 @@ export const duration = {
   fresh: 1600,
   /** One breath of a coin waiting to be paid, in and out. */
   breathe: 1600,
-  /** What's New: the gradient crossing the version once, and one breath of its aura. */
+  /** What's New: the gradient crossing a version without leaf glyphs once. */
   releaseShimmer: 8000,
-  releaseAura: 5000,
 } as const;
 
 export const ease = {

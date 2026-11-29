@@ -102,8 +102,6 @@ const colors: ThemeColors = {
   fgRelease2: '#20C45C',
   fgRelease3: '#1AE58A',
   fgRelease4: '#A7F3D0',
-  bgReleaseAura: '#20C45C38',
-  bgReleaseAuraFade: '#1AE58A18',
 };
 
 export const mockTheme = {

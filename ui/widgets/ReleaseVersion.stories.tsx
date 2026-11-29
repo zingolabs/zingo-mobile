@@ -10,3 +10,7 @@ export default meta;
 type Story = StoryObj;
 
 export const Default: Story = {};
+/** A character without a leaf glyph falls back to the gradient text. */
+export const Fallback: Story = {
+  render: () => <ReleaseVersion version="v3.1.0-rc.1" />,
+};

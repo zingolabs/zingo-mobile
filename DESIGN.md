@@ -94,8 +94,6 @@ colors:
   fgRelease2: "#20C45C"
   fgRelease3: "#1AE58A"
   fgRelease4: "#A7F3D0"
-  bgReleaseAura: "#20C45C38"
-  bgReleaseAuraFade: "#1AE58A18"
   # Tab bar (exception A)
   bgTabBar: "#040C17"
   borderTabBar: "#0B1D36"
@@ -518,9 +516,11 @@ actions only, never decoration.
 - Categories 1–5: contact avatars and chart series. A contact keeps its
   category for life.
 - `fgQrInk` on `bgQrPaper`: every QR, whatever the theme, so it scans.
-- `fgRelease1`–`fgRelease4` (#15803D, #20C45C, #1AE58A, #A7F3D0) and
-  `bgReleaseAura` / `bgReleaseAuraFade`: only the version number of What's
-  New, its moving gradient and the aura behind it.
+- The version number of What's New is art: leaf-filled glyphs for `v`, the
+  digits and the period (`ui/widgets/ReleaseGlyphs.ts`, `assets/img/release/leaf.jpg`),
+  laid out on `version` 56/62 with its -2.52 tracking. A version with any
+  other character falls back to text in `fgRelease1`–`fgRelease4`
+  (#15803D, #20C45C, #1AE58A, #A7F3D0), its moving gradient.
 
 **Pools in Receive.** Only the icon carries the pool's colour (a green shield,
 a yellow eye); the pool's name is `fgDefault`.
@@ -861,9 +861,9 @@ belongs to that action and keeps the press above.
   travels until the provider sees the payment (`SwapFlight`'s `waiting`).
 - The tab bar's capsule slides in 360 ms on (.2, 0, 0, 1), its colours change
   in 220 ms, and it shrinks and grows in 360 ms.
-- What's New: the version's gradient slides across it in
-  `duration.releaseShimmer` (8 s, linear, looping) and its aura breathes in
-  `duration.releaseAura` (5 s, in and out on `ease.standard`).
+- What's New: the leaf glyphs hold still. A version that falls back to text
+  has its gradient slide across it in `duration.releaseShimmer` (8 s, linear,
+  looping).
 - Every animation honours Reduce Motion (`ReduceMotion.System`).
 
 ## Exceptions
