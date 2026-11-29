@@ -81,14 +81,10 @@ jobs:
             maestro test --exclude-tags=screen-awake .maestro/
             # The flow tagged screen-awake ends with the wallet loaded and
             # syncing in the foreground, where the app holds a keep-awake
-            # lock. The ten-second timeout is armed after it, and the power
-            # state is read twenty idle seconds later.
+            # lock. The script checks that the screen stays on with a short
+            # screen-off timeout.
             maestro test --include-tags=screen-awake .maestro/
-            adb shell settings put global stay_on_while_plugged_in 0
-            adb shell settings put system screen_off_timeout 10000
-            sleep 20
-            adb shell dumpsys power > /tmp/dumpsys-power.txt
-            grep --quiet 'mWakefulness=Awake' /tmp/dumpsys-power.txt
+            bash scripts/screen_awake_check.sh
 
       - name: Upload Maestro report on failure
         if: failure()
@@ -98,7 +94,7 @@ jobs:
           path: |
             ~/.maestro/tests/**
             /tmp/maestro-logcat.log
-            /tmp/dumpsys-power.txt
+            /tmp/screen-awake/**
 
   maestro-ios:
     name: Maestro — iOS
