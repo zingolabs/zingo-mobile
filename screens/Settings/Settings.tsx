@@ -71,6 +71,8 @@ import { ChevronRight } from '@ui/primitives/Icons/Chevron';
 import { useBottomActionPad } from '@app/hooks/useBottomActionPad';
 import { useScrollEdges } from '@ui/widgets/ScrollEdges';
 import { useCompact } from '@app/hooks/useCompact';
+import { closeOptionsPanel } from '@app/context/optionsPanel';
+import { useStartInitialTour } from '@app/context/spotlightTour';
 
 type Options = {
   value: string;
@@ -86,6 +88,12 @@ type SettingsProps = NativeStackScreenProps<AppDrawerParamList, 'Settings'>;
 
 const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
   const context = useContext(ContextAppLoaded);
+  const startInitialTour = useStartInitialTour();
+  const replayTour = () => {
+    closeOptionsPanel();
+    navigation.navigate(Route.Home, { screen: Route.History }, { pop: true });
+    startInitialTour();
+  };
   const {
     setLanguageOption,
     setBiometricsOption,
@@ -678,18 +686,31 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
           {/* SECTION: Other */}
           {section(
             'settings.section-other',
-            <Pressable
-              kind="row"
-              testID="settings.about"
-              disabled={disabled}
-              onPress={() => navigation.navigate(Route.About)}
-              style={rowStyle(true)}
-            >
-              <Text variant="bodyStrong">
-                {translate('loadedapp.about') as string}
-              </Text>
-              <ChevronRight size={iconSizeMd} color={colors.fgMuted} />
-            </Pressable>,
+            <>
+              <Pressable
+                kind="row"
+                testID="settings.replay-tour"
+                disabled={disabled}
+                onPress={replayTour}
+                style={rowStyle(true)}
+              >
+                <Text variant="bodyStrong">
+                  {translate('tour.replay') as string}
+                </Text>
+              </Pressable>
+              <Pressable
+                kind="row"
+                testID="settings.about"
+                disabled={disabled}
+                onPress={() => navigation.navigate(Route.About)}
+                style={rowStyle(false)}
+              >
+                <Text variant="bodyStrong">
+                  {translate('loadedapp.about') as string}
+                </Text>
+                <ChevronRight size={iconSizeMd} color={colors.fgMuted} />
+              </Pressable>
+            </>,
           )}
 
           {(!recoveryInfoStored || recoveryInfoSave) && (

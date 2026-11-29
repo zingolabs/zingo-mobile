@@ -10,6 +10,17 @@ appId: org.ZingoLabs.Zingo
       id: "vt-[0-9]+"
     timeout: 960000
 
+# Transparent funds found by the sync open their one-step guide over History.
+- waitForAnimationToEnd:
+    timeout: 5000
+- runFlow:
+    when:
+      visible:
+        id: "tour.done"
+    commands:
+      - tapOn:
+          id: "tour.done"
+
 # The first row is on screen once the wait above has seen it.
 - tapOn:
     id: "vt-[0-9]+"

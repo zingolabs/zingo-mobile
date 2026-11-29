@@ -1003,6 +1003,86 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
                   {},
                 ]
               }
+              testID="settings.replay-tour"
+            >
+              <View
+                pointerEvents="none"
+                style={
+                  [
+                    {
+                      "bottom": 0,
+                      "left": 0,
+                      "position": "absolute",
+                      "right": 0,
+                      "top": 0,
+                    },
+                    {
+                      "backgroundColor": "#8888881F",
+                      "borderRadius": undefined,
+                    },
+                    {},
+                  ]
+                }
+              />
+              <Text
+                maxFontSizeMultiplier={2}
+                style={
+                  {
+                    "color": "#c3c3c3",
+                    "fontSize": 15,
+                    "fontWeight": "600",
+                    "lineHeight": 21,
+                  }
+                }
+              >
+                text translated
+              </Text>
+            </View>
+            <View
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": false,
+                  "expanded": undefined,
+                  "selected": undefined,
+                }
+              }
+              accessibilityValue={
+                {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              focusable={true}
+              onBlur={[Function]}
+              onClick={[Function]}
+              onFocus={[Function]}
+              onResponderGrant={[Function]}
+              onResponderMove={[Function]}
+              onResponderRelease={[Function]}
+              onResponderTerminate={[Function]}
+              onResponderTerminationRequest={[Function]}
+              onStartShouldSetResponder={[Function]}
+              style={
+                [
+                  {
+                    "alignItems": "center",
+                    "borderTopColor": "#FFFFFF0F",
+                    "borderTopWidth": 1,
+                    "flexDirection": "row",
+                    "justifyContent": "space-between",
+                    "minHeight": 56,
+                    "paddingHorizontal": 16,
+                    "paddingVertical": 8,
+                  },
+                  {},
+                ]
+              }
               testID="settings.about"
             >
               <View

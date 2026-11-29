@@ -139,6 +139,9 @@ import { defaultServer, probeUri } from '@app/services/serverPicking';
 import { spendInFlight } from '@app/walletBackend/utils/syncBracket';
 import { WalletNavigator } from '@app/navigation/WalletNavigator';
 import TooltipHost from '@ui/widgets/TooltipHost';
+import SpotlightTourOverlay from '@ui/widgets/SpotlightTourOverlay';
+import WhatsNewHost from '@screens/WhatsNew/WhatsNewHost';
+import { markInstall, SpotlightTourProvider } from '@app/context/spotlightTour';
 import {
   closeOptionsPanel,
   OptionsPanelProvider,
@@ -358,6 +361,9 @@ export default function LoadedApp(props: LoadedAppProps) {
 
       // update layout direction
       I18nManager.forceRTL(isRTL);
+
+      const { firstInstall } = await SettingsFileImpl.readSettings();
+      markInstall(firstInstall);
 
       // If the App is mounting this component,
       // I know I have to reset the firstInstall prop in settings.
@@ -2613,9 +2619,13 @@ export class LoadedAppClass extends Component<
                     }
                   >
                     {/* The tooltip layer for screens outside any sheet or panel. */}
-                    <TooltipHost>
-                      <WalletNavigator />
-                    </TooltipHost>
+                    <SpotlightTourProvider>
+                      <TooltipHost>
+                        <WalletNavigator />
+                      </TooltipHost>
+                      <SpotlightTourOverlay />
+                      <WhatsNewHost />
+                    </SpotlightTourProvider>
                   </FadeInOnMount>
                   {/* While another wallet opens, the screens still show the last one's figures: nothing on them answers a touch. */}
                   {this.state.switching.kind === 'opening' && (

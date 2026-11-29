@@ -102,6 +102,7 @@ const Text: React.FunctionComponent<TextProps> = ({
     fontWeight: v.fontWeight,
     /** A caller that sets its own size keeps RN's line height, so it never clips. */
     ...(own.fontSize === undefined ? { lineHeight: v.lineHeight } : {}),
+    ...(v.letterSpacing ? { letterSpacing: v.letterSpacing } : {}),
     ...(v.mono ? { fontFamily: monoFamily } : {}),
     ...(strike ? { textDecorationLine: 'line-through' as const } : {}),
     ...own,

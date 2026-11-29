@@ -3,7 +3,14 @@ import React, { useCallback, useContext, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { useTheme } from '@app/theme';
-import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import BottomSheet, {
+  BottomSheetModal,
+  BottomSheetScrollView,
+} from '@gorhom/bottom-sheet';
+import { getVersion } from 'react-native-device-info';
+import Button from '@ui/primitives/Button';
+import WhatsNewSheet from '@ui/widgets/WhatsNewSheet';
+import { whatsNewFor } from '@app/releases/whatsNew';
 
 import FadeText from '@ui/primitives/FadeText';
 import AppSheet from '@ui/primitives/AppSheet';
@@ -27,6 +34,9 @@ const About: React.FunctionComponent<AboutProps> = ({ navigation }) => {
   const [containerH, setContainerH] = useState<number>(0);
   const [headerH, setHeaderH] = useState<number>(0);
   const aboutSheetRef = useRef<BottomSheet>(null);
+  const newsRef = useRef<BottomSheetModal>(null);
+  const version = getVersion();
+  const news = whatsNewFor(version);
 
   const arrayTxtObject = translate('about.copyright');
   let arrayTxt: string[] = [];
@@ -92,9 +102,25 @@ const About: React.FunctionComponent<AboutProps> = ({ navigation }) => {
               </View>
             ))}
           </View>
+          {news.length > 0 && (
+            <Button
+              testID="about.whatsnew"
+              variant="secondary"
+              title={translate('whatsnew.reopen') as string}
+              onPress={() => newsRef.current?.present()}
+            />
+          )}
         </BottomSheetScrollView>
         {fades}
       </AppSheet>
+      {news.length > 0 && (
+        <WhatsNewSheet
+          ref={newsRef}
+          version={version}
+          items={news}
+          onClose={() => newsRef.current?.dismiss()}
+        />
+      )}
     </View>
   );
 };
