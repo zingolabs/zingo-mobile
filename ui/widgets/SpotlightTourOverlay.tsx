@@ -1,19 +1,20 @@
 /* eslint-disable react-native/no-inline-styles */
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   FadeOut,
   ReduceMotion,
-  useAnimatedProps,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Path, Rect } from 'react-native-svg';
+import Svg, { Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radiusMd, space4, space8, space12, useTheme } from '@app/theme';
 import { duration, ease } from '@app/theme/motion';
+import { tourArt } from '@app/theme/tourArt';
 import { ContextAppLoaded } from '@app/context';
 import {
   TourRect,
@@ -24,35 +25,115 @@ import Pressable from '@ui/primitives/Pressable';
 import Text from '@ui/primitives/Text';
 import Button from '@ui/primitives/Button';
 import Tag from '@ui/widgets/Tag';
-
-const AnimatedRect = Animated.createAnimatedComponent(Rect);
-const AnimatedPath = Animated.createAnimatedComponent(Path);
-
-/** The screen with a rounded hole cut out, filled even-odd. */
-const scrimPath = (
-  W: number,
-  H: number,
-  x: number,
-  y: number,
-  w: number,
-  h: number,
-) => {
-  'worklet';
-  const r = Math.min(radiusMd, w / 2, h / 2);
-  return (
-    `M0 0H${W}V${H}H0Z` +
-    `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}` +
-    `V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}` +
-    `H${x + r}A${r} ${r} 0 0 1 ${x} ${y + h - r}` +
-    `V${y + r}A${r} ${r} 0 0 1 ${x + r} ${y}Z`
-  );
-};
+import {
+  TourLeafProfile,
+  TourShape,
+  TourShapePath,
+  tourShapes,
+} from '@ui/widgets/SpotlightTourShapes';
 
 /** The hole's margin around its target, and its distance from the screen's edges. */
-const PAD = 6;
+const MARGIN_X = 16;
+const MARGIN_Y = 20;
 const EDGE = 4;
-/** The smallest hole, for a target that measures next to nothing. */
-const MIN_HOLE = 20;
+
+const PROFILES: TourLeafProfile[] = ['blueA', 'blueB', 'green'];
+
+type Fit = { cx: number; cy: number; sx: number; sy: number };
+
+/** The scale that fits a shape around its measured target. */
+export const fitOf = (shape: TourShape, rect: TourRect, width: number): Fit => {
+  const [w0, h0] = shape.hole;
+  const cx = rect.x + rect.width / 2;
+  const cy = rect.y + rect.height / 2;
+  if (shape.fit === 'card') {
+    return {
+      cx,
+      cy,
+      sx: Math.min(width - EDGE * 2, rect.width + MARGIN_X) / w0,
+      sy: (rect.height + MARGIN_Y) / h0,
+    };
+  }
+  const s =
+    shape.fit === 'tab'
+      ? Math.min(1, rect.width / w0, rect.height / h0)
+      : Math.max(
+          1,
+          (rect.width + MARGIN_X) / w0,
+          (rect.height + MARGIN_Y) / h0,
+        );
+  return { cx, cy, sx: s, sy: s };
+};
+
+/** A path of the shape moved and scaled onto the screen. */
+const placed = (d: string, shape: TourShape, fit: Fit) =>
+  d.replace(
+    /(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g,
+    (_, x: string, y: string) =>
+      `${(fit.cx + (Number(x) - shape.anchor[0]) * fit.sx).toFixed(2)} ${(
+        fit.cy +
+        (Number(y) - shape.anchor[1]) * fit.sy
+      ).toFixed(2)}`,
+  );
+
+/** The frame of the growing foliage, held at the last one. */
+function useFrame(shape: TourShape) {
+  const still = useReducedMotion();
+  const last = shape.frames.length - 1;
+  const [frame, setFrame] = useState(still ? last : 0);
+  useEffect(() => {
+    if (still) {
+      return;
+    }
+    const timers = shape.frames.map((f, i) =>
+      setTimeout(() => setFrame(i), f.at),
+    );
+    return () => timers.forEach(clearTimeout);
+  }, [shape, still]);
+  return still ? last : frame;
+}
+
+/** The stems and leaves around the target, growing once. */
+function Foliage({ shape, fit }: { shape: TourShape; fit: Fit }) {
+  const frame = useFrame(shape);
+  const shift = shape.roots.map(([x, y]) => [
+    (x - shape.anchor[0]) * (fit.sx - 1),
+    (y - shape.anchor[1]) * (fit.sy - 1),
+  ]);
+  const paint = (p: TourShapePath) => {
+    if (p.role === 'stem') {
+      return { fill: 'none', stroke: tourArt.stem, opacity: 1 };
+    }
+    const leaf = tourArt.leaves[p.profile];
+    const opacity = p.profile === 'green' ? tourArt.greenOpacity : 1;
+    return p.role === 'leaf'
+      ? { fill: `url(#tour-${p.profile})`, stroke: leaf.light, opacity }
+      : { fill: 'none', stroke: leaf.vein, opacity };
+  };
+  return (
+    <G
+      transform={`translate(${fit.cx - shape.anchor[0]} ${
+        fit.cy - shape.anchor[1]
+      })`}
+    >
+      {shape.frames[frame].paths.map(i => {
+        const p = shape.paths[i];
+        const [dx, dy] = shift[p.sprig];
+        return (
+          <Path
+            key={i}
+            d={p.d}
+            transform={`translate(${dx} ${dy})`}
+            strokeWidth={p.width}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            {...paint(p)}
+          />
+        );
+      })}
+    </G>
+  );
+}
 
 const glide = {
   duration: duration.medium,
@@ -81,8 +162,8 @@ export default function SpotlightTourOverlay() {
   return (
     <Spotlight
       rect={run.spot.rect}
-      step={run.steps[run.index]}
-      index={run.index}
+      step={run.spot.of}
+      index={run.steps.indexOf(run.spot.of)}
       count={run.steps.length}
       contextual={run.tour === 'transparent'}
       width={width}
@@ -123,32 +204,29 @@ function Spotlight({
   const insets = useSafeAreaInsets();
   const [cardH, setCardH] = useState(0);
 
-  const x = Math.max(EDGE, rect.x - PAD);
-  const y = Math.max(EDGE, rect.y - PAD);
-  const w = Math.min(
-    width - x - EDGE,
-    Math.max(MIN_HOLE, rect.width + PAD * 2),
+  const shape = tourShapes[step];
+  const fit = useMemo(() => fitOf(shape, rect, width), [shape, rect, width]);
+  const scrim = useMemo(
+    () => `M0 0H${width}V${height}H0Z` + placed(shape.cutout, shape, fit),
+    [shape, fit, width, height],
   );
-  const h = Math.max(MIN_HOLE, rect.height + PAD * 2);
-  const roomBelow = height - insets.bottom - (y + h);
+  const brush = useMemo(
+    () => ({
+      fill: shape.brush.fill.map(d => placed(d, shape, fit)),
+      lines: shape.brush.lines.map(d => placed(d, shape, fit)),
+    }),
+    [shape, fit],
+  );
+  const artTop = fit.cy - shape.anchor[1] * fit.sy;
+  const artBottom = fit.cy + (shape.box[1] - shape.anchor[1]) * fit.sy;
+  const roomBelow = height - insets.bottom - artBottom;
   const cardTop =
     roomBelow >= cardH + space12 * 2
-      ? y + h + space12
-      : Math.max(insets.top + space12, y - cardH - space12);
+      ? artBottom + space12
+      : Math.max(insets.top + space12, artTop - cardH - space12);
 
-  const hx = useSharedValue(x);
-  const hy = useSharedValue(y);
-  const hw = useSharedValue(w);
-  const hh = useSharedValue(h);
   const top = useSharedValue(cardTop);
   const shown = useSharedValue(0);
-
-  useEffect(() => {
-    hx.value = withTiming(x, glide);
-    hy.value = withTiming(y, glide);
-    hw.value = withTiming(w, glide);
-    hh.value = withTiming(h, glide);
-  }, [x, y, w, h, hx, hy, hw, hh]);
 
   useEffect(() => {
     if (cardH === 0) {
@@ -166,15 +244,6 @@ function Spotlight({
     }
   }, [cardTop, cardH, top, shown]);
 
-  const hole = useAnimatedProps(() => ({
-    x: hx.value,
-    y: hy.value,
-    width: hw.value,
-    height: hh.value,
-  }));
-  const scrim = useAnimatedProps(() => ({
-    d: scrimPath(width, height, hx.value, hy.value, hw.value, hh.value),
-  }));
   const layer = useAnimatedStyle(() => ({ opacity: shown.value }));
   const card = useAnimatedStyle(() => ({ top: top.value }));
 
@@ -193,18 +262,40 @@ function Spotlight({
       style={[StyleSheet.absoluteFill, { zIndex: 200, elevation: 200 }, layer]}
     >
       <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-        <AnimatedPath
-          animatedProps={scrim}
-          fill={colors.bgScrim}
-          fillRule="evenodd"
-        />
-        <AnimatedRect
-          animatedProps={hole}
-          rx={radiusMd}
-          fill="none"
-          stroke={edge}
-          strokeWidth={2}
-        />
+        <Defs>
+          {PROFILES.map(profile => (
+            <LinearGradient
+              key={profile}
+              id={`tour-${profile}`}
+              x1="0"
+              y1="1"
+              x2="1"
+              y2="0"
+            >
+              <Stop offset="0" stopColor={tourArt.leaves[profile].deep} />
+              <Stop offset="0.54" stopColor={tourArt.leaves[profile].mid} />
+              <Stop offset="1" stopColor={tourArt.leaves[profile].light} />
+            </LinearGradient>
+          ))}
+        </Defs>
+        <Path d={scrim} fill={colors.bgScrim} fillRule="evenodd" />
+        <G pointerEvents="none">
+          {brush.fill.map((d, i) => (
+            <Path key={`fill-${i}`} d={d} fill={colors.borderFocus} />
+          ))}
+          {brush.lines.map((d, i) => (
+            <Path
+              key={`line-${i}`}
+              d={d}
+              fill="none"
+              stroke={tourArt.brushLine}
+              strokeWidth={shape.brush.lineWidth}
+              strokeLinejoin="round"
+              strokeLinecap="round"
+            />
+          ))}
+          <Foliage key={step} shape={shape} fit={fit} />
+        </G>
       </Svg>
       <Animated.View
         testID={`tour.${step}`}
@@ -231,7 +322,7 @@ function Spotlight({
             marginBottom: space8,
           }}
         >
-          <Tag tone={contextual ? 'warning' : 'accent'}>
+          <Tag tone={contextual ? 'warning' : 'tour'}>
             {contextual ? t('tour.quick-tip') : `${index + 1} / ${count}`}
           </Tag>
           {!contextual && (
@@ -278,7 +369,7 @@ function Spotlight({
           )}
           <Button
             testID={last ? 'tour.done' : 'tour.next'}
-            variant="primary"
+            variant={contextual ? 'primary' : 'tour'}
             size="small"
             inline
             title={last ? t('tour.done') : t('tour.next')}
