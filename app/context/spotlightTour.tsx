@@ -10,6 +10,7 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import { BackHandler, View, ViewStyle } from 'react-native';
+import { isEqual } from 'lodash';
 
 import { ContextAppLoaded } from '@app/context';
 import { useOptionsPanel } from '@app/context/optionsPanel';
@@ -90,6 +91,22 @@ export function tourSteps(
   return readOnly ? steps : [...steps, 'seed'];
 }
 
+/** A running tour's steps after a target mounted or left, on the same step. */
+export function restep(
+  run: TourRun,
+  mounted: ReadonlySet<TourTargetId>,
+  readOnly: boolean,
+): TourRun {
+  if (run.kind !== 'running') {
+    return run;
+  }
+  const steps = tourSteps(run.tour, mounted, readOnly);
+  const index = steps.indexOf(run.steps[run.index]);
+  return index < 0 || isEqual(steps, run.steps)
+    ? run
+    : { ...run, steps, index };
+}
+
 /** How this launch came: unknown until the settings are read. */
 type Install = 'unknown' | 'fresh' | 'update';
 
@@ -145,6 +162,10 @@ export function SpotlightTourProvider({
   children: React.ReactNode;
 }) {
   const { readOnly } = useContext(ContextAppLoaded);
+  const readOnlyRef = useRef(readOnly);
+  useEffect(() => {
+    readOnlyRef.current = readOnly;
+  }, [readOnly]);
   const panel = useOptionsPanel();
   const hostRef = useRef<View>(null);
   const targets = useRef(new Map<TourTargetId, React.RefObject<View | null>>());
@@ -337,13 +358,19 @@ export function SpotlightTourProvider({
     return () => sub.remove();
   }, [running, finish]);
 
-  const api = useMemo<TourApi>(
-    () => ({
+  const api = useMemo<TourApi>(() => {
+    const remount = () =>
+      setRun(r =>
+        restep(r, new Set(targets.current.keys()), readOnlyRef.current),
+      );
+    return {
       register: (id, node) => {
         targets.current.set(id, node);
+        remount();
         return () => {
           if (targets.current.get(id) === node) {
             targets.current.delete(id);
+            remount();
           }
         };
       },
@@ -355,9 +382,8 @@ export function SpotlightTourProvider({
             ? h
             : reported,
         ),
-    }),
-    [],
-  );
+    };
+  }, []);
 
   const stage = useMemo<TourStage>(
     () => ({ run, width: size.width, height: size.height, next, back, finish }),

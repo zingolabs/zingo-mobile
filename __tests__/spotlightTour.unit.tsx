@@ -1,4 +1,4 @@
-import { tourSteps, TourTargetId } from '@app/context/spotlightTour';
+import { restep, tourSteps, TourTargetId } from '@app/context/spotlightTour';
 
 const mounted = (...ids: TourTargetId[]) => new Set<TourTargetId>(ids);
 const tabs: TourTargetId[] = [
@@ -41,4 +41,26 @@ test('Tests that the transparent guide has one step when its notice is in front,
     tourSteps('transparent', mounted(...tabs, 'transparent'), false),
   ).toEqual(['transparent']);
   expect(tourSteps('transparent', mounted(...tabs), false)).toEqual([]);
+});
+
+test('Tests that a running tour gains the Swap step and stays on its step when the Swap tab mounts after the tour starts', () => {
+  const early = mounted('balance', 'sync', 'receive', 'send', 'menu');
+  const run = {
+    kind: 'running' as const,
+    tour: 'initial' as const,
+    steps: tourSteps('initial', early, false),
+    index: 2,
+    spot: { kind: 'measuring' as const },
+  };
+  const later = restep(run, mounted(...early, 'swap'), false);
+  expect(later.kind === 'running' && later.steps).toEqual([
+    'balance',
+    'sync',
+    'receive',
+    'send',
+    'swap',
+    'menu',
+    'seed',
+  ]);
+  expect(later.kind === 'running' && later.steps[later.index]).toBe('receive');
 });
