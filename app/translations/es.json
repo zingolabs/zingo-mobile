@@ -1687,43 +1687,43 @@
     "back": "Atrás",
     "next": "Siguiente",
     "done": "Entendido",
-    "quick-tip": "Aviso rápido",
+    "quick-tip": "Aviso útil",
     "replay": "Ver guía de nuevo",
     "balance": {
-      "title": "Tu balance total",
-      "body": "Muestra tus {currency} disponibles. En {app} solo se gastan fondos blindados (privados); si recibes fondos transparentes, la app te avisará para blindarlos."
+      "title": "Tu balance en {currency}",
+      "body": "Muestra tu saldo disponible. En {app} solo puedes gastar fondos blindados; si recibes transparentes, la app te avisará para blindarlos."
     },
     "sync": {
-      "title": "Sincronización con la red",
-      "body": "Aquí ves el progreso mientras {app} busca tus transacciones en la red, empezando por las más recientes."
+      "title": "Estado de sincronización",
+      "body": "Indica el avance mientras {app} escanea la red en busca de tus movimientos, priorizando los más recientes."
     },
     "receive": {
-      "title": "Recibe {currency}",
-      "body": "Toca aquí para ver tu código QR y compartir tu dirección blindada (privada) o transparente."
+      "title": "Recibir {currency}",
+      "body": "Visualiza y comparte el código QR de tu dirección blindada o transparente para recibir fondos."
     },
     "send": {
-      "title": "Envía pagos y mensajes",
-      "body": "Envía {currency} escaneando un QR o pegando una dirección. En envíos blindados incluso puedes incluir una nota privada (memo)."
+      "title": "Enviar pagos y notas",
+      "body": "Envía {currency} escaneando un QR o pegando una dirección. En envíos blindados puedes adjuntar una nota privada (memo)."
     },
     "swap": {
-      "title": "Intercambia tus fondos",
-      "body": "Convierte {currency} a otras criptomonedas (o viceversa) sin salir de la aplicación."
+      "title": "Intercambiar fondos",
+      "body": "Convierte {currency} a otras criptomonedas y viceversa directamente desde la app."
     },
     "menu": {
-      "title": "Más opciones y ajustes",
-      "body": "Desde aquí accedes a tu libreta de direcciones, servidores, idioma y la configuración avanzada de tu billetera."
+      "title": "Menú y ajustes",
+      "body": "Accede a tu Libreta de direcciones, servidores, idioma y configuración de tu billetera."
     },
     "seed": {
-      "title": "Guarda tu frase semilla",
-      "body": "Es la única llave para recuperar tus fondos. Encuéntrala aquí en el menú, anótala en papel y nunca la compartas con nadie."
+      "title": "Respalda tu frase semilla",
+      "body": "Es la única forma de recuperar tus fondos. Ábrela aquí, anótala en papel y nunca la compartas."
     },
     "seed-card": {
-      "title": "Guarda tu frase semilla",
+      "title": "Respalda tu frase semilla",
       "body": "Es la única llave para recuperar tus fondos. Toca esta tarjeta para anotarla en papel y nunca la compartas con nadie."
     },
     "transparent": {
       "title": "Tienes fondos transparentes",
-      "body": "Recibiste {currency} en una dirección transparente. Toca {shield} para pasarlos a tu saldo privado antes de gastarlos."
+      "body": "Recibiste {currency} en una dirección transparente. Toca {shield} para moverlos a tu saldo privado antes de gastarlos."
     }
   },
   "whatsnew": {

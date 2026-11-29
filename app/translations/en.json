@@ -1687,35 +1687,35 @@
     "back": "Back",
     "next": "Next",
     "done": "Got it",
-    "quick-tip": "Quick tip",
+    "quick-tip": "Helpful tip",
     "replay": "Replay guide",
     "balance": {
-      "title": "Your total balance",
-      "body": "It shows your available {currency}. {app} spends shielded (private) funds only. If you receive transparent funds, the app reminds you to shield them."
+      "title": "Your {currency} balance",
+      "body": "Shows your available balance. In {app}, you can only spend shielded funds—if transparent funds arrive, the app will prompt you to shield them."
     },
     "sync": {
-      "title": "Network sync",
-      "body": "Here you see the progress while {app} looks for your transactions on the network, starting with the most recent."
+      "title": "Network sync status",
+      "body": "Shows progress as {app} scans the network for your transactions, starting with the most recent."
     },
     "receive": {
       "title": "Receive {currency}",
-      "body": "Tap here to view your QR code and share your shielded (private) or transparent address."
+      "body": "View and share the QR code for your shielded or transparent address to receive funds."
     },
     "send": {
-      "title": "Send payments & messages",
-      "body": "Send {currency} by scanning a QR code or pasting an address. Shielded sends even let you attach a private memo."
+      "title": "Send payments & memos",
+      "body": "Send {currency} by scanning a QR code or pasting an address. Shielded transfers let you include a private memo."
     },
     "swap": {
-      "title": "Swap your funds",
-      "body": "Exchange {currency} for other cryptocurrencies (or vice versa) without leaving the app."
+      "title": "Swap assets",
+      "body": "Convert {currency} to other cryptocurrencies and back without leaving the app."
     },
     "menu": {
-      "title": "More options & settings",
-      "body": "Access your address book, servers, language, and advanced wallet settings from here."
+      "title": "Menu & settings",
+      "body": "Access your Address book, servers, language, and wallet settings."
     },
     "seed": {
       "title": "Back up your seed phrase",
-      "body": "This is the only key to recover your funds. Find it here in the menu, write it down on paper, and never share it."
+      "body": "This is the only key to recover your funds. Open it here, write it down on paper, and never share it."
     },
     "seed-card": {
       "title": "Back up your seed phrase",
@@ -1723,7 +1723,7 @@
     },
     "transparent": {
       "title": "You have transparent funds",
-      "body": "You received {currency} at a transparent address. Tap {shield} to move them into your private balance before spending."
+      "body": "You received {currency} on a transparent address. Tap {shield} to move it into your private balance before spending."
     }
   },
   "whatsnew": {

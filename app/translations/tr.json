@@ -1690,32 +1690,32 @@
     "quick-tip": "Hızlı ipucu",
     "replay": "Rehberi tekrar göster",
     "balance": {
-      "title": "Toplam bakiyeniz",
-      "body": "Kullanılabilir {currency} miktarınızı gösterir. {app} yalnızca korumalı (gizli) fonları harcar. Şeffaf fon alırsanız uygulama onları korumaya almanızı hatırlatır."
+      "title": "{currency} bakiyeniz",
+      "body": "Kullanılabilir bakiyenizi gösterir. {app}’da yalnızca korumalı fonlar harcanabilir; şeffaf fon gelirse uygulama korumanız için uyarır."
     },
     "sync": {
       "title": "Ağ senkronizasyonu",
-      "body": "{app} ağda işlemlerinizi en yenilerinden başlayarak ararken ilerlemeyi burada görürsünüz."
+      "body": "{app} işlemlerinizi ağda tararken ilerlemeyi gösterir; en güncel işlemlerden başlar."
     },
     "receive": {
-      "title": "{currency} al",
-      "body": "QR kodunuzu görmek ve korumalı (gizli) ya da şeffaf adresinizi paylaşmak için buraya dokunun."
+      "title": "{currency} alın",
+      "body": "Fon almak için korumalı veya şeffaf adresinizin QR kodunu görüntüleyin ve paylaşın."
     },
     "send": {
-      "title": "Ödeme ve mesaj gönder",
-      "body": "QR tarayarak veya adres yapıştırarak {currency} gönderin. Korumalı gönderimlerde gizli not (memo) da ekleyebilirsiniz."
+      "title": "Gönderim ve notlar",
+      "body": "QR tarayarak veya adres yapıştırarak {currency} gönderin. Korumalı işlemlerde gizli not (memo) ekleyebilirsiniz."
     },
     "swap": {
-      "title": "Varlıklarınızı takas edin",
-      "body": "Uygulamadan çıkmadan {currency}’i diğer kripto paralara (veya tersine) dönüştürün."
+      "title": "Varlık takası",
+      "body": "Uygulamadan çıkmadan {currency}’i diğer kripto paralara ve tersine dönüştürün."
     },
     "menu": {
-      "title": "Daha fazla seçenek ve ayar",
-      "body": "Adres defterinize, sunuculara, dil ve gelişmiş cüzdan ayarlarına buradan ulaşabilirsiniz."
+      "title": "Menü ve ayarlar",
+      "body": "Adres defterinize, sunuculara, dile ve cüzdan ayarlarınıza erişin."
     },
     "seed": {
       "title": "Kurtarma ifadenizi yedekleyin",
-      "body": "Fonlarınızı kurtarmanın tek anahtarı budur. Menüden buraya girip kağıda yazın ve asla kimseyle paylaşmayın."
+      "body": "Fonlarınızı kurtarmanın tek anahtarı budur. Buradan açın, kağıda yazın ve kimseyle paylaşmayın."
     },
     "seed-card": {
       "title": "Kurtarma ifadenizi yedekleyin",
@@ -1723,7 +1723,7 @@
     },
     "transparent": {
       "title": "Şeffaf fonlarınız var",
-      "body": "Şeffaf bir adrese {currency} aldınız. Harcamadan önce gizliliğinizi korumak için {shield} düğmesine dokunun."
+      "body": "Şeffaf bir adrese {currency} aldınız. Harcamadan önce gizliliğinizi korumak için {shield}’a dokunun."
     }
   },
   "whatsnew": {

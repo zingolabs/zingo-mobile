@@ -1685,45 +1685,45 @@
   "tour": {
     "skip": "Pular",
     "back": "Voltar",
-    "next": "Próximo",
+    "next": "Avançar",
     "done": "Entendi",
-    "quick-tip": "Dica rápida",
+    "quick-tip": "Dica útil",
     "replay": "Ver o guia de novo",
     "balance": {
-      "title": "Seu saldo total",
-      "body": "Mostra seus {currency} disponíveis. No {app} só se gastam fundos blindados (privados); se você receber fundos transparentes, o app vai avisar para blindá-los."
+      "title": "Seu saldo em {currency}",
+      "body": "Exibe seu saldo disponível. No {app}, você só pode gastar fundos blindados; se receber transparentes, o app avisará para blindá-los."
     },
     "sync": {
-      "title": "Sincronização com a rede",
-      "body": "Aqui você vê o progresso enquanto o {app} procura suas transações na rede, começando pelas mais recentes."
+      "title": "Sincronização da rede",
+      "body": "Mostra o andamento enquanto o {app} busca suas transações na rede, começando pelas mais recentes."
     },
     "receive": {
-      "title": "Receba {currency}",
-      "body": "Toque aqui para ver seu QR Code e compartilhar seu endereço blindado (privado) ou transparente."
+      "title": "Receber {currency}",
+      "body": "Visualize e compartilhe o QR Code do seu endereço blindado ou transparente para receber fundos."
     },
     "send": {
-      "title": "Envie pagamentos e mensagens",
-      "body": "Envie {currency} lendo um QR Code ou colando um endereço. Em envios blindados você pode até incluir uma nota privada (memo)."
+      "title": "Enviar pagamentos e notas",
+      "body": "Envie {currency} lendo um QR Code ou colando um endereço. Em envios blindados você pode anexar uma nota privada (memo)."
     },
     "swap": {
-      "title": "Troque seus fundos",
-      "body": "Converta {currency} em outras criptomoedas (ou vice-versa) sem sair do aplicativo."
+      "title": "Trocar moedas",
+      "body": "Converta {currency} em outras criptomoedas e vice-versa sem sair do aplicativo."
     },
     "menu": {
-      "title": "Mais opções e ajustes",
-      "body": "Acesse sua agenda de endereços, servidores, idioma e configurações avançadas da carteira por aqui."
+      "title": "Menu e ajustes",
+      "body": "Acesse sua Agenda de endereços, servidores, idioma e configurações da carteira."
     },
     "seed": {
-      "title": "Guarde sua frase-semente",
-      "body": "É a única chave para recuperar seus fundos. Encontre-a aqui no menu, anote em papel e nunca compartilhe com ninguém."
+      "title": "Salve sua frase-semente",
+      "body": "É a única chave para recuperar seus fundos. Acesse aqui, anote no papel e nunca compartilhe com ninguém."
     },
     "seed-card": {
-      "title": "Guarde sua frase-semente",
+      "title": "Salve sua frase-semente",
       "body": "É a única chave para recuperar seus fundos. Toque neste cartão para anotá-la em papel e nunca compartilhe com ninguém."
     },
     "transparent": {
       "title": "Você tem fundos transparentes",
-      "body": "Você recebeu {currency} em um endereço transparente. Toque em {shield} para movê-los ao seu saldo privado antes de gastar."
+      "body": "Você recebeu {currency} em um endereço transparente. Toque em {shield} para movê-los ao saldo privado antes de gastar."
     }
   },
   "whatsnew": {
