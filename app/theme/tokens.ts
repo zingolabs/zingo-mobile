@@ -19,6 +19,9 @@ export type ThemeColors = {
   bottomSheetBorder: string;
   /** Fields: blue at rest and in focus, accent when valid, danger when not. */
   borderFocus: string;
+  /** The spotlight tour's counter and main action, and the label on that action. */
+  bgTour: string;
+  fgOnTour: string;
   /** Hairline between rows inside a card. */
   borderSubtle: string;
   /** The grab pill at the top of a bottom sheet. */
@@ -145,6 +148,8 @@ export const themeTokens: ThemeColors = {
   shadowTabBar: '#00000073',
   bottomSheetBorder: '#05234C',
   borderFocus: '#0B3A75',
+  bgTour: '#0B3A75',
+  fgOnTour: '#F0F6FF',
   borderSubtle: '#FFFFFF0F',
   sheetHandle: '#1B3C6B',
   bgScrim: '#02060C9E',

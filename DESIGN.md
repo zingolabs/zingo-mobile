@@ -15,6 +15,8 @@ colors:
   bgChrome: "#031124"
   bottomSheetBorder: "#05234C"
   borderFocus: "#0B3A75"
+  bgTour: "#0B3A75"
+  fgOnTour: "#F0F6FF"
   borderSubtle: "#FFFFFF0F"
   sheetHandle: "#1B3C6B"
   bgScrim: "#02060C9E"
@@ -231,6 +233,13 @@ components:
     rounded: "{rounded.pill}"
     height: 32px
     padding: 16px
+  button-tour:
+    backgroundColor: "{colors.bgTour}"
+    textColor: "{colors.fgOnTour}"
+    typography: "{typography.bodySmall}"
+    rounded: "{rounded.pill}"
+    height: 32px
+    padding: 16px
   text-field:
     backgroundColor: "{colors.bgSurface}"
     textColor: "{colors.fgDefault}"
@@ -319,6 +328,12 @@ components:
   tag-view-only:
     backgroundColor: "{colors.bgViewOnlySubtle}"
     textColor: "{colors.fgViewOnly}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.sm}"
+    padding: 8px
+  tag-tour:
+    backgroundColor: "{colors.bgTour}"
+    textColor: "{colors.fgDefault}"
     typography: "{typography.caption}"
     rounded: "{rounded.sm}"
     padding: 8px
@@ -492,6 +507,10 @@ actions only, never decoration.
   viewing key's rows: the viewing key is what makes a view-only wallet, so it
   takes that role's colour.
 - `fgSyncing` (#EBFF5A): sync progress.
+- `bgTour` / `fgOnTour`: the spotlight tour's regular card, its step counter
+  and its Next and Done. The transparent funds tip keeps the warning colours.
+  The brush and the leaves around the target are art (`app/theme/tourArt.ts`),
+  the brush in `borderFocus`.
 - `fgOptionIcon` (#B1BBC5): the artwork icons of the options panel (the side
   menu), so they all read at one weight and tone.
 - Pool families (`fgOrchard`, `fgSapling`, `fgIronwood` and their borders and
@@ -687,7 +706,7 @@ Use the shared component; never build a second one that looks the same.
 | For | Use |
 |---|---|
 | Any text | `Text` with a variant and a tone. `BoldText`, `RegText` and `FadeText` are legacy and leave the screens they are found in |
-| Any button | `Button`: `primary` (the one main action of a view), `secondary` (outlined, beside others of the same weight: Copy, Verify), `text` (green: Back, Skip, secondary moves), `quiet` (grey: only Cancel and a Close that leaves a flow), `danger` (the filled confirm of a delete, or of what cannot be undone, in its sheet), `dangerText` (Delete on a screen: the red label with no fill, which opens that sheet), `nym` (only through the mixnet), `viewOnly` (the view-only notice). `small` only inside notices and rows |
+| Any button | `Button`: `primary` (the one main action of a view), `secondary` (outlined, beside others of the same weight: Copy, Verify), `text` (green: Back, Skip, secondary moves), `quiet` (grey: only Cancel and a Close that leaves a flow), `danger` (the filled confirm of a delete, or of what cannot be undone, in its sheet), `dangerText` (Delete on a screen: the red label with no fill, which opens that sheet), `nym` (only through the mixnet), `viewOnly` (the view-only notice), `tour` (Next and Done on the spotlight tour's regular card). `small` only inside notices and rows |
 | A field | `TextField` with `FieldAction`s. With a prefix and a suffix (the custom server): same measures as every field, `fieldMinHeight` 48, `radiusMd` 12, the value's text variant; the prefix ("https://") and the suffix (":" and the port) in `fgMuted` |
 | A card | `Card` (tones `default`, `selected`, pools) |
 | Label and value rows | `DetailRows` |

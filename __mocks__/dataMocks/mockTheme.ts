@@ -19,6 +19,8 @@ const colors: ThemeColors = {
   shadowTabBar: '#00000073',
   bottomSheetBorder: '#05234C',
   borderFocus: '#0B3A75',
+  bgTour: '#0B3A75',
+  fgOnTour: '#F0F6FF',
   borderSubtle: '#FFFFFF0F',
   sheetHandle: '#1B3C6B',
   bgScrim: '#02060C9E',

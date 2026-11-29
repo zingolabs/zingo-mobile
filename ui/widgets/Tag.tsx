@@ -13,7 +13,8 @@ export type TagTone =
   | 'orchard'
   | 'sapling'
   | 'ironwood'
-  | 'transparent';
+  | 'transparent'
+  | 'tour';
 
 type TagProps = {
   /** One or two words, sentence case. A tag always carries a word. */
@@ -51,6 +52,7 @@ const Tag: React.FunctionComponent<TagProps> = ({
       edge: colors.borderIronwood,
     },
     transparent: { fg: colors.fgTransparent, bg: colors.bgTransparent },
+    tour: { fg: colors.fgDefault, bg: colors.bgTour },
   }[tone];
   const edge = 'edge' in paint ? paint.edge : undefined;
   return (
