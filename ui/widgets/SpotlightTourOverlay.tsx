@@ -178,7 +178,7 @@ function Spotlight({
   const layer = useAnimatedStyle(() => ({ opacity: shown.value }));
   const card = useAnimatedStyle(() => ({ top: top.value }));
 
-  const edge = contextual ? colors.borderWarning : colors.borderAccent;
+  const edge = contextual ? colors.borderWarning : colors.borderFocus;
   const copy = COPY[step];
   const body = t(`tour.${copy}.body`).replace('{shield}', t('shield.button'));
   const last = index === count - 1;
