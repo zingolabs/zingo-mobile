@@ -5,6 +5,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createOnboardingNavigator } from '@app/navigation/OnboardingNavigator';
 import { Route } from '@app/AppState';
 import RegText from '@ui/primitives/RegText';
+import { withTiming } from 'react-native-reanimated';
 
 jest.unmock('@react-navigation/native');
 
@@ -13,6 +14,12 @@ jest.unmock('@react-navigation/native');
 // shim.
 const { Pressable }: typeof import('react-native') =
   jest.requireActual('react-native');
+
+/** The leaving route unmounts when its exit ends, here at once. */
+jest.mocked(withTiming).mockImplementation((v, _config, done) => {
+  done?.(true);
+  return v;
+});
 
 type Routes = {
   [Route.Welcome]: undefined;

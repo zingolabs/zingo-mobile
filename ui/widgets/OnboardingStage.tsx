@@ -1,13 +1,14 @@
 /* eslint-disable react-native/no-inline-styles */
-import React, { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import Animated, {
-  FadeIn,
-  FadeInUp,
-  FadeOut,
-  FadeOutUp,
   Keyframe,
   ReduceMotion,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
 } from 'react-native-reanimated';
 import type {
   ParamListBase,
@@ -28,42 +29,6 @@ type OnboardingStageProps = {
 export const AXIS_PT = 30;
 const AXIS_OVERLAP_MS = 90;
 
-const welcomeEnter = () =>
-  FadeIn.duration(300).delay(520).reduceMotion(ReduceMotion.System);
-const welcomeExit = () =>
-  FadeOutUp.duration(240)
-    .easing(ease.in)
-    .withInitialValues({ transform: [{ translateY: 0 }] })
-    .reduceMotion(ReduceMotion.System);
-const formEnter = () =>
-  FadeInUp.duration(320)
-    .delay(240)
-    .easing(ease.out)
-    .withInitialValues({ opacity: 0, transform: [{ translateY: 16 }] })
-    .reduceMotion(ReduceMotion.System);
-const formExit = () =>
-  new Keyframe({
-    0: { opacity: 1, transform: [{ translateY: 0 }] },
-    100: { opacity: 0, transform: [{ translateY: 8 }], easing: ease.in },
-  })
-    .duration(duration.base)
-    .reduceMotion(ReduceMotion.System);
-const recedeExit = () =>
-  new Keyframe({
-    0: { opacity: 1, transform: [{ scale: 1 }] },
-    100: { opacity: 0, transform: [{ scale: 0.96 }], easing: ease.emphasized },
-  })
-    .duration(duration.screen)
-    .reduceMotion(ReduceMotion.System);
-const importingEnter = () =>
-  FadeIn.duration(duration.screen)
-    .easing(ease.emphasized)
-    .withInitialValues({ opacity: 0, transform: [{ scale: 1.04 }] })
-    .reduceMotion(ReduceMotion.System);
-const errorEnter = () =>
-  FadeIn.duration(300).easing(ease.standard).reduceMotion(ReduceMotion.System);
-const importingExit = () =>
-  FadeOut.duration(duration.base).reduceMotion(ReduceMotion.System);
 export const axisEnter = (fromX: number) =>
   new Keyframe({
     0: { opacity: 0, transform: [{ translateX: fromX }] },
@@ -80,6 +45,74 @@ export const axisExit = (toX: number) =>
     .duration(duration.axisOut)
     .reduceMotion(ReduceMotion.System);
 
+type Pose = { opacity: number; x: number; y: number; scale: number };
+
+/** One move of a route between a pose and rest; easing left out is withTiming's own. */
+type Motion = {
+  pose: Pose;
+  duration: number;
+  delay: number;
+  easing?: (typeof ease)[keyof typeof ease];
+};
+
+const REST: Pose = { opacity: 1, x: 0, y: 0, scale: 1 };
+const faded = (pose: Partial<Pose>): Pose => ({ ...REST, opacity: 0, ...pose });
+
+const welcomeEnter: Motion = { pose: faded({}), duration: 300, delay: 520 };
+const welcomeExit: Motion = {
+  pose: faded({ y: -25 }),
+  duration: 240,
+  delay: 0,
+  easing: ease.in,
+};
+const formEnter: Motion = {
+  pose: faded({ y: 16 }),
+  duration: 320,
+  delay: 240,
+  easing: ease.out,
+};
+const formExit: Motion = {
+  pose: faded({ y: 8 }),
+  duration: duration.base,
+  delay: 0,
+  easing: ease.in,
+};
+const recedeExit: Motion = {
+  pose: faded({ scale: 0.96 }),
+  duration: duration.screen,
+  delay: 0,
+  easing: ease.emphasized,
+};
+const importingEnter: Motion = {
+  pose: faded({ scale: 1.04 }),
+  duration: duration.screen,
+  delay: 0,
+  easing: ease.emphasized,
+};
+const errorEnter: Motion = {
+  pose: faded({}),
+  duration: 300,
+  delay: 0,
+  easing: ease.standard,
+};
+const importingExit: Motion = {
+  pose: faded({}),
+  duration: duration.base,
+  delay: 0,
+};
+const axisIn = (fromX: number): Motion => ({
+  pose: faded({ x: fromX }),
+  duration: duration.axis,
+  delay: AXIS_OVERLAP_MS,
+  easing: ease.out,
+});
+const axisOut = (toX: number): Motion => ({
+  pose: faded({ x: toX }),
+  duration: duration.axisOut,
+  delay: 0,
+  easing: ease.in,
+});
+
 const depth = (screen: string): number => {
   switch (screen) {
     case Route.Welcome:
@@ -95,44 +128,106 @@ const depth = (screen: string): number => {
   }
 };
 
-// Leaving or returning to the welcome parts or returns the leaves; the
-// progress and error screens fade in whole; everything else inside the
-// import stack moves on the shared axis.
-const enterFor = (from: string | undefined, to: string) => {
+/** Welcome parts or returns the leaves, progress and error fade in whole, the rest moves on the shared axis. */
+const enterFor = (from: string | undefined, to: string): Motion => {
   if (to === Route.Welcome) {
-    return welcomeEnter();
+    return welcomeEnter;
   }
   if (to === Route.Progress) {
-    return importingEnter();
+    return importingEnter;
   }
   if (to === Route.OpenError) {
-    return errorEnter();
+    return errorEnter;
   }
   if (from === undefined || from === Route.Welcome) {
-    return formEnter();
+    return formEnter;
   }
-  return axisEnter(depth(to) > depth(from) ? AXIS_PT : -AXIS_PT);
+  return axisIn(depth(to) > depth(from) ? AXIS_PT : -AXIS_PT);
 };
 
-const exitFor = (from: string, to: string) => {
+const exitFor = (from: string, to: string): Motion => {
   if (from === Route.Welcome) {
-    return welcomeExit();
+    return welcomeExit;
   }
   if (from === Route.Progress) {
-    return importingExit();
+    return importingExit;
   }
   if (to === Route.Welcome) {
-    return formExit();
+    return formExit;
   }
   if (to === Route.Progress) {
-    return recedeExit();
+    return recedeExit;
   }
-  return axisExit(depth(to) > depth(from) ? -AXIS_PT : AXIS_PT);
+  return axisOut(depth(to) > depth(from) ? -AXIS_PT : AXIS_PT);
 };
 
-// The view of the onboarding navigator: only the focused route is on stage.
-// The hosted route lags the focused one by one render so the leaving view is
-// told where it is going before it unmounts.
+type Layer = {
+  key: string;
+  name: string;
+  enter: Motion;
+  exit: { kind: 'staying' } | { kind: 'leaving'; motion: Motion };
+};
+
+type LayerViewProps = {
+  layer: Layer;
+  onGone: (key: string) => void;
+  children: React.ReactNode;
+};
+
+/** A route on stage, moved by shared values from its entering pose to rest and out. */
+const LayerView = ({ layer, onGone, children }: LayerViewProps) => {
+  const { enter, exit } = layer;
+  const opacity = useSharedValue(enter.pose.opacity);
+  const x = useSharedValue(enter.pose.x);
+  const y = useSharedValue(enter.pose.y);
+  const scale = useSharedValue(enter.pose.scale);
+
+  useEffect(() => {
+    const move = (to: Pose, m: Motion, done?: () => void) => {
+      const cfg = {
+        duration: m.duration,
+        easing: m.easing,
+        reduceMotion: ReduceMotion.System,
+      };
+      x.value = withDelay(m.delay, withTiming(to.x, cfg));
+      y.value = withDelay(m.delay, withTiming(to.y, cfg));
+      scale.value = withDelay(m.delay, withTiming(to.scale, cfg));
+      opacity.value = withDelay(
+        m.delay,
+        withTiming(to.opacity, cfg, () => {
+          if (done) {
+            runOnJS(done)();
+          }
+        }),
+      );
+    };
+    if (exit.kind === 'leaving') {
+      move(exit.motion.pose, exit.motion, () => onGone(layer.key));
+    } else {
+      move(REST, enter);
+    }
+  }, [exit, enter, layer.key, onGone, opacity, x, y, scale]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [
+      { translateX: x.value },
+      { translateY: y.value },
+      { scale: scale.value },
+    ],
+  }));
+
+  return (
+    <Animated.View
+      pointerEvents={exit.kind === 'leaving' ? 'none' : 'auto'}
+      style={[StyleSheet.absoluteFill, style]}
+    >
+      {children}
+    </Animated.View>
+  );
+};
+
+/** The onboarding navigator's view: the focused route over the routes still leaving, all moved by shared values. */
 const OnboardingStage: React.FunctionComponent<OnboardingStageProps> = ({
   state,
   descriptors,
@@ -140,20 +235,48 @@ const OnboardingStage: React.FunctionComponent<OnboardingStageProps> = ({
   const { colors } = useTheme();
   const [size, setSize] = useState({ w: 0, h: 0 });
   const focused = state.routes[state.index];
-  const [shown, setShown] = useState(focused);
-  const previous = useRef<string | undefined>(undefined);
-  // The leaving route may already be gone from the descriptors.
-  const shownView = useRef<React.ReactNode>(null);
-  if (shown.key === focused.key) {
-    shownView.current = descriptors[focused.key]?.render();
-  }
+  const [layers, setLayers] = useState<Layer[]>([
+    {
+      key: focused.key,
+      name: focused.name,
+      enter: enterFor(undefined, focused.name),
+      exit: { kind: 'staying' },
+    },
+  ]);
+  /** A leaving route may already be gone from the descriptors. */
+  const views = useRef<Record<string, React.ReactNode>>({});
+  const onGone = useCallback((key: string) => {
+    delete views.current[key];
+    setLayers(prev => prev.filter(l => l.key !== key));
+  }, []);
 
-  useEffect(() => {
-    if (shown.key !== focused.key) {
-      previous.current = shown.name;
-      setShown(focused);
-    }
-  }, [focused, shown]);
+  const top = layers[layers.length - 1];
+  if (top.key !== focused.key) {
+    setLayers(prev => [
+      ...prev
+        .filter(l => l.key !== focused.key)
+        .map((l): Layer =>
+          l.exit.kind === 'leaving'
+            ? l
+            : {
+                ...l,
+                exit: {
+                  kind: 'leaving',
+                  motion: exitFor(l.name, focused.name),
+                },
+              },
+        ),
+      {
+        key: focused.key,
+        name: focused.name,
+        enter: enterFor(top.name, focused.name),
+        exit: { kind: 'staying' },
+      },
+    ]);
+  }
+  if (descriptors[focused.key]) {
+    views.current[focused.key] = descriptors[focused.key].render();
+  }
 
   return (
     <View
@@ -171,14 +294,11 @@ const OnboardingStage: React.FunctionComponent<OnboardingStageProps> = ({
         height={size.h}
         parted={focused.name !== Route.Welcome}
       />
-      <Animated.View
-        key={shown.key}
-        entering={enterFor(previous.current, shown.name)}
-        exiting={exitFor(shown.name, focused.name)}
-        style={{ flex: 1 }}
-      >
-        {shownView.current}
-      </Animated.View>
+      {layers.map(l => (
+        <LayerView key={l.key} layer={l} onGone={onGone}>
+          {views.current[l.key]}
+        </LayerView>
+      ))}
     </View>
   );
 };
