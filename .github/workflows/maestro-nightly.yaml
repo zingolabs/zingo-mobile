@@ -63,8 +63,14 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          # The default RAM ran out mid-run: lowmemorykiller freed processes and
+          # System UI stopped responding.
+          ram-size: 4096M
           disable-animations: true
           script: |
+            # An "isn't responding" dialog covers the app and fails every flow
+            # after it.
+            adb shell settings put global hide_error_dialogs 1
             adb install -r android/app/build/outputs/apk/prod/release/app-prod-x86_64-release.apk
             # The runner starts a new shell for each line and stops at the
             # first line that fails. The logcat capture is a background
