@@ -87,6 +87,13 @@ colors:
   bgCategory4: "#F07A861F"
   fgCategory5: "#B79CF2"
   bgCategory5: "#B79CF21F"
+  # What's New version
+  fgRelease1: "#15803D"
+  fgRelease2: "#20C45C"
+  fgRelease3: "#1AE58A"
+  fgRelease4: "#A7F3D0"
+  bgReleaseAura: "#20C45C38"
+  bgReleaseAuraFade: "#1AE58A18"
   # Tab bar (exception A)
   bgTabBar: "#040C17"
   borderTabBar: "#0B1D36"
@@ -95,6 +102,11 @@ colors:
   fgTabSelected: "#F7F8FA"
   shadowTabBar: "#00000073"
 typography:
+  version:
+    fontFamily: system-ui
+    fontSize: 56px
+    fontWeight: 800
+    lineHeight: 62px
   balance:
     fontFamily: system-ui
     fontSize: 36px
@@ -486,6 +498,9 @@ actions only, never decoration.
 - Categories 1–5: contact avatars and chart series. A contact keeps its
   category for life.
 - `fgQrInk` on `bgQrPaper`: every QR, whatever the theme, so it scans.
+- `fgRelease1`–`fgRelease4` (#15803D, #20C45C, #1AE58A, #A7F3D0) and
+  `bgReleaseAura` / `bgReleaseAuraFade`: only the version number of What's
+  New, its moving gradient and the aura behind it.
 
 **Pools in Receive.** Only the icon carries the pool's colour (a green shield,
 a yellow eye); the pool's name is `fgDefault`.
@@ -496,6 +511,7 @@ One variant per role. Weight overrides are limited to the cases listed here.
 
 | Role | Style |
 |---|---|
+| The version number of What's New | `version` 56/62 800, in the release gradient |
 | Balance, the hero amount of a detail or review | `balance` 36/40; the unit after it in `subtitle`, `fgMuted` |
 | State title (sending, tracking, a result) | `subtitle` 18/24 |
 | Title of any bar: panels, sheets and menu screens | `barTitle` 16/28, through `TitleBar` or the menu screens' header |
@@ -825,6 +841,9 @@ belongs to that action and keeps the press above.
   travels until the provider sees the payment (`SwapFlight`'s `waiting`).
 - The tab bar's capsule slides in 360 ms on (.2, 0, 0, 1), its colours change
   in 220 ms, and it shrinks and grows in 360 ms.
+- What's New: the version's gradient slides across it in
+  `duration.releaseShimmer` (8 s, linear, looping) and its aura breathes in
+  `duration.releaseAura` (5 s, in and out on `ease.standard`).
 - Every animation honours Reduce Motion (`ReduceMotion.System`).
 
 ## Exceptions

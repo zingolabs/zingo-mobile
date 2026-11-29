@@ -1,6 +1,7 @@
 import type { TextStyle } from 'react-native';
 
 export type TextVariant =
+  | 'version'
   | 'balance'
   | 'screenTitle'
   | 'subtitle'
@@ -26,6 +27,12 @@ type VariantStyle = {
 };
 
 export const textVariants: Record<TextVariant, VariantStyle> = {
+  version: {
+    fontSize: 56,
+    lineHeight: 62,
+    fontWeight: '800',
+    cap: fontScaleDisplay,
+  },
   balance: {
     fontSize: 36,
     lineHeight: 40,
