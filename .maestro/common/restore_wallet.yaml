@@ -107,19 +107,20 @@ appId: org.ZingoLabs.Zingo
 - tapOn:
     id: "namewallet.go"
     retryTapIfNoChange: true
-- extendedWaitUntil:
-    visible:
-      id: "header.drawmenu"
-    timeout: 120000
-
-# A fresh install opens the guided tour on History. Every flow skips it.
+# A fresh install opens the guided tour on History. Every flow skips it
+# first: on iOS the tour is an accessibility modal, which hides the header
+# from Maestro until it closes.
 - extendedWaitUntil:
     visible:
       id: "tour.skip"
-    timeout: 30000
+    timeout: 120000
 - tapOn:
     id: "tour.skip"
 - extendedWaitUntil:
     notVisible:
       id: "tour"
     timeout: 10000
+- extendedWaitUntil:
+    visible:
+      id: "header.drawmenu"
+    timeout: 30000
