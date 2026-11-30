@@ -1137,7 +1137,11 @@ const Send: React.FunctionComponent<SendProps> = () => {
                           Utils.parseStringLocaleToNumberFloat(amountText) || 0,
                         )} ${info.currencyName}`
                   }
-                  available={`${formatAmount(maxAmount)} ${info.currencyName}`}
+                  available={
+                    !inputZec && quote.kind === 'quote'
+                      ? formatFiat(maxAmount * quote.price, quote.currency)
+                      : `${formatAmount(maxAmount)} ${info.currencyName}`
+                  }
                   availableError={spendableError}
                   onMax={() => {
                     if (spendableBalanceLastError || proposeSendLastError) {
