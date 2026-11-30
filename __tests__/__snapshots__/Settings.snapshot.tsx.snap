@@ -1493,19 +1493,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
             ]
           }
         />
-        <Text
-          maxFontSizeMultiplier={2}
+        <View
           style={
             {
-              "color": "#18bd18",
-              "fontSize": 15,
-              "fontWeight": "600",
-              "lineHeight": 21,
+              "alignItems": "center",
+              "flex": 1,
+              "flexDirection": "row",
+              "gap": 8,
             }
           }
         >
-          text translated
-        </Text>
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              {
+                "color": "#18bd18",
+                "flexShrink": 1,
+                "fontSize": 15,
+                "fontWeight": "600",
+                "lineHeight": 21,
+              }
+            }
+          >
+            text translated
+          </Text>
+        </View>
       </View>
       <View
         accessibilityState={
@@ -1569,19 +1581,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
             ]
           }
         />
-        <Text
-          maxFontSizeMultiplier={2}
+        <View
           style={
             {
-              "color": "#c3c3c3",
-              "fontSize": 15,
-              "fontWeight": "400",
-              "lineHeight": 21,
+              "alignItems": "center",
+              "flex": 1,
+              "flexDirection": "row",
+              "gap": 8,
             }
           }
         >
-          text translated
-        </Text>
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              {
+                "color": "#c3c3c3",
+                "flexShrink": 1,
+                "fontSize": 15,
+                "fontWeight": "400",
+                "lineHeight": 21,
+              }
+            }
+          >
+            text translated
+          </Text>
+        </View>
       </View>
       <View
         accessibilityState={
@@ -1645,19 +1669,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
             ]
           }
         />
-        <Text
-          maxFontSizeMultiplier={2}
+        <View
           style={
             {
-              "color": "#c3c3c3",
-              "fontSize": 15,
-              "fontWeight": "400",
-              "lineHeight": 21,
+              "alignItems": "center",
+              "flex": 1,
+              "flexDirection": "row",
+              "gap": 8,
             }
           }
         >
-          text translated
-        </Text>
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              {
+                "color": "#c3c3c3",
+                "flexShrink": 1,
+                "fontSize": 15,
+                "fontWeight": "400",
+                "lineHeight": 21,
+              }
+            }
+          >
+            text translated
+          </Text>
+        </View>
       </View>
       <View
         accessibilityState={
@@ -1721,19 +1757,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
             ]
           }
         />
-        <Text
-          maxFontSizeMultiplier={2}
+        <View
           style={
             {
-              "color": "#c3c3c3",
-              "fontSize": 15,
-              "fontWeight": "400",
-              "lineHeight": 21,
+              "alignItems": "center",
+              "flex": 1,
+              "flexDirection": "row",
+              "gap": 8,
             }
           }
         >
-          text translated
-        </Text>
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              {
+                "color": "#c3c3c3",
+                "flexShrink": 1,
+                "fontSize": 15,
+                "fontWeight": "400",
+                "lineHeight": 21,
+              }
+            }
+          >
+            text translated
+          </Text>
+        </View>
       </View>
       <View
         accessibilityState={
@@ -1797,19 +1845,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
             ]
           }
         />
-        <Text
-          maxFontSizeMultiplier={2}
+        <View
           style={
             {
-              "color": "#c3c3c3",
-              "fontSize": 15,
-              "fontWeight": "400",
-              "lineHeight": 21,
+              "alignItems": "center",
+              "flex": 1,
+              "flexDirection": "row",
+              "gap": 8,
             }
           }
         >
-          text translated
-        </Text>
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              {
+                "color": "#c3c3c3",
+                "flexShrink": 1,
+                "fontSize": 15,
+                "fontWeight": "400",
+                "lineHeight": 21,
+              }
+            }
+          >
+            text translated
+          </Text>
+        </View>
       </View>
     </View>
   </View>
@@ -2075,19 +2135,57 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#18bd18",
-                "fontSize": 15,
-                "fontWeight": "600",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            USD — text translated ($)
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#18bd18",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "600",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              USD — text translated ($)
+            </Text>
+            <View
+              style={
+                {
+                  "alignSelf": "flex-start",
+                  "backgroundColor": "#18bd181F",
+                  "borderRadius": 8,
+                  "paddingHorizontal": 8,
+                  "paddingVertical": 2,
+                }
+              }
+            >
+              <Text
+                maxFontSizeMultiplier={2}
+                numberOfLines={1}
+                style={
+                  {
+                    "color": "#18bd18",
+                    "fontSize": 12,
+                    "fontWeight": "600",
+                    "lineHeight": 16,
+                  }
+                }
+              >
+                text translated
+              </Text>
+            </View>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -2151,19 +2249,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            EUR — text translated (€)
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              EUR — text translated (€)
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -2227,19 +2337,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            GBP — text translated (£)
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              GBP — text translated (£)
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -2303,19 +2425,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            JPY — text translated (¥)
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              JPY — text translated (¥)
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -2379,19 +2513,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            CHF — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              CHF — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -2455,19 +2601,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            AUD — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              AUD — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -2531,19 +2689,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            CAD — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              CAD — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -2607,19 +2777,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            NZD — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              NZD — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -2683,19 +2865,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            CNY — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              CNY — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -2759,19 +2953,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            HKD — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              HKD — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -2835,19 +3041,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            SGD — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              SGD — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -2911,19 +3129,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            INR — text translated (₹)
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              INR — text translated (₹)
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -2987,19 +3217,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            KRW — text translated (₩)
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              KRW — text translated (₩)
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -3063,19 +3305,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            IDR — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              IDR — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -3139,19 +3393,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            MYR — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              MYR — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -3215,19 +3481,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            PHP — text translated (₱)
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              PHP — text translated (₱)
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -3291,19 +3569,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            THB — text translated (฿)
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              THB — text translated (฿)
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -3367,19 +3657,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            ILS — text translated (₪)
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              ILS — text translated (₪)
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -3443,19 +3745,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            TRY — text translated (₺)
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              TRY — text translated (₺)
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -3519,19 +3833,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            ZAR — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              ZAR — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -3595,19 +3921,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            BRL — text translated (R$)
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              BRL — text translated (R$)
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -3671,19 +4009,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            MXN — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              MXN — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -3747,19 +4097,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            ARS — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              ARS — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -3823,19 +4185,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            RUB — text translated (₽)
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              RUB — text translated (₽)
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -3899,19 +4273,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            PLN — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              PLN — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -3975,19 +4361,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            CZK — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              CZK — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -4051,19 +4449,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            HUF — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              HUF — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -4127,19 +4537,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            RON — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              RON — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -4203,19 +4625,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            SEK — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              SEK — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -4279,19 +4713,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            NOK — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              NOK — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -4355,19 +4801,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            DKK — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              DKK — text translated
+            </Text>
+          </View>
         </View>
         <View
           accessibilityState={
@@ -4431,19 +4889,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
               ]
             }
           />
-          <Text
-            maxFontSizeMultiplier={2}
+          <View
             style={
               {
-                "color": "#c3c3c3",
-                "fontSize": 15,
-                "fontWeight": "400",
-                "lineHeight": 21,
+                "alignItems": "center",
+                "flex": 1,
+                "flexDirection": "row",
+                "gap": 8,
               }
             }
           >
-            ISK — text translated
-          </Text>
+            <Text
+              maxFontSizeMultiplier={2}
+              style={
+                {
+                  "color": "#c3c3c3",
+                  "flexShrink": 1,
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "lineHeight": 21,
+                }
+              }
+            >
+              ISK — text translated
+            </Text>
+          </View>
         </View>
       </View>
     </View>
@@ -4649,19 +5119,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
             ]
           }
         />
-        <Text
-          maxFontSizeMultiplier={2}
+        <View
           style={
             {
-              "color": "#c3c3c3",
-              "fontSize": 15,
-              "fontWeight": "400",
-              "lineHeight": 21,
+              "alignItems": "center",
+              "flex": 1,
+              "flexDirection": "row",
+              "gap": 8,
             }
           }
         >
-          text translated
-        </Text>
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              {
+                "color": "#c3c3c3",
+                "flexShrink": 1,
+                "fontSize": 15,
+                "fontWeight": "400",
+                "lineHeight": 21,
+              }
+            }
+          >
+            text translated
+          </Text>
+        </View>
       </View>
       <View
         accessibilityState={
@@ -4725,19 +5207,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
             ]
           }
         />
-        <Text
-          maxFontSizeMultiplier={2}
+        <View
           style={
             {
-              "color": "#18bd18",
-              "fontSize": 15,
-              "fontWeight": "600",
-              "lineHeight": 21,
+              "alignItems": "center",
+              "flex": 1,
+              "flexDirection": "row",
+              "gap": 8,
             }
           }
         >
-          text translated
-        </Text>
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              {
+                "color": "#18bd18",
+                "flexShrink": 1,
+                "fontSize": 15,
+                "fontWeight": "600",
+                "lineHeight": 21,
+              }
+            }
+          >
+            text translated
+          </Text>
+        </View>
       </View>
       <View
         accessibilityState={
@@ -4801,19 +5295,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
             ]
           }
         />
-        <Text
-          maxFontSizeMultiplier={2}
+        <View
           style={
             {
-              "color": "#c3c3c3",
-              "fontSize": 15,
-              "fontWeight": "400",
-              "lineHeight": 21,
+              "alignItems": "center",
+              "flex": 1,
+              "flexDirection": "row",
+              "gap": 8,
             }
           }
         >
-          text translated
-        </Text>
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              {
+                "color": "#c3c3c3",
+                "flexShrink": 1,
+                "fontSize": 15,
+                "fontWeight": "400",
+                "lineHeight": 21,
+              }
+            }
+          >
+            text translated
+          </Text>
+        </View>
       </View>
       <View
         accessibilityState={
@@ -4877,19 +5383,31 @@ exports[`Component Settings - test Settings - snapshot 1`] = `
             ]
           }
         />
-        <Text
-          maxFontSizeMultiplier={2}
+        <View
           style={
             {
-              "color": "#c3c3c3",
-              "fontSize": 15,
-              "fontWeight": "400",
-              "lineHeight": 21,
+              "alignItems": "center",
+              "flex": 1,
+              "flexDirection": "row",
+              "gap": 8,
             }
           }
         >
-          text translated
-        </Text>
+          <Text
+            maxFontSizeMultiplier={2}
+            style={
+              {
+                "color": "#c3c3c3",
+                "flexShrink": 1,
+                "fontSize": 15,
+                "fontWeight": "400",
+                "lineHeight": 21,
+              }
+            }
+          >
+            text translated
+          </Text>
+        </View>
       </View>
     </View>
   </View>

@@ -49,10 +49,11 @@ import {
 } from '@app/services/gateController';
 import { useAuthorize } from '@app/hooks/useAuthorize';
 import SelectBottomSheet from '@ui/widgets/SelectBottomSheet';
+import { getCurrencies } from 'react-native-localize';
 import {
-  FIAT_CODES,
   FiatCode,
   fiatLabel,
+  fiatsFor,
   isFiatCode,
 } from '@app/price/fiatCurrencies';
 import InfoTooltip from '@ui/widgets/InfoTooltip';
@@ -433,6 +434,7 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
 
   const languageSelectRef = useRef<BottomSheetModal>(null);
   const currencySelectRef = useRef<BottomSheetModal>(null);
+  const fiats = fiatsFor(getCurrencies());
   const blockExplorerSelectRef = useRef<BottomSheetModal>(null);
   useDismissSheetsOnBlur();
 
@@ -875,10 +877,17 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
       <SelectBottomSheet
         ref={currencySelectRef}
         title={translate('settings.select-currency-placeholder') as string}
-        items={FIAT_CODES.map(code => ({
-          label: fiatLabel(code, translate(`fiat.${code}`) as string),
-          value: code,
-        }))}
+        items={[
+          ...fiats.recommended.map(code => ({
+            label: fiatLabel(code, translate(`fiat.${code}`) as string),
+            value: code,
+            tag: translate('settings.currency-recommended') as string,
+          })),
+          ...fiats.rest.map(code => ({
+            label: fiatLabel(code, translate(`fiat.${code}`) as string),
+            value: code,
+          })),
+        ]}
         value={currency}
         onChange={v => isFiatCode(v) && setCurrency(v)}
         searchable
