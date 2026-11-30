@@ -1471,14 +1471,19 @@ export class LoadingAppClass extends Component<
   serversFor = (chain: ChainNameEnum): ServerUrisType[] =>
     this.state.serverLists[chain] ?? [];
 
-  // Loads a chain's Other servers once, then times them and the recommended
-  // servers from this device.
+  /** Times the recommended servers of a chain from this device. */
   probeServers = async (chain: ChainNameEnum) => {
+    await this.timeServers(recommendedServers(this.state.translate, chain));
+  };
+
+  /** Loads a chain's Other servers once from the registry, straight from the device, and times them. */
+  listServers = async (chain: ChainNameEnum) => {
     if (!this.state.serverLists[chain]) {
       const list = await otherServersFor(
         this.state.translate,
         chain,
         !!this.state.netInfo.isConnected,
+        'direct',
       );
       if (this.unmounted) {
         return;
@@ -1490,10 +1495,13 @@ export class LoadingAppClass extends Component<
         ),
       );
     }
-    const pending = [
-      ...recommendedServers(this.state.translate, chain),
-      ...this.serversFor(chain),
-    ].filter(s => this.state.serverLatencies[s.uri] === undefined);
+    await this.timeServers(this.serversFor(chain));
+  };
+
+  timeServers = async (servers: ServerUrisType[]) => {
+    const pending = servers.filter(
+      s => this.state.serverLatencies[s.uri] === undefined,
+    );
     await Promise.all(
       pending.map(async s => {
         const probe = await probeUri(s.uri);
@@ -1848,6 +1856,7 @@ export class LoadingAppClass extends Component<
       saveCustomServer: this.saveCustomServer,
       setOffline: this.setOffline,
       probeServers: this.probeServers,
+      listServers: this.listServers,
       serverUnreachable: this.serverUnreachable,
       serversFor: this.serversFor,
       doRestore: this.toNameImport,

@@ -97,6 +97,7 @@ export interface OnboardingContext {
   saveCustomServer: (chain: ChainNameEnum, uri: string) => Promise<boolean>;
   setOffline: (on: boolean, chain: ChainNameEnum) => Promise<void>;
   probeServers: (chain: ChainNameEnum) => Promise<void>;
+  listServers: (chain: ChainNameEnum) => Promise<void>;
   serverUnreachable: () => void;
   serversFor: (chain: ChainNameEnum) => ServerUrisType[];
   doRestore: (seedUfvk: string, birthday: number) => Promise<void>;

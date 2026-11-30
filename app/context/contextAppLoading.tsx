@@ -71,6 +71,7 @@ export const defaultAppContextLoading: AppContextLoading = {
   saveCustomServer: async () => true,
   setOffline: async () => {},
   probeServers: async () => {},
+  listServers: async () => {},
   serverUnreachable: () => {},
   serversFor: () => [],
   doRestore: async () => {},
