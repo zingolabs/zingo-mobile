@@ -99,6 +99,7 @@ import SwapHistorySheet, { swapPairLabel } from './components/SwapHistorySheet';
 import { tokenToSwapAsset } from './swapAssets';
 import { useCoinPrice } from './useCoinPrice';
 import { routeFeeValue } from './routeFeeValue';
+import { purchaseAddressTip } from './purchaseAddressTip';
 import { onTabScroll } from '@app/navigation/tabBarScroll';
 import { useScrollEdges } from '@ui/widgets/ScrollEdges';
 import { PANEL_TOP } from '@ui/widgets/Header/Header';
@@ -292,6 +293,17 @@ const Swap: React.FunctionComponent<SwapProps> = ({
     receiveAsset?.ticker ??
     receiveAsset?.chain ??
     (form.isOutbound ? counterpartyTicker : info.currencyName);
+  const receiveTip = () =>
+    purchaseAddressTip(
+      form.chosenRoute
+        ? {
+            kind: 'route',
+            provider: form.chosenRoute.provider,
+            shielded: shielded.isShielded(form.chosenRoute.provider),
+          }
+        : { kind: 'none' },
+      key => translate(key) as string,
+    );
   const receiveUsdUnitPrice =
     form.quoteContext?.fiatValueBasis.receiveUsdUnitPrice ?? 0;
   const receiveText = form.chosenRoute
@@ -701,7 +713,7 @@ const Swap: React.FunctionComponent<SwapProps> = ({
                     receiveInZingo: translate(
                       'swap.receive-in-zingo',
                     ) as string,
-                    receiveTip: translate('swap.tip-derived') as string,
+                    receiveTip: receiveTip(),
                     fromOtherWallet: translate(
                       'swap.from-other-wallet',
                     ) as string,

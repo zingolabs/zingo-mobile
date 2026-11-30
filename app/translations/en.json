@@ -984,6 +984,8 @@
     "nym-wait": "Your ZEC travels the NYM mixnet. Waiting for it.",
     "tip-privacy": "The swap goes through SwapKit and the provider you choose, so they see your IP address, the amount and the addresses. Your funds in Zingo stay private.",
     "tip-derived": "Zingo creates a new transparent address for every swap, so no one can link one swap to another. You can shield the ZEC once it arrives.",
+    "tip-derived-shielded": "Zingo creates a new unified address for every swap, so no one can link one swap to another. With {provider} your ZEC arrives in the shielded {pool} pool.",
+    "tip-derived-any": "Zingo creates a new address for every swap, so no one can link one swap to another. Whether your ZEC arrives shielded or transparent depends on the provider you choose.",
     "tip-refund": "If the swap can’t be completed, the funds come back to this address on their own.",
     "tip-slip": "How much the price can move while the swap travels. If it moves more, the swap is refunded. Lower protects your amount; higher fails less often.",
     "tip-min": "The price can move while the swap travels. You never get less than this: if it can’t be met, your {coin} comes back.",
