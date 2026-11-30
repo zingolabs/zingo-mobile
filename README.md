@@ -81,6 +81,7 @@ zingodisclosure@proton.me
   | The ZEC price in any other currency (CoinGecko and Coinbase)              | SwapKit: quotes, orders and tracking for every provider                                         |
   | Midgard and Mayanode, for Maya and THORChain swaps                        | Zcash Names lookups                                                                             |
   | The server list from hosh.zec.rocks, with a wallet open                   | Explorer links, which open in the browser                                                       |
+  |                                                                           | The server list from hosh.zec.rocks in onboarding, once the user opens it                       |
 
 - A request that needs the mixnet waits for it and never falls back to a direct connection: while the
   mixnet starts or after it fails, the price is missing, Midgard is asked again on the next round, a
