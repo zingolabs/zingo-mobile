@@ -210,3 +210,15 @@ test('the amount being typed shows in both currencies with privacy on', () => {
   // A masked amount would read "•••••"; the typed one shows its digits.
   expect(view.getByTestId('send.zec-derived')).toHaveTextContent(/≈ \$\d/);
 });
+
+test('Tests that Available reads in the chosen currency when the amount is typed in it', () => {
+  const view = render(
+    sendUi({ zecPrice: 30, date: Date.now(), currency: 'EUR', usd: 33.33 }),
+  );
+  layoutSend();
+
+  expect(view.getByTestId('send.max')).toHaveTextContent(/ZEC/);
+  fireEvent.press(view.getByTestId('send.swap-entry'));
+  expect(view.getByTestId('send.max')).toHaveTextContent(/€\d/);
+  expect(view.getByTestId('send.max')).not.toHaveTextContent(/ZEC/);
+});
