@@ -1,12 +1,14 @@
 import { ServerUrisType, ChainNameEnum } from '@app/AppState';
+import { mixnetFetch } from '@app/walletBackend/utils/mixnetFetch';
 
 // Live lightwalletd registry published by the community server monitor
 // (zec.rocks "hosh"). It returns, per chain, a list of servers with health
 // metrics (online, height, uptime, ping, version). We use it as the source of
 // truth for the "auto" and "list" server-selection modes, falling back to the
-// static `serverUris` list whenever it is unreachable.
+// static `serverUris` list whenever the mixnet cannot reach it.
 const HOSH_URL = 'https://hosh.zec.rocks/api/v0/zec.json';
-const FETCH_TIMEOUT_MS = 5000;
+/** Each mixnet fetch spends about ten seconds building its client. */
+const FETCH_TIMEOUT_MS = 30_000;
 
 type HoshServer = {
   hostname?: string;
@@ -23,9 +25,9 @@ type HoshServer = {
  * - Only `online` servers are kept.
  * - Ranked best-first: highest 30-day uptime, ties broken by lowest ping.
  *
- * Regtest (local), an unreachable registry, a non-2xx response, a parse error
- * or the 5s timeout all resolve to `[]` so the caller can fall back to the
- * static list. Never throws.
+ * The request goes over the mixnet. Regtest (local), a mixnet that is not
+ * ready or no open wallet, a non-2xx response and a parse error all resolve to
+ * `[]` so the caller can fall back to the static list. Never throws.
  */
 const fetchServerList = async (
   chainName: ChainNameEnum,
@@ -36,16 +38,15 @@ const fetchServerList = async (
   }
   const chain = chainName === ChainNameEnum.testChainName ? 'test' : 'main';
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const answer = await mixnetFetch(
+    `${HOSH_URL}?chain=${chain}`,
+    FETCH_TIMEOUT_MS,
+  );
+  if (answer.kind === 'error' || answer.status < 200 || answer.status > 299) {
+    return [];
+  }
   try {
-    const resp = await fetch(`${HOSH_URL}?chain=${chain}`, {
-      signal: controller.signal,
-    });
-    if (!resp.ok) {
-      return [];
-    }
-    const json = await resp.json();
+    const json = JSON.parse(answer.body);
     const servers: HoshServer[] = Array.isArray(json?.servers)
       ? json.servers
       : [];
@@ -81,10 +82,7 @@ const fetchServerList = async (
       } as ServerUrisType;
     });
   } catch {
-    // timeout / network / parse error → caller falls back to the static list.
     return [];
-  } finally {
-    clearTimeout(timer);
   }
 };
 
