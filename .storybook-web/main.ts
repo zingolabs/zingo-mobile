@@ -105,9 +105,10 @@ const main: StorybookConfig = {
     config.plugins = [svgAsSvgXml(), scaledImages(), ...(config.plugins ?? [])];
     // Keep reanimated pre-bundled for correct interop, and run the worklet transform in the rolldown dep optimizer.
     config.optimizeDeps = config.optimizeDeps ?? {};
-    config.optimizeDeps.rollupOptions = config.optimizeDeps.rollupOptions ?? {};
-    const depPlugins = config.optimizeDeps.rollupOptions.plugins;
-    config.optimizeDeps.rollupOptions.plugins = [
+    config.optimizeDeps.rolldownOptions =
+      config.optimizeDeps.rolldownOptions ?? {};
+    const depPlugins = config.optimizeDeps.rolldownOptions.plugins;
+    config.optimizeDeps.rolldownOptions.plugins = [
       ...(Array.isArray(depPlugins) ? depPlugins : []),
       workletsBabel(),
     ];
