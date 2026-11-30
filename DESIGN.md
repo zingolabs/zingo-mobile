@@ -719,6 +719,7 @@ Use the shared component; never build a second one that looks the same.
 | A checkbox | `Checkbox`: box 16 × 16 (`iconSizeSm`), radius 4 as `radiusXs` (`radiusSm` 8 would read as a radio at that size), border 1.5 in `borderMuted` when off; `bgAccent` with the tick in `fgOnAccent` when on. The label next to it is part of the tap area, at least 44 high. A label can be a node, for a row with its own icon and two lines |
 | An amount to type | `AmountCard` (exception C) |
 | A short status | `Tag` (read, not tapped) |
+| A recommended option in a picker | `SelectBottomSheet` item `tag`: an `accent` `Tag` after the label, the option listed first |
 | A person or the wallet | `Avatar` |
 | The bar of a panel or sheet | `TitleBar` |
 | Anything opened in depth | `FullPanel` |

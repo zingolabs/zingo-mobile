@@ -351,6 +351,7 @@
     "value-memo-all": "all",
     "language-title": "Language",
     "currency-title": "Currency",
+    "currency-recommended": "Recommended",
     "islanguage": "You need to choose a language to save.",
     "privacy-title": "Hide Sensitive Values",
     "blockexplorer-title": "Block Explorer",

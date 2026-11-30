@@ -1,3 +1,5 @@
+import { uniq } from 'lodash';
+
 /** The currencies the ZEC price can be shown in: the ECB reference set, RUB and ARS. */
 export const FIAT_CODES = [
   'USD',
@@ -37,6 +39,17 @@ export const FIAT_CODES = [
 export type FiatCode = (typeof FIAT_CODES)[number];
 
 export const DEFAULT_FIAT: FiatCode = 'USD';
+
+/** The listed currencies of the device's region, in its order, then every other listed one. */
+export const fiatsFor = (
+  deviceCurrencies: ReadonlyArray<string>,
+): { recommended: FiatCode[]; rest: FiatCode[] } => {
+  const recommended = uniq(deviceCurrencies).filter(isFiatCode);
+  return {
+    recommended,
+    rest: FIAT_CODES.filter(code => !recommended.includes(code)),
+  };
+};
 
 /** Tells whether a stored value names one of the listed currencies. */
 export const isFiatCode = (code: unknown): code is FiatCode =>

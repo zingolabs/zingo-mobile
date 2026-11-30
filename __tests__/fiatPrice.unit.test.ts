@@ -4,7 +4,7 @@ jest.mock('@app/walletBackend/utils/mixnetFetch', () => ({
 
 import { mixnetFetch } from '@app/walletBackend/utils/mixnetFetch';
 import { fetchFiatPrice, readFiatPrice } from '@app/price/fiatPrice';
-import { fiatFigure, isFiatCode } from '@app/price/fiatCurrencies';
+import { fiatFigure, fiatsFor, isFiatCode } from '@app/price/fiatCurrencies';
 
 const fetchMock = mixnetFetch as jest.MockedFunction<typeof mixnetFetch>;
 
@@ -83,4 +83,16 @@ test('Tests that only listed codes read as currencies when a stored setting is c
   expect(isFiatCode('ARS')).toBe(true);
   expect(isFiatCode('')).toBe(false);
   expect(isFiatCode('XYZ')).toBe(false);
+});
+
+test('Tests that the device region currencies come first, once each, when they are listed', () => {
+  const { recommended, rest } = fiatsFor(['EUR', 'USD', 'EUR', 'XOF']);
+  expect(recommended).toEqual(['EUR', 'USD']);
+  expect(rest).not.toContain('EUR');
+  expect(rest).not.toContain('USD');
+  expect(recommended.length + rest.length).toBe(32);
+});
+
+test('Tests that nothing is recommended when the region currency is not listed', () => {
+  expect(fiatsFor(['VND']).recommended).toEqual([]);
 });
