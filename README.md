@@ -43,7 +43,8 @@ zingodisclosure@proton.me
 - Shielded by default: new addresses are Orchard (Ironwood) unless another type is chosen
 - Encrypted memos, with a byte counter
 - Shield the transparent balance from History or Pools
-- Any amount can be typed in USD instead of ZEC (mainnet); what is sent is always ZEC
+- Any amount can be typed in the chosen fiat currency instead of ZEC (mainnet); what is sent is always
+  ZEC, and Available follows the unit being typed
 - Scan a QR into the recipient field
 - `zcash:` payment links open the app (ZIP-321, first recipient)
 - Send progress in steps (build, mixnet, mempool, confirmations), with what to do when one fails. A
@@ -58,7 +59,8 @@ zingodisclosure@proton.me
 
 - Automatic, from a list, custom (with a test that shows each step) or offline, chosen per wallet
 - Live list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), ranked by 30-day
-  uptime and then ping, with the built-in list as the fallback. A server behind the chain tip is marked
+  uptime and then ping, fetched over the mixnet once a wallet is open. Before that, or when the mixnet
+  cannot reach it, the built-in list is used. A server behind the chain tip is marked
 - Server health in the sync line, the menu and a status sheet: slow, down, or answering without
   syncing. The sheet offers the best other server it measured. The app never changes server on its own
 - In Automatic on another server, the default server is checked every 10 minutes, and the way back is
@@ -67,10 +69,22 @@ zingodisclosure@proton.me
 
 **Privacy**
 
-- Nym mixnet transport for sending a payment and for the ZEC price, through a native SOCKS5 proxy
-  handed to zingolib
-- Sending fails closed: a payment goes out over the mixnet or not at all, unless the mixnet has been
-  switched off deliberately
+- Nym mixnet transport through a native SOCKS5 proxy handed to zingolib. It is always on: the app has no
+  switch to turn it off
+- Sending fails closed: a payment goes out over the mixnet or not at all
+- What travels the mixnet, and what does not:
+
+  | Over the mixnet                                                           | Not over the mixnet (direct connection)                                                         |
+  | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+  | Every payment: sends, shielding, the Ironwood migration and swap deposits | Wallet sync with the `lightwalletd` server (a system VPN such as NymVPN can cover it)           |
+  | The ZEC price in USD (zingolib)                                           | Server checks: the latency and tip of each server, the server health and the custom server test |
+  | The ZEC price in any other currency (CoinGecko and Coinbase)              | SwapKit: quotes, orders and tracking for every provider                                         |
+  | Midgard and Mayanode, for Maya and THORChain swaps                        | Zcash Names lookups                                                                             |
+  | The server list from hosh.zec.rocks, with a wallet open                   | Explorer links, which open in the browser                                                       |
+
+- A request that needs the mixnet waits for it and never falls back to a direct connection: while the
+  mixnet starts or after it fails, the price is missing, Midgard is asked again on the next round, a
+  Maya sale pays its memo in an OP_RETURN, and the server list is the built-in one
 - Mixnet Doctor: diagnoses the transport and the server through the tunnel, with a redacted report to copy
 - Hide sensitive values from the header
 - Screenshots and screen recording blocked on the seed and key screens (Android `FLAG_SECURE`, capture
@@ -106,7 +120,10 @@ zingodisclosure@proton.me
 - When the swap service is busy (it rate-limits the app's key), quotes pause with a countdown and resume
   by themselves
 - Swap records are kept per wallet and cleared with it
-- Swap traffic goes over clearnet, not the mixnet; the ZEC deposit itself is a payment and goes through it
+- SwapKit traffic goes over a direct connection, not the mixnet. Midgard and Mayanode go over the
+  mixnet, and the ZEC deposit itself is a payment and goes through it
+- Live values (the amount typed, routes, fees, the review) show in the chosen fiat currency; a finished
+  swap keeps the USD values it was recorded with, shown only when the currency is USD
 
 **Ironwood migration**
 
@@ -123,6 +140,10 @@ zingodisclosure@proton.me
 **Settings**
 
 - Languages: English, Spanish, Portuguese, Russian and Turkish
+- Currency for the ZEC price: 32 fiat currencies (the ECB reference set, RUB and ARS), searchable by name
+  or code, with the device region's currencies first as recommended. USD comes from zingolib; any other
+  currency comes from CoinGecko and Coinbase, the first valid answer winning, and only the chosen one is
+  asked for. Past transactions keep their USD price, so their fiat shows only when the currency is USD
 - Block explorer for transactions and addresses (ZcashExplorer, ZecBlock, ZecBlock Private, ShieldedScan,
   ZExplorer or none)
 - Device authentication (biometrics or the device PIN) to open the app, and again before a send, a swap
