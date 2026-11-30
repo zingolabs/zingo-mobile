@@ -48,7 +48,7 @@ type Ctx = typeof defaultAppContextLoaded;
 const makeCtx = (over?: Partial<Ctx>): Ctx => ({
   ...defaultAppContextLoaded,
   translate: (k: string) => k,
-  zecPrice: { zecPrice: 0, date: 0 },
+  zecPrice: { zecPrice: 0, date: 0, currency: 'USD', usd: 0 },
   info: mockInfo,
   selectServer: SelectServerEnum.auto,
   mixnetView: READY_VIEW,
@@ -139,7 +139,7 @@ test('a session detached mid-flight leaves no loading behind', async () => {
   render(surfaceUi(makeCtx(), setZecPrice));
   await jest.advanceTimersByTimeAsync(0);
   expect(price).toHaveBeenCalledTimes(2);
-  expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number));
+  expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number), 42);
 });
 
 test('a price landing while the app is away is recorded', async () => {
@@ -161,7 +161,7 @@ test('a price landing while the app is away is recorded', async () => {
   land(mockZecQuote);
   await jest.advanceTimersByTimeAsync(0);
 
-  expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number));
+  expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number), 42);
 });
 
 test('a parked return the landing declines is consumed, not doubled', async () => {

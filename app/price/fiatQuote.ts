@@ -1,8 +1,14 @@
 import { ChainNameEnum, ServerType, ZecPriceType } from '@app/AppState';
 import Utils from '@app/utils';
+import { FiatCode } from './fiatCurrencies';
+
+/** Tells whether past transactions show fiat: zingolib keeps their price in USD only. */
+export const showsPastFiat = (zecPrice: ZecPriceType): boolean =>
+  zecPrice.currency === 'USD';
 
 export type FiatQuote =
-  { kind: 'quote'; price: number; date: number } | { kind: 'none' };
+  | { kind: 'quote'; price: number; date: number; currency: FiatCode }
+  | { kind: 'none' };
 
 /** Reports whether a remote server on the main chain admits a fiat price. */
 export const fiatEligible = (
@@ -18,7 +24,12 @@ export const fiatQuote = (
   chainName: ChainNameEnum,
 ): FiatQuote =>
   fiatEligible(server, chainName) && zecPrice.zecPrice > 0 && zecPrice.date > 0
-    ? { kind: 'quote', price: zecPrice.zecPrice, date: zecPrice.date }
+    ? {
+        kind: 'quote',
+        price: zecPrice.zecPrice,
+        date: zecPrice.date,
+        currency: zecPrice.currency,
+      }
     : { kind: 'none' };
 
 const convert = (

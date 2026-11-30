@@ -37,8 +37,13 @@ const reachableFacts = (): AppFacts[] =>
       .filter(wallet => wallet !== ChainNameEnum.noneChainName)
       .flatMap(wallet =>
         [
-          { zecPrice: 0, date: 0 },
-          { zecPrice: 33.33, date: 1_700_000_000_000 },
+          { zecPrice: 0, date: 0, currency: 'USD' as const, usd: 0 },
+          {
+            zecPrice: 33.33,
+            date: 1_700_000_000_000,
+            currency: 'USD' as const,
+            usd: 33.33,
+          },
         ].map(zecPrice => ({
           server:
             pick === 'offline'
@@ -95,14 +100,14 @@ test('Tests that the Send and Confirm fiat controls appear in the same states as
   });
 });
 
-test('Tests that fiatQuote carries the fetched price and date when it yields a quote.', () => {
+test('Tests that fiatQuote carries the fetched price, date and currency when it yields a quote.', () => {
   expect(
     fiatQuote(
-      { zecPrice: 33.33, date: 42 },
+      { zecPrice: 31.1, date: 42, currency: 'EUR' as const, usd: 33.33 },
       remoteServer('https://zec.rocks:443', ChainNameEnum.mainChainName),
       ChainNameEnum.mainChainName,
     ),
-  ).toEqual({ kind: 'quote', price: 33.33, date: 42 });
+  ).toEqual({ kind: 'quote', price: 31.1, date: 42, currency: 'EUR' });
 });
 
 const legacyToFiat = (text: string, price: number) =>

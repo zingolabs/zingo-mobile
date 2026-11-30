@@ -13,7 +13,7 @@ import {
 // LoadedApp mounts exactly one driver, which owns the session's price traffic.
 export const PriceTrafficDriver: React.FunctionComponent = () => {
   const context = useContext(ContextAppLoaded);
-  const { mixnetView, setZecPrice, server, info } = context;
+  const { mixnetView, setZecPrice, server, info, fiatCurrency } = context;
 
   const mixnetStatusKey =
     mixnetView.kind === 'transport'
@@ -24,10 +24,11 @@ export const PriceTrafficDriver: React.FunctionComponent = () => {
   useEffect(() => {
     priceFetcherStore.setDeps({
       setZecPrice,
+      currency: fiatCurrency,
       mixnetStatusKey,
       priceFetchable,
     });
-  }, [setZecPrice, mixnetStatusKey, priceFetchable]);
+  }, [setZecPrice, fiatCurrency, mixnetStatusKey, priceFetchable]);
 
   useEffect(() => priceFetcherStore.attach(), []);
 

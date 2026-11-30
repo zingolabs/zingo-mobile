@@ -218,7 +218,7 @@ const Swap: React.FunctionComponent<SwapProps> = ({
   }, [form.isOutbound, coinId, swapService, askedPrices]);
   const price = form.isOutbound
     ? quote.kind === 'quote' && info.currencyName === GlobalConst.zecSwapChain
-      ? quote.price
+      ? zecPrice.usd
       : 0
     : sellCoinPrice || (coinId ? (askedPrices[coinId] ?? 0) : 0);
   const [unit, setUnit] = useState<'coin' | 'usd'>('coin');

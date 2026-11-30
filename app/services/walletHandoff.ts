@@ -6,6 +6,7 @@ import {
   SelectServerEnum,
   ServerType,
 } from '@app/AppState';
+import { FiatCode } from '@app/price/fiatCurrencies';
 import { TotalBalanceClass } from '@app/wallet/classes';
 import type { ValueTransferType } from '@app/wallet/types';
 import type { WalletEntry } from '@app/walletBackend/utils/walletStore';
@@ -24,6 +25,7 @@ export type WalletHandoff = {
     privacy: boolean;
     biometrics: boolean;
     blockExplorer: BlockExplorerEnum;
+    fiatCurrency: FiatCode;
     addressBook: AddressBookFileClass[];
     backgroundSyncInfo: BackgroundType;
     server: ServerType;
