@@ -1,6 +1,22 @@
 import { ChainNameEnum, ServerType, ZecPriceType } from '@app/AppState';
 import Utils from '@app/utils';
+import { formatFiat } from '@app/utils/formatAmount';
 import { FiatCode } from './fiatCurrencies';
+
+/** How many units of `currency` one US dollar buys. */
+export type UsdRate = { currency: FiatCode; perUsd: number };
+
+const IN_USD: UsdRate = { currency: 'USD', perUsd: 1 };
+
+/** The rate a live USD value is shown at: the ratio of the two current ZEC prices, or USD while either is missing. */
+export const usdRate = (zecPrice: ZecPriceType): UsdRate =>
+  zecPrice.currency !== 'USD' && zecPrice.zecPrice > 0 && zecPrice.usd > 0
+    ? { currency: zecPrice.currency, perUsd: zecPrice.zecPrice / zecPrice.usd }
+    : IN_USD;
+
+/** A live USD value written in the rate's currency. */
+export const formatFromUsd = (usd: number, rate: UsdRate): string =>
+  formatFiat(usd * rate.perUsd, rate.currency);
 
 /** Tells whether past transactions show fiat: zingolib keeps their price in USD only. */
 export const showsPastFiat = (zecPrice: ZecPriceType): boolean =>

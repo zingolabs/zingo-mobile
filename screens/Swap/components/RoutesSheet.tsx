@@ -11,7 +11,7 @@ import {
   renderSwapText,
 } from '@app/swap';
 import type { SwapTextType } from '@app/swap';
-import { formatUsd } from '@app/utils/formatAmount';
+import { formatFromUsd, usdRate } from '@app/price/fiatQuote';
 import type {
   RouteOptionType,
   SwapKitProviderEnum,
@@ -84,10 +84,11 @@ const RoutesSheet = forwardRef<BottomSheetModal, RoutesSheetProps>(
       [routes],
     );
 
+    const rate = usdRate(useContext(ContextAppLoaded).zecPrice);
     const usd = (amount: string): string => {
       const value = parseFloat(amount) * receiveUsdUnitPrice;
       return Number.isFinite(value) && receiveUsdUnitPrice > 0
-        ? `≈ ${formatUsd(value)}`
+        ? `≈ ${formatFromUsd(value, rate)}`
         : '';
     };
 
