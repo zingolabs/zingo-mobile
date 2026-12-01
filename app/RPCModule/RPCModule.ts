@@ -116,6 +116,7 @@ interface RPCModuleAPI {
   getTotalMemobytesToAddressInfo(): Promise<string>;
   getTotalSpendsToAddressInfo(): Promise<string>;
   zecPriceInfo(): Promise<string>;
+  mixnetFetchInfo(url: string, timeoutMs: number): Promise<string>;
 
   // Value transfers / messages
   getValueTransfersList(): Promise<string>;

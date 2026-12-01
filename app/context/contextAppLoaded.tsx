@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react';
 import { useShallowMemo } from './useShallowMemo';
+import { DEFAULT_FIAT } from '@app/price/fiatCurrencies';
 import { PERMITTED } from '@app/walletBackend/transforms/sendPermit';
 import { ABSENT_MIXNET_VIEW } from '@app/walletBackend/transforms/mixnetView';
 import { INITIAL_SERVER_HEALTH_VIEW } from '@app/services/serverHealthMonitor';
@@ -41,6 +42,8 @@ export const defaultAppContextLoaded: AppContextLoaded = {
   language: LanguageEnum.en,
   zecPrice: {
     zecPrice: 0,
+    currency: DEFAULT_FIAT,
+    usd: 0,
     date: 0,
   } as ZecPriceType,
   privacy: false,
@@ -77,6 +80,7 @@ export const defaultAppContextLoaded: AppContextLoaded = {
   setLanguageOption: async () => {},
   setBiometricsOption: async () => {},
   setBlockExplorerOption: async () => {},
+  setFiatCurrencyOption: async () => {},
   walletId: '',
   switchWallet: async () => ({ kind: 'failed' }),
   restoreInPlace: async () => {},
@@ -105,6 +109,7 @@ export const defaultAppContextLoaded: AppContextLoaded = {
   viewOnlyNoticeDismissed: false,
   dismissViewOnlyNotice: async () => {},
   blockExplorer: BlockExplorerEnum.Zcashexplorer,
+  fiatCurrency: DEFAULT_FIAT,
   mixnetView: ABSENT_MIXNET_VIEW,
   reenableMixnet: async () => {},
   sendPermitNow: () => PERMITTED,

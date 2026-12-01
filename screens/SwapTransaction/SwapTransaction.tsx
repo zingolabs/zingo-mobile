@@ -7,6 +7,7 @@ import {
   formatUsd,
 } from '@app/utils/formatAmount';
 import { Linking, View } from 'react-native';
+import { showsPastFiat } from '@app/price/fiatQuote';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Clipboard from '@react-native-clipboard/clipboard';
 import {
@@ -64,6 +65,7 @@ const SwapTransaction: React.FunctionComponent<SwapTransactionProps> = ({
     walletChainName,
     blockExplorer,
     addLastSnackbar,
+    zecPrice,
   } = useContext(ContextAppLoaded);
   const { colors } = useTheme();
   const records = useSwapRecords();
@@ -84,7 +86,10 @@ const SwapTransaction: React.FunctionComponent<SwapTransactionProps> = ({
 
   const received = leg.kind === ValueTransferKindEnum.Received;
   /** Dollars only at the price the leg kept: today's would read as what it was worth then. */
-  const price = leg.zecPrice && leg.zecPrice > 0 ? leg.zecPrice : 0;
+  const price =
+    showsPastFiat(zecPrice) && leg.zecPrice && leg.zecPrice > 0
+      ? leg.zecPrice
+      : 0;
   const role = legRole(leg, record, t);
   const { memo } = Utils.splitMemo(leg.memos);
   const opReturn = (leg.opReturnData ?? []).join('\n');

@@ -153,6 +153,7 @@ const Header: React.FunctionComponent<HeaderProps> = ({
     serverHealth,
     returnToDefaultServer,
     stayOnServer,
+    setFiatCurrencyOption,
   } = context;
   /** The wallet being opened takes the switcher at once, while Home still shows the last one. */
   const shownWallet =
@@ -268,6 +269,7 @@ const Header: React.FunctionComponent<HeaderProps> = ({
       server={server}
       receivedLegend={receivedLegend}
       onUsdRowLayout={onUsdRowLayout}
+      onCurrencyChange={setFiatCurrencyOption}
     />
   );
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect } from 'react';
 import { StyleProp, View, ViewStyle } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import Animated, {
@@ -10,13 +10,8 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import useCountdownProgress from './useCountdownProgress';
 
-// One coarse wall-clock tick per second, re-rendered only when the arc
-// would visibly move: a per-frame Animated.timing on the JS driver cost
-// a bridge write every 16 ms for minutes to move the arc by well under
-// a pixel.
-const RING_TICK_MS = 1_000;
-const RING_ARC_STEP = 1 / 64;
 const SPIN_MS = 900;
 const FETCH_ARC = 0.25;
 
@@ -60,39 +55,16 @@ export default function QuoteRefreshRing({
   style,
   testID,
 }: QuoteRefreshRingProps) {
-  // A ref, so a re-render's fresher phase never restarts the countdown:
-  // only resetKey (and a changed duration) may.
-  const startProgressRef = useRef(0);
-  startProgressRef.current = Math.min(Math.max(startProgress ?? 0, 0), 1);
-  const [progress, setProgress] = useState(startProgressRef.current);
-  const progressRef = useRef(startProgressRef.current);
-  const keyRef = useRef(resetKey);
+  const progress = useCountdownProgress(
+    resetKey,
+    durationMs,
+    startProgress,
+    paused,
+  );
   const strokeWidth = 2;
   const center = size / 2;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-
-  useEffect(() => {
-    if (keyRef.current !== resetKey) {
-      keyRef.current = resetKey;
-      progressRef.current = startProgressRef.current;
-    }
-    const from = progressRef.current;
-    const startedAt = Date.now();
-    setProgress(from);
-    if (paused || from >= 1 || durationMs <= 0) return;
-    const tick = setInterval(() => {
-      const now = Math.min(from + (Date.now() - startedAt) / durationMs, 1);
-      progressRef.current = now;
-      // The functional update returns the previous value for sub-step
-      // movement, so React bails out of those re-renders.
-      setProgress(prev =>
-        now >= 1 || now - prev >= RING_ARC_STEP ? now : prev,
-      );
-      if (now >= 1) clearInterval(tick);
-    }, RING_TICK_MS);
-    return () => clearInterval(tick);
-  }, [resetKey, durationMs, paused]);
 
   const turn = useSharedValue(0);
   useEffect(() => {

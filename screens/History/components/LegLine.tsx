@@ -10,6 +10,7 @@ import { Route } from '@app/AppState';
 import type { ValueTransferType } from '@app/AppState';
 import { ContextAppLoaded } from '@app/context';
 import Utils from '@app/utils';
+import { showsPastFiat } from '@app/price/fiatQuote';
 import { legRowText } from '@screens/History/historyRowText';
 import HistoryRowBody from './HistoryRowBody';
 import { usdText } from './ValueTransferLine';
@@ -29,12 +30,13 @@ function LegLine({
   slot: number;
 }) {
   const navigation = useNavigation<WalletNavigation>();
-  const { translate, language, info } = useContext(ContextAppLoaded);
+  const { translate, language, info, zecPrice } = useContext(ContextAppLoaded);
   const { colors } = useTheme();
   const t = (key: string) => (translate(key) as string).trim();
   const unfold = useUnfold();
   /** Dollars only at the price the leg kept: today's would read as what it was worth then. */
-  const price = vt.zecPrice && vt.zecPrice > 0 ? vt.zecPrice : 0;
+  const price =
+    showsPastFiat(zecPrice) && vt.zecPrice && vt.zecPrice > 0 ? vt.zecPrice : 0;
   const text = legRowText({
     vt,
     time: Utils.formatDate(vt.time * 1000, 'h:mm aaa', language),

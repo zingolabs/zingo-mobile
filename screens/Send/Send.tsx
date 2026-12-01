@@ -66,7 +66,7 @@ import { isOnTop } from '@app/navigation/navigate';
 import Utils from '@app/utils';
 import {
   formatAmount,
-  formatUsd,
+  formatFiat,
   toAmountInput,
 } from '@app/utils/formatAmount';
 /** After utils: the uris barrel and utils import each other, and this order resolves it. */
@@ -1109,7 +1109,9 @@ const Send: React.FunctionComponent<SendProps> = () => {
                       );
                     }
                   }}
-                  unit={inputZec ? info.currencyName : 'USD'}
+                  inFiat={!inputZec}
+                  ticker={info.currencyName}
+                  fiat={zecPrice.currency}
                   onToggleUnit={
                     showFiat && quote.kind !== 'none'
                       ? () => {
@@ -1125,16 +1127,21 @@ const Send: React.FunctionComponent<SendProps> = () => {
                   converted={
                     inputZec
                       ? quote.kind === 'quote'
-                        ? `≈ ${formatUsd(
+                        ? `≈ ${formatFiat(
                             (Utils.parseStringLocaleToNumberFloat(amountText) ||
                               0) * quote.price,
+                            quote.currency,
                           )}`
                         : ''
                       : `≈ ${formatAmount(
                           Utils.parseStringLocaleToNumberFloat(amountText) || 0,
                         )} ${info.currencyName}`
                   }
-                  available={`${formatAmount(maxAmount)} ${info.currencyName}`}
+                  available={
+                    !inputZec && quote.kind === 'quote'
+                      ? formatFiat(maxAmount * quote.price, quote.currency)
+                      : `${formatAmount(maxAmount)} ${info.currencyName}`
+                  }
                   availableError={spendableError}
                   onMax={() => {
                     if (spendableBalanceLastError || proposeSendLastError) {

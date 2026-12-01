@@ -50,7 +50,7 @@ type Ctx = typeof defaultAppContextLoaded;
 const makeCtx = (over?: Partial<Ctx>): Ctx => ({
   ...defaultAppContextLoaded,
   translate: (k: string) => k,
-  zecPrice: { zecPrice: 0, date: 0 },
+  zecPrice: { zecPrice: 0, date: 0, currency: 'USD', usd: 0 },
   info: mockInfo,
   selectServer: SelectServerEnum.auto,
   mixnetView: READY_VIEW,
@@ -110,7 +110,7 @@ test('a tick fired into a refusing window never wedges the cadence', async () =>
 
   const ctx = makeCtx({
     mixnetView: READY_VIEW,
-    zecPrice: { zecPrice: 42, date: freshDate },
+    zecPrice: { zecPrice: 42, date: freshDate, currency: 'USD', usd: 42 },
   });
   const view = render(surfaceUi(ctx, setZecPrice));
   await jest.advanceTimersByTimeAsync(0);
@@ -120,7 +120,7 @@ test('a tick fired into a refusing window never wedges the cadence', async () =>
     surfaceUi(
       makeCtx({
         mixnetView: DIED_VIEW,
-        zecPrice: { zecPrice: 42, date: freshDate },
+        zecPrice: { zecPrice: 42, date: freshDate, currency: 'USD', usd: 42 },
       }),
       setZecPrice,
     ),
@@ -132,7 +132,7 @@ test('a tick fired into a refusing window never wedges the cadence', async () =>
     surfaceUi(
       makeCtx({
         mixnetView: READY_VIEW,
-        zecPrice: { zecPrice: 42, date: freshDate },
+        zecPrice: { zecPrice: 42, date: freshDate, currency: 'USD', usd: 42 },
       }),
       setZecPrice,
     ),
@@ -152,7 +152,7 @@ test('a wedged native call retires after its TTL and a fresh one runs', async ()
   await jest.advanceTimersByTimeAsync(4 * (30_000 + PRICE_REFRESH_MAX_MS));
 
   expect(price.mock.calls.length).toBeGreaterThan(1);
-  expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number));
+  expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number), 42);
 });
 
 test('the bare active event arms no cadence behind the gate', async () => {
@@ -244,5 +244,5 @@ test('a mid-flight transport loss leaves no wedge for the recovery', async () =>
 
   view.rerender(surfaceUi(makeCtx({ mixnetView: READY_VIEW }), setZecPrice));
   await jest.advanceTimersByTimeAsync(61_000);
-  expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number));
+  expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number), 42);
 });

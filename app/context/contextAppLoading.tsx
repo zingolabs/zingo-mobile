@@ -1,5 +1,6 @@
 import React, { ReactNode } from 'react';
 import { useShallowMemo } from './useShallowMemo';
+import { DEFAULT_FIAT } from '@app/price/fiatCurrencies';
 
 import {
   AppContextLoading,
@@ -19,6 +20,8 @@ export const defaultAppContextLoading: AppContextLoading = {
   language: LanguageEnum.en,
   zecPrice: {
     zecPrice: 0,
+    currency: DEFAULT_FIAT,
+    usd: 0,
     date: 0,
   } as ZecPriceType,
   backgroundSyncInfo: {
@@ -31,6 +34,7 @@ export const defaultAppContextLoading: AppContextLoading = {
   backgroundError: { title: '', error: '' },
   setBackgroundError: () => {},
   privacy: false,
+  fiatCurrency: 'USD',
   readOnly: false,
   orchardPool: true,
   saplingPool: true,
@@ -40,6 +44,7 @@ export const defaultAppContextLoading: AppContextLoading = {
   selectServer: SelectServerEnum.auto,
   zingolibVersion: '',
   setPrivacyOption: async () => {},
+  setFiatCurrencyOption: async () => {},
   blockExplorer: BlockExplorerEnum.Zcashexplorer,
   biometricGate: { kind: 'passed' },
   retryGate: () => {},
@@ -71,6 +76,7 @@ export const defaultAppContextLoading: AppContextLoading = {
   saveCustomServer: async () => true,
   setOffline: async () => {},
   probeServers: async () => {},
+  listServers: async () => {},
   serverUnreachable: () => {},
   serversFor: () => [],
   doRestore: async () => {},

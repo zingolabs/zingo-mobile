@@ -7,6 +7,7 @@ import {
   toAmountInput,
 } from '@app/utils/formatAmount';
 import Tag from '@ui/widgets/Tag';
+import { showsPastFiat } from '@app/price/fiatQuote';
 import { Linking, View } from 'react-native';
 import { useAmountReveal } from '@ui/widgets/PrivateAmount';
 import Clipboard from '@react-native-clipboard/clipboard';
@@ -76,6 +77,7 @@ const ValueTransferDetail: React.FunctionComponent<
     setSendPageState,
     launchAddTagModal,
     readOnly,
+    zecPrice,
   } = useContext(ContextAppLoaded);
   const { colors } = useTheme();
   const t = (key: string) => (translate(key) as string).trim();
@@ -141,7 +143,9 @@ const ValueTransferDetail: React.FunctionComponent<
 
   /** Dollars only at the price the transfer kept: today's would read as what it was worth then. */
   const keptUsd =
-    vt.zecPrice && vt.zecPrice > 0 ? formatUsd(vt.amount * vt.zecPrice) : '';
+    showsPastFiat(zecPrice) && vt.zecPrice && vt.zecPrice > 0
+      ? formatUsd(vt.amount * vt.zecPrice)
+      : '';
   /** Money in or out of the wallet only, as History's rows sign it; moves within it carry none. */
   const sign = received ? '+' : sent ? '−' : '';
 

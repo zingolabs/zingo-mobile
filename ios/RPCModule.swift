@@ -1600,6 +1600,16 @@ class RPCModule: NSObject {
       }
   }
 
+  /// Fetches one https URL over the mixnet and resolves its status and body.
+  @objc(mixnetFetchInfo:timeoutMs:resolve:reject:)
+  func mixnetFetchInfo(_ url: String, timeoutMs: Double, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
+      DispatchQueue.global(qos: .userInitiated).async {
+        FfiOutcome.of {
+          try mixnetFetch(url: url, timeoutMs: UInt64(timeoutMs))
+        }.settle(resolve: resolve, reject: reject)
+      }
+  }
+
   @objc(removeTransactionProcess:resolve:reject:)
   func removeTransactionProcess(_ txid: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
       DispatchQueue.global(qos: .userInitiated).async {

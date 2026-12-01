@@ -20,5 +20,5 @@ type Story = StoryObj<typeof PriceRow>;
 
 export const Default: Story = {};
 export const NoPrice: Story = {
-  args: { zecPrice: { zecPrice: 0, date: 0 } },
+  args: { zecPrice: { zecPrice: 0, date: 0, currency: 'USD', usd: 0 } },
 };

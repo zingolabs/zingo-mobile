@@ -1,3 +1,7 @@
+jest.mock('@app/walletBackend/utils/mixnetFetch', () => ({
+  mixnetFetch: jest.fn(),
+}));
+
 import { ChainNameEnum } from '@app/AppState';
 import { MeasuredServer, healthyCandidate } from '@app/services/serverPicking';
 
