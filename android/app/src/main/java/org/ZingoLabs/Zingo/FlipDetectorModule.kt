@@ -21,7 +21,7 @@ class FlipDetectorModule(private val reactContext: ReactApplicationContext) :
             sensors.getDefaultSensor(Sensor.TYPE_GRAVITY)
                     ?: sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     private var listening = false
-    private var lastDown: Boolean? = null
+    private var facing: String? = null
 
     override fun getName(): String = "FlipDetector"
 
@@ -46,7 +46,7 @@ class FlipDetectorModule(private val reactContext: ReactApplicationContext) :
         }
         sensors.unregisterListener(this)
         listening = false
-        lastDown = null
+        facing = null
     }
 
     @ReactMethod
@@ -57,21 +57,21 @@ class FlipDetectorModule(private val reactContext: ReactApplicationContext) :
 
     override fun onSensorChanged(event: SensorEvent) {
         val z = event.values[2] / SensorManager.GRAVITY_EARTH
-        val down =
+        val now =
                 when {
-                    z < -DOWN_G -> true
-                    z > 0f -> false
-                    else -> lastDown ?: false
+                    z > UP_G -> "up"
+                    z < -DOWN_G -> "down"
+                    else -> "side"
                 }
-        if (down == lastDown) {
+        if (now == facing) {
             return
         }
-        lastDown = down
+        facing = now
         val sample = Arguments.createMap()
-        sample.putBoolean("down", down)
+        sample.putString("facing", now)
         reactContext
                 .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
-                .emit("faceDown", sample)
+                .emit("facing", sample)
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
@@ -82,6 +82,7 @@ class FlipDetectorModule(private val reactContext: ReactApplicationContext) :
     }
 
     private companion object {
-        const val DOWN_G = 0.5f
+        const val UP_G = 0.25f
+        const val DOWN_G = 0.8f
     }
 }

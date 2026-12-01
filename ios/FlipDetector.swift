@@ -4,9 +4,10 @@ import React
 
 @objc(FlipDetector)
 class FlipDetector: RCTEventEmitter {
-  private static let downG = 0.5
+  private static let upG = 0.25
+  private static let downG = 0.8
   private let motion = CMMotionManager()
-  private var lastDown: Bool?
+  private var facing: String?
 
   @objc
   override static func requiresMainQueueSetup() -> Bool {
@@ -14,7 +15,7 @@ class FlipDetector: RCTEventEmitter {
   }
 
   override func supportedEvents() -> [String]! {
-    return ["faceDown"]
+    return ["facing"]
   }
 
   @objc
@@ -35,18 +36,18 @@ class FlipDetector: RCTEventEmitter {
       guard let self = self, let z = data?.gravity.z else {
         return
       }
-      let down = z > FlipDetector.downG ? true : z < 0 ? false : self.lastDown ?? false
-      if down == self.lastDown {
+      let now = z < -FlipDetector.upG ? "up" : z > FlipDetector.downG ? "down" : "side"
+      if now == self.facing {
         return
       }
-      self.lastDown = down
-      self.sendEvent(withName: "faceDown", body: ["down": down])
+      self.facing = now
+      self.sendEvent(withName: "facing", body: ["facing": now])
     }
   }
 
   @objc
   func stop() {
     motion.stopDeviceMotionUpdates()
-    lastDown = nil
+    facing = nil
   }
 }
