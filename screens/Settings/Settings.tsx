@@ -649,45 +649,32 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
               </View>
 
               {flipAvailable && (
-                <View
-                  style={[
-                    rowStyle(false),
-                    {
-                      flexDirection: 'column',
-                      alignItems: 'stretch',
-                      justifyContent: 'center',
-                    },
-                  ]}
-                >
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                    }}
-                  >
-                    <View style={{ flex: 1 }}>
+                <View style={rowStyle(false)}>
+                  <View style={{ flex: 1 }}>
+                    <InfoTooltip
+                      testID="settings.flip-info"
+                      label={translate('settings.flip-to-hide-title') as string}
+                      text={translate('settings.flip-to-hide-hint') as string}
+                      open={openInfoSection === 'flip'}
+                      onToggle={open =>
+                        setOpenInfoSection(open ? 'flip' : null)
+                      }
+                      alignStart
+                    >
                       <Text variant="bodyStrong">
                         {translate('settings.flip-to-hide-title') as string}
                       </Text>
-                      <Text
-                        variant="bodySmall"
-                        tone="muted"
-                        style={{ marginTop: space4 }}
-                      >
-                        {translate('settings.flip-to-hide-hint') as string}
-                      </Text>
-                    </View>
-                    <Switch
-                      testID="settings.flip"
-                      value={flipToHide}
-                      disabled={disabled}
-                      onValueChange={next => setFlipToHide(next)}
-                      accessibilityLabel={
-                        translate('settings.flip-to-hide-title') as string
-                      }
-                    />
+                    </InfoTooltip>
                   </View>
+                  <Switch
+                    testID="settings.flip"
+                    value={flipToHide}
+                    disabled={disabled}
+                    onValueChange={next => setFlipToHide(next)}
+                    accessibilityLabel={
+                      translate('settings.flip-to-hide-title') as string
+                    }
+                  />
                 </View>
               )}
 
