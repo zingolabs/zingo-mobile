@@ -1,5 +1,13 @@
 import React, { useEffect } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import {
+  Animated,
+  AppState,
+  AppStateStatus,
+  Easing,
+  NativeEventSubscription,
+  StyleSheet,
+  View,
+} from 'react-native';
 import Svg, { Rect } from 'react-native-svg';
 import { MixnetPhase } from '@app/walletBackend/transforms/mixnetView';
 import NymOff from '../../../assets/img/nym-off.svg';
@@ -19,21 +27,44 @@ const AnimatedRect = Animated.createAnimatedComponent(Rect);
 
 const travel = new Animated.Value(0);
 let activeAnimators = 0;
-let sharedLoop: Animated.CompositeAnimation | null = null;
+let sharedLoop: Animated.CompositeAnimation | undefined;
+let appStateSub: NativeEventSubscription | undefined;
+
+function play(): void {
+  if (sharedLoop) {
+    return;
+  }
+  travel.setValue(0);
+  sharedLoop = Animated.loop(
+    Animated.timing(travel, {
+      toValue: 1,
+      duration: 1100,
+      easing: Easing.linear,
+      useNativeDriver: false,
+    }),
+  );
+  sharedLoop.start();
+}
+
+function pause(): void {
+  sharedLoop?.stop();
+  sharedLoop = undefined;
+}
+
+/** Runs the arc only while the app is in the foreground. */
+function onAppStateChange(state: AppStateStatus): void {
+  if (state === 'active') {
+    play();
+  } else {
+    pause();
+  }
+}
 
 function retainArc(): void {
   activeAnimators += 1;
-  if (sharedLoop === null) {
-    travel.setValue(0);
-    sharedLoop = Animated.loop(
-      Animated.timing(travel, {
-        toValue: 1,
-        duration: 1100,
-        easing: Easing.linear,
-        useNativeDriver: false,
-      }),
-    );
-    sharedLoop.start();
+  if (activeAnimators === 1) {
+    appStateSub = AppState.addEventListener('change', onAppStateChange);
+    onAppStateChange(AppState.currentState);
   }
 }
 
@@ -41,8 +72,9 @@ function releaseArc(): void {
   activeAnimators -= 1;
   if (activeAnimators <= 0) {
     activeAnimators = 0;
-    sharedLoop?.stop();
-    sharedLoop = null;
+    appStateSub?.remove();
+    appStateSub = undefined;
+    pause();
   }
 }
 
