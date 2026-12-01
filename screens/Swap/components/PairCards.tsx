@@ -33,6 +33,7 @@ import { parseAmountInput } from '@app/utils/formatAmount';
 import KeyboardDone, { KeyboardDoneLabels } from '@ui/widgets/KeyboardDone';
 import { ZEC_TOKEN_ENTRY } from '@screens/Swap/swapAssets';
 import { singleLineInput } from '@ui/primitives/singleLineInput';
+import { FiatCode, fiatSign } from '@app/price/fiatCurrencies';
 
 /** The flip: the coins trade places while the words that differ cross-fade. */
 /** The amount field's done key on iOS. */
@@ -133,8 +134,10 @@ type PairCardsProps = {
   amountText: string;
   onChangeAmountText: (text: string) => void;
   amountPlaceholder: string;
-  /** The unit the amount is typed in; USD once the coin has a price. */
-  unit: 'coin' | 'usd';
+  /** The unit the amount is typed in; fiat once the coin has a price. */
+  unit: 'coin' | 'fiat';
+  /** The fiat the amount is typed in when the unit is fiat. */
+  fiat: FiatCode;
   /** Switches the unit; absent when no price is available. */
   onToggleUnit?: () => void;
   /** The amount in the other unit, for the line under the field. */
@@ -174,6 +177,7 @@ export default function PairCards({
   onChangeAmountText,
   amountPlaceholder,
   unit,
+  fiat,
   onToggleUnit,
   altText,
   availableText,
@@ -406,9 +410,9 @@ export default function PairCards({
               columnGap: space8,
             }}
           >
-            {unit === 'usd' && (
+            {unit === 'fiat' && (
               <Text variant="screenTitle" tone="muted">
-                $
+                {fiatSign(fiat) || fiat}
               </Text>
             )}
             <TextInput

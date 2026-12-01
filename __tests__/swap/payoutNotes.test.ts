@@ -1,3 +1,7 @@
+jest.mock('@app/walletBackend/utils/mixnetFetch', () => ({
+  mixnetFetch: jest.fn(),
+}));
+
 import type { ValueTransferType } from '@app/AppState';
 import { ValueTransferKindEnum } from '@app/wallet/enums';
 import { RPCValueTransfersStatusEnum } from '@app/walletBackend/enums/RPCValueTransfersStatusEnum';

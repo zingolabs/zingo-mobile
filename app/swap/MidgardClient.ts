@@ -1,4 +1,4 @@
-import { swapHttpRequest } from './swapHttp';
+import { swapMixnetGet } from './swapHttp';
 import { SwapKitProviderEnum } from './enums/SwapKitProviderEnum';
 
 /**
@@ -35,7 +35,8 @@ const MIDGARD_HOSTS: Partial<Record<SwapKitProviderEnum, string>> = {
     'https://gateway.liquify.com/chain/thorchain_midgard',
 };
 
-const MIDGARD_TIMEOUT_MS = 10_000;
+/** Each mixnet fetch spends about ten seconds building its client. */
+const MIDGARD_TIMEOUT_MS = 30_000;
 /**
  * Cap on actions to scan per request. The action we care about is always
  * within the most recent few (we query immediately after commit and Midgard
@@ -139,12 +140,8 @@ export class MidgardClient {
       `&type=swap` +
       `&limit=${MIDGARD_ACTIONS_LIMIT}`;
 
-    // Routed through the main process rather than `fetch`: the renderer's CSP
-    // and its file:// origin both refuse this host. See `swapHttp`.
-    const response = await swapHttpRequest({
+    const response = await swapMixnetGet({
       url,
-      method: 'GET',
-      headers: { Accept: 'application/json' },
       timeoutMs: MIDGARD_TIMEOUT_MS,
     });
 
@@ -219,10 +216,8 @@ export async function findSwapByInboundHash(args: {
   if (!host) return null;
   const txId = args.inboundHash.replace(/^0x/i, '').toUpperCase();
   const url = `${host}/v2/actions?txid=${encodeURIComponent(txId)}&type=swap`;
-  const response = await swapHttpRequest({
+  const response = await swapMixnetGet({
     url,
-    method: 'GET',
-    headers: { Accept: 'application/json' },
     timeoutMs: MIDGARD_TIMEOUT_MS,
   });
   if (response.status === 404) return null;

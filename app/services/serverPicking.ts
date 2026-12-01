@@ -6,6 +6,7 @@ import {
 } from '@app/AppState';
 import { minBy, uniqBy } from 'lodash';
 import { fetchServerList, serverUris } from '@app/uris';
+import type { HoshRoute } from '@app/uris/fetchServerList';
 import { upToDate } from './serverHealth';
 import { getLatestBlockServerInfo } from '@app/walletBackend';
 
@@ -68,7 +69,7 @@ export const keepListedServer = async (
   if (!online) {
     return true;
   }
-  const live = await fetchServerList(server.chainName);
+  const live = await fetchServerList(server.chainName, 'mixnet');
   if (live.length > 0 && !known && !live.some(s => s.uri === server.uri)) {
     return false;
   }
@@ -81,12 +82,13 @@ export const otherServersFor = async (
   translate: Translate,
   chain: ChainNameEnum,
   online: boolean,
+  route: HoshRoute,
 ): Promise<ServerUrisType[]> => {
   const known = serverUris(translate);
   const recommended = new Set(known.filter(s => s.recommended).map(s => s.uri));
   const regions = new Map(known.map(s => [s.uri, s.region]));
   const live = online
-    ? (await fetchServerList(chain)).map(s => ({
+    ? (await fetchServerList(chain, route)).map(s => ({
         ...s,
         region: regions.get(s.uri) ?? '',
       }))
@@ -134,7 +136,7 @@ export const measureServers = async (
   chain: ChainNameEnum,
   online: boolean,
 ): Promise<MeasuredServer[]> => {
-  const others = await otherServersFor(translate, chain, online);
+  const others = await otherServersFor(translate, chain, online, 'mixnet');
   const pool = uniqBy(
     [
       ...[defaultServer(translate, chain)].filter(

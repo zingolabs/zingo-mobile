@@ -28,7 +28,7 @@ describe('Component PriceFetcher - test', () => {
   state.translate = mockTranslate;
   state.info = mockInfo;
   state.selectServer = SelectServerEnum.auto;
-  state.zecPrice = { zecPrice: 33.33, date: 1 };
+  state.zecPrice = { zecPrice: 33.33, date: 1, currency: 'USD', usd: 33.33 };
 
   test('PriceFetcher - snapshot', () => {
     const price = render(

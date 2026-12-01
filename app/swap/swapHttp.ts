@@ -1,3 +1,5 @@
+import { mixnetFetch } from '@app/walletBackend/utils/mixnetFetch';
+
 export type SwapHttpResponse = {
   ok: boolean;
   status: number;
@@ -39,4 +41,20 @@ export async function swapHttpRequest(args: {
   } finally {
     clearTimeout(deadline);
   }
+}
+
+/** Sends a GET for one https URL over the mixnet and throws when the mixnet cannot carry it. */
+export async function swapMixnetGet(args: {
+  url: string;
+  timeoutMs: number;
+}): Promise<SwapHttpResponse> {
+  const answer = await mixnetFetch(args.url, args.timeoutMs);
+  if (answer.kind === 'error') {
+    throw new Error(`${answer.errorKey}: ${answer.param ?? ''}`);
+  }
+  return {
+    ok: answer.status >= 200 && answer.status < 300,
+    status: answer.status,
+    text: answer.body,
+  };
 }

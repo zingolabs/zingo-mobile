@@ -25,7 +25,7 @@ import InfoType from '@app/AppState/types/InfoType';
 import { fiatQuote } from '@app/price/fiatQuote';
 import ZecPriceType from '@app/AppState/types/ZecPriceType';
 import Utils from '@app/utils';
-import { formatUsd } from '@app/utils/formatAmount';
+import { formatFiat } from '@app/utils/formatAmount';
 import CurrencyAmount, { PriceTint } from '@ui/widgets/CurrencyAmount';
 import { MASK } from '@ui/widgets/PrivateAmount';
 import { useTimedReveal } from '@app/hooks/useTimedReveal';
@@ -129,7 +129,7 @@ const BalanceRow: React.FC<BalanceRowProps> = React.memo(
     const fiatLabel = [
       privacy || quote.kind !== 'quote'
         ? ''
-        : formatUsd(quote.price * fiatTotal),
+        : formatFiat(quote.price * fiatTotal, quote.currency),
       translate(ring.labelKey) as string,
       updatedAt
         ? (translate('header.lastupdate') as string) + ' ' + updatedAt
@@ -271,6 +271,7 @@ const BalanceRow: React.FC<BalanceRowProps> = React.memo(
             ]}
           >
             <CurrencyAmount
+              currency={zecPrice.currency}
               style={{
                 marginTop: 0,
                 marginBottom: 0,

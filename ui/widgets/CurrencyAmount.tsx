@@ -10,7 +10,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { formatUsd } from '@app/utils/formatAmount';
+import { formatFiat } from '@app/utils/formatAmount';
+import { FiatCode, fiatFigure } from '@app/price/fiatCurrencies';
 import { usePriceHealth } from './priceFetcherStore';
 import { useTimedReveal } from '@app/hooks/useTimedReveal';
 import { MASK } from '@ui/widgets/PrivateAmount';
@@ -19,7 +20,9 @@ import { MASK } from '@ui/widgets/PrivateAmount';
 const AMOUNT_SIZE = 20;
 
 type CurrencyAmountProps = {
+  /** ZEC's price in `currency`. */
   price?: number;
+  currency: FiatCode;
   amtZec?: number;
   style?: TextStyle;
   privacy?: boolean;
@@ -76,6 +79,7 @@ const TintedText: React.FunctionComponent<{
 
 const CurrencyAmount: React.FunctionComponent<CurrencyAmountProps> = ({
   price,
+  currency,
   style,
   amtZec,
   privacy,
@@ -104,15 +108,15 @@ const CurrencyAmount: React.FunctionComponent<CurrencyAmountProps> = ({
       typeof amtZec === 'undefined' ||
       price <= 0
     ) {
-      currencyStr = '$-' + decimalSeparator + '--';
+      currencyStr = fiatFigure(currency, '-' + decimalSeparator + '--');
     } else {
-      currencyStr = formatUsd(price * amtZec);
-      if (currencyStr === formatUsd(0) && amtZec > 0) {
-        currencyStr = '< ' + formatUsd(0.01);
+      currencyStr = formatFiat(price * amtZec, currency);
+      if (currencyStr === formatFiat(0, currency) && amtZec > 0) {
+        currencyStr = '< ' + formatFiat(0.01, currency);
       }
     }
     setCurrencyString(currencyStr);
-  }, [amtZec, decimalSeparator, price]);
+  }, [amtZec, currency, decimalSeparator, price]);
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
@@ -128,7 +132,7 @@ const CurrencyAmount: React.FunctionComponent<CurrencyAmountProps> = ({
                 ...style,
               }}
             >
-              {`$${MASK}`}
+              {fiatFigure(currency, MASK)}
             </Text>
           ) : tint ? (
             <TintedText

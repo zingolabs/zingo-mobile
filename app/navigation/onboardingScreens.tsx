@@ -171,6 +171,7 @@ export function ServerScreen({
     saveCustomServer,
     setOffline,
     probeServers,
+    listServers,
     serverUnreachable,
     closeServer,
     serverBackGuard,
@@ -191,9 +192,10 @@ export function ServerScreen({
       onPick={pickServer}
       onSaveCustom={saveCustomServer}
       onOffline={setOffline}
-      onOther={chain =>
-        navigateOnboarding({ screen: Route.ServerList, params: { chain } })
-      }
+      onOther={chain => {
+        listServers(chain);
+        navigateOnboarding({ screen: Route.ServerList, params: { chain } });
+      }}
       onProbe={probeServers}
       onUnreachable={serverUnreachable}
       onBack={closeServer}
