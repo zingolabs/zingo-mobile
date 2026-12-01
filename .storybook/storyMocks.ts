@@ -18,6 +18,8 @@ import { deriveMixnetView } from '@app/walletBackend/transforms/mixnetView';
 export const mockZecPrice: ZecPriceType = {
   zecPrice: 33.75,
   date: 1_700_000_000_000,
+  currency: 'USD',
+  usd: 33.75,
 };
 
 export const mockInfo = {

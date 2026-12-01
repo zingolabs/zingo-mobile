@@ -5,6 +5,7 @@ import AddressBookFileClass from './classes/AddressBookFileClass';
 
 import InfoType from './types/InfoType';
 import ZecPriceType from './types/ZecPriceType';
+import { FiatCode } from '@app/price/fiatCurrencies';
 import BackgroundType from './types/BackgroundType';
 import { TranslateType } from './types/TranslateType';
 import NetInfoType from './types/NetInfoType';
@@ -89,7 +90,7 @@ export default interface AppContextLoaded {
   // active UA in the wallet
   defaultUnifiedAddress: string;
 
-  // zec price in USD from internet
+  // zec price in the chosen fiat currency from internet
   zecPrice: ZecPriceType;
 
   // helper to get text tranalated to the active language
@@ -148,6 +149,7 @@ export default interface AppContextLoaded {
   setLanguageOption: (value: LanguageEnum) => Promise<void>;
   setBiometricsOption: (value: boolean) => Promise<void>;
   setBlockExplorerOption: (value: BlockExplorerEnum) => Promise<void>;
+  setFiatCurrencyOption: (value: FiatCode) => Promise<void>;
   // The seed and viewing key screens confirm these; each leaves the wallet
   // section or its server.
   /** The open wallet's id. */
@@ -203,8 +205,8 @@ export default interface AppContextLoaded {
   // refresh the different list in the App: history & messages
   doRefresh: (what: 'valueTransfers' | 'messages') => void;
 
-  // fetch the ZEC price in USD
-  setZecPrice: (p: number, d: number) => void;
+  // fetch the ZEC price in the chosen fiat currency
+  setZecPrice: (p: number, d: number, usd: number) => void;
 
   // zingolib Version
   zingolibVersion: string;
@@ -232,6 +234,7 @@ export default interface AppContextLoaded {
   // directly or launch a chain switch.
   walletChainName: ChainNameEnum;
   blockExplorer: BlockExplorerEnum;
+  fiatCurrency: FiatCode;
   // The persisted send-route preference; the transport runs either way.
 
   mixnetView: MixnetView;

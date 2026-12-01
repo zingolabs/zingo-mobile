@@ -49,6 +49,13 @@ import {
 } from '@app/services/gateController';
 import { useAuthorize } from '@app/hooks/useAuthorize';
 import SelectBottomSheet from '@ui/widgets/SelectBottomSheet';
+import { getCurrencies } from 'react-native-localize';
+import {
+  FiatCode,
+  fiatLabel,
+  fiatsFor,
+  isFiatCode,
+} from '@app/price/fiatCurrencies';
 import InfoTooltip from '@ui/widgets/InfoTooltip';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useDismissSheetsOnBlur } from '@app/hooks/useDismissSheetsOnBlur';
@@ -79,7 +86,8 @@ type Options = {
   text: string;
 };
 
-type SettingName = 'language' | 'privacy' | 'biometrics' | 'blockexplorer';
+type SettingName =
+  'language' | 'currency' | 'privacy' | 'biometrics' | 'blockexplorer';
 
 const fill = (text: string, values: Record<string, string>) =>
   Object.entries(values).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), text);
@@ -98,6 +106,7 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
     setLanguageOption,
     setBiometricsOption,
     setBlockExplorerOption,
+    setFiatCurrencyOption,
     translate,
     language: languageContext,
     privacy: privacyContext,
@@ -105,6 +114,7 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
     biometrics: biometricsContext,
     mixnetView,
     blockExplorer: blockExplorerContext,
+    fiatCurrency: currencyContext,
     readOnly,
     setPrivacyOption,
     setBackgroundError,
@@ -139,6 +149,7 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
   const authorize = useAuthorize();
 
   const [language, setLanguage] = useState<LanguageEnum>(languageContext);
+  const [currency, setCurrency] = useState<FiatCode>(currencyContext);
   const [privacy, setPrivacy] = useState<boolean>(privacyContext);
   const [biometrics, setBiometrics] = useState<boolean>(biometricsContext);
   const [blockExplorer, setBlockExplorer] =
@@ -229,6 +240,7 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
   useEffect(() => {
     if (
       languageContext === language &&
+      currencyContext === currency &&
       privacyContext === privacy &&
       biometricsContext === biometrics &&
       blockExplorerContext === blockExplorer
@@ -240,6 +252,8 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
   }, [
     language,
     languageContext,
+    currency,
+    currencyContext,
     privacy,
     privacyContext,
     blockExplorer,
@@ -262,6 +276,7 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
   const edited: SettingName[] = (
     [
       ['language', languageContext !== language],
+      ['currency', currencyContext !== currency],
       ['privacy', privacyContext !== privacy],
       ['biometrics', biometricsContext !== biometrics],
       ['blockexplorer', blockExplorerContext !== blockExplorer],
@@ -346,6 +361,9 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
       if (blockExplorerContext !== blockExplorer) {
         await setBlockExplorerOption(blockExplorer);
       }
+      if (currencyContext !== currency) {
+        await setFiatCurrencyOption(currency);
+      }
       // Language: applied in place — the i18n update propagates without
       // an app reset.
       if (languageContext !== language) {
@@ -415,6 +433,8 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
   }, []);
 
   const languageSelectRef = useRef<BottomSheetModal>(null);
+  const currencySelectRef = useRef<BottomSheetModal>(null);
+  const fiats = fiatsFor(getCurrencies());
   const blockExplorerSelectRef = useRef<BottomSheetModal>(null);
   useDismissSheetsOnBlur();
 
@@ -525,26 +545,49 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
           {/* SECTION: Preferences */}
           {section(
             'settings.section-preferences',
-            <Pressable
-              kind="row"
-              disabled={disabled}
-              onPress={() => languageSelectRef.current?.present()}
-              style={rowStyle(true)}
-            >
-              <Text variant="bodyStrong">
-                {translate('settings.language-title') as string}
-              </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text
-                  variant="body"
-                  tone="muted"
-                  style={{ marginRight: space4 }}
-                >
-                  {translate(`settings.value-language-${language}`) as string}
+            <>
+              <Pressable
+                kind="row"
+                disabled={disabled}
+                onPress={() => languageSelectRef.current?.present()}
+                style={rowStyle(true)}
+              >
+                <Text variant="bodyStrong">
+                  {translate('settings.language-title') as string}
                 </Text>
-                <ChevronRight size={iconSizeMd} color={colors.fgMuted} />
-              </View>
-            </Pressable>,
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Text
+                    variant="body"
+                    tone="muted"
+                    style={{ marginRight: space4 }}
+                  >
+                    {translate(`settings.value-language-${language}`) as string}
+                  </Text>
+                  <ChevronRight size={iconSizeMd} color={colors.fgMuted} />
+                </View>
+              </Pressable>
+              <Pressable
+                kind="row"
+                testID="settings.currency"
+                disabled={disabled}
+                onPress={() => currencySelectRef.current?.present()}
+                style={rowStyle(false)}
+              >
+                <Text variant="bodyStrong">
+                  {translate('settings.currency-title') as string}
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Text
+                    variant="body"
+                    tone="muted"
+                    style={{ marginRight: space4 }}
+                  >
+                    {currency}
+                  </Text>
+                  <ChevronRight size={iconSizeMd} color={colors.fgMuted} />
+                </View>
+              </Pressable>
+            </>,
           )}
 
           {/* SECTION: Privacy & Security */}
@@ -830,6 +873,27 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
         }))}
         value={language}
         onChange={v => setLanguage(v as LanguageEnum)}
+      />
+      <SelectBottomSheet
+        ref={currencySelectRef}
+        title={translate('settings.select-currency-placeholder') as string}
+        items={[
+          ...fiats.recommended.map(code => ({
+            label: fiatLabel(code, translate(`fiat.${code}`) as string),
+            value: code,
+            tag: translate('settings.currency-recommended') as string,
+          })),
+          ...fiats.rest.map(code => ({
+            label: fiatLabel(code, translate(`fiat.${code}`) as string),
+            value: code,
+          })),
+        ]}
+        value={currency}
+        onChange={v => isFiatCode(v) && setCurrency(v)}
+        searchable
+        searchPlaceholder={
+          translate('settings.search-currency-placeholder') as string
+        }
       />
       <SelectBottomSheet
         ref={blockExplorerSelectRef}

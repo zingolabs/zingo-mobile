@@ -1,4 +1,5 @@
 import { getNumberFormatSettings } from 'react-native-localize';
+import { FiatCode, fiatFigure } from '@app/price/fiatCurrencies';
 
 /**
  * How numbers read across the app, with the device's decimal separator.
@@ -39,9 +40,17 @@ export function formatExactAmount(dotted: string): string {
   return localize(dotted);
 }
 
+/** A figure in `currency`: two decimals, no grouping, with its sign or code. */
+export function formatFiat(amount: number, currency: FiatCode): string {
+  return fiatFigure(
+    currency,
+    localize((Number.isFinite(amount) ? amount : 0).toFixed(2)),
+  );
+}
+
 /** A US dollar figure: `$` and two decimals, no grouping. */
 export function formatUsd(usd: number): string {
-  return `$${localize((Number.isFinite(usd) ? usd : 0).toFixed(2))}`;
+  return formatFiat(usd, 'USD');
 }
 
 /** A percentage up to `maxDecimals` places, trailing zeros dropped, no `%`. */

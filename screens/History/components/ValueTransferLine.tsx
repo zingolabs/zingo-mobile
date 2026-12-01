@@ -15,7 +15,9 @@ import {
 } from '@app/AppState';
 import { ContextAppLoaded } from '@app/context';
 import Utils from '@app/utils';
-import { formatUsd } from '@app/utils/formatAmount';
+import { formatFiat, formatUsd } from '@app/utils/formatAmount';
+import { FiatCode } from '@app/price/fiatCurrencies';
+import { showsPastFiat } from '@app/price/fiatQuote';
 import { FileTextIcon } from '@ui/primitives/Icons/FileTextIcon';
 import { PlaneIcon } from '@ui/primitives/Icons/PlaneIcon';
 import { shortWhen, transferRowText } from '@screens/History/historyRowText';
@@ -39,6 +41,15 @@ type ValueTransferLineProps = {
 /** USD for a ZEC amount, at the transfer's own price when it carries one. */
 export function usdText(amount: number, price: number): string {
   return price > 0 ? formatUsd(amount * price) : '';
+}
+
+/** A ZEC amount in `currency` at `price`, or '' without a price. */
+export function fiatText(
+  amount: number,
+  price: number,
+  currency: FiatCode,
+): string {
+  return price > 0 ? formatFiat(amount * price, currency) : '';
 }
 
 /**
@@ -65,6 +76,7 @@ const ValueTransferLine: React.FunctionComponent<ValueTransferLineProps> = ({
     server,
     setSendPageState,
     addressBook,
+    zecPrice,
   } = context;
   const { colors } = useTheme();
   const t = (key: string) => (translate(key) as string).trim();
@@ -84,7 +96,8 @@ const ValueTransferLine: React.FunctionComponent<ValueTransferLineProps> = ({
   }, [vt.txid]);
 
   /** Dollars only at the price the transfer kept: today's would read as what it was worth then. */
-  const price = vt.zecPrice && vt.zecPrice > 0 ? vt.zecPrice : 0;
+  const price =
+    showsPastFiat(zecPrice) && vt.zecPrice && vt.zecPrice > 0 ? vt.zecPrice : 0;
   /** The Zcash contact the row's address belongs to. */
   const contact = vt.address
     ? addressBook.find(

@@ -49,7 +49,7 @@ type Ctx = typeof defaultAppContextLoaded;
 const makeCtx = (over?: Partial<Ctx>): Ctx => ({
   ...defaultAppContextLoaded,
   translate: (k: string) => k,
-  zecPrice: { zecPrice: 0, date: 0 },
+  zecPrice: { zecPrice: 0, date: 0, currency: 'USD', usd: 0 },
   info: mockInfo,
   selectServer: SelectServerEnum.auto,
   mixnetView: READY_VIEW,

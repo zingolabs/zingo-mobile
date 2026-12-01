@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { GlobalConst, ValueTransferType } from '@app/AppState';
 import { ContextAppLoaded } from '@app/context';
-import { fiatQuote } from '@app/price/fiatQuote';
+import { fiatQuote, showsPastFiat } from '@app/price/fiatQuote';
 import Utils from '@app/utils';
 import { space20, useTheme, iconSizeMd } from '@app/theme';
 import AppSheetModal from '@ui/primitives/AppSheetModal';
@@ -17,7 +17,10 @@ import { transferIcon } from '@screens/History/transferIcon';
 import { useNowMs } from '@app/hooks/useNowMs';
 import HistoryRowBody from '@screens/History/components/HistoryRowBody';
 import HistoryAvatar from '@screens/History/components/HistoryAvatar';
-import { usdText } from '@screens/History/components/ValueTransferLine';
+import {
+  fiatText,
+  usdText,
+} from '@screens/History/components/ValueTransferLine';
 
 /**
  * The transactions a TEX send made, as History shows them, each opening its
@@ -68,12 +71,12 @@ const TransactionsSheet = forwardRef<
                   entry.swapChain === GlobalConst.zecSwapChain,
               )
             : undefined;
-          const price =
-            vt.zecPrice && vt.zecPrice > 0
-              ? vt.zecPrice
+          const fiat =
+            showsPastFiat(zecPrice) && vt.zecPrice && vt.zecPrice > 0
+              ? usdText(vt.amount, vt.zecPrice)
               : quote.kind === 'quote'
-                ? quote.price
-                : 0;
+                ? fiatText(vt.amount, quote.price, quote.currency)
+                : '';
           const { icon: KindIcon } = transferIcon(vt);
           return (
             <Pressable
@@ -96,7 +99,7 @@ const TransactionsSheet = forwardRef<
                     Utils.formatDate(ms, 'MMM d', language),
                   ),
                   currency: info.currencyName,
-                  usd: usdText(vt.amount, price),
+                  usd: fiat,
                   t,
                   contactName: contact?.label,
                 })}

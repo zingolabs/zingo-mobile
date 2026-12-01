@@ -234,6 +234,7 @@ const Insight: React.FunctionComponent<InsightProps> = ({ navigation }) => {
         />
         {price > 0 && (
           <CurrencyAmount
+            currency={zecPrice.currency}
             price={price}
             amtZec={centerAmount}
             privacy={privacy}
@@ -570,6 +571,7 @@ const Insight: React.FunctionComponent<InsightProps> = ({ navigation }) => {
                         </Text>
                         {price > 0 && (
                           <CurrencyAmount
+                            currency={zecPrice.currency}
                             price={price}
                             amtZec={t.amount}
                             privacy={privacy}

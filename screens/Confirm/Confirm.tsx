@@ -21,7 +21,7 @@ import Utils from '@app/utils';
 import { deliver } from '@app/navigation/results';
 import { sendSubject } from '@screens/Send/sendSubject';
 import { fiatQuote } from '@app/price/fiatQuote';
-import { formatAmount, formatUsd } from '@app/utils/formatAmount';
+import { formatAmount, formatFiat } from '@app/utils/formatAmount';
 import { sendPermit } from '@app/walletBackend/transforms/sendPermit';
 import { Route, ProposalPoolsType } from '@app/AppState';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -235,7 +235,7 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
             tone="muted"
             style={{ marginTop: 4, fontVariant: ['tabular-nums'] }}
           >
-            {formatUsd(amount * quote.price)}
+            {formatFiat(amount * quote.price, quote.currency)}
           </Text>
         )}
       </View>

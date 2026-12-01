@@ -23,6 +23,7 @@ import { SwapIcon } from '@ui/primitives/Icons/SwapIcon';
 import { singleLineInput } from '@ui/primitives/singleLineInput';
 import KeyboardDone from '@ui/widgets/KeyboardDone';
 import { parseAmountInput } from '@app/utils/formatAmount';
+import { FiatCode, fiatSign } from '@app/price/fiatCurrencies';
 
 /** The amount field's done key on iOS. */
 const AMOUNT_DONE = 'send.amount.done-bar';
@@ -30,8 +31,10 @@ const AMOUNT_DONE = 'send.amount.done-bar';
 type AmountCardProps = {
   value: string;
   onChangeText: (text: string) => void;
-  /** ZEC or USD: what the number is typed in. */
-  unit: string;
+  /** The number is typed in `fiat` rather than in the coin. */
+  inFiat: boolean;
+  ticker: string;
+  fiat: FiatCode;
   /** Switches the unit; absent when there is no price to convert with. */
   onToggleUnit?: () => void;
   /** The amount in the other unit. */
@@ -57,7 +60,9 @@ type AmountCardProps = {
 export default function AmountCard({
   value,
   onChangeText,
-  unit,
+  inFiat,
+  ticker,
+  fiat,
   onToggleUnit,
   converted,
   available,
@@ -101,9 +106,9 @@ export default function AmountCard({
           onPress={() => input.current?.focus()}
           style={{ flexDirection: 'row', alignItems: 'center', gap: space8 }}
         >
-          {unit === 'USD' && (
+          {inFiat && !!fiatSign(fiat) && (
             <Text variant="subtitle" tone="muted">
-              $
+              {fiatSign(fiat)}
             </Text>
           )}
           <TextInput
@@ -119,9 +124,11 @@ export default function AmountCard({
             inputAccessoryViewID={AMOUNT_DONE}
             maxLength={20}
             maxFontSizeMultiplier={fontScaleDisplay}
-            accessibilityLabel={t(
-              unit === 'USD' ? 'send.usd-acc' : 'send.zec-acc',
-            )}
+            accessibilityLabel={
+              inFiat
+                ? t('send.fiat-acc').replace('{fiat}', fiat)
+                : t('send.zec-acc')
+            }
             style={{
               flexShrink: 1,
               minWidth: space12,
@@ -133,9 +140,9 @@ export default function AmountCard({
               ...singleLineInput(amountStyle.lineHeight),
             }}
           />
-          {unit !== 'USD' && (
+          {(!inFiat || !fiatSign(fiat)) && (
             <Text variant="subtitle" tone="muted">
-              {unit}
+              {inFiat ? fiat : ticker}
             </Text>
           )}
         </Pressable>
@@ -143,7 +150,7 @@ export default function AmountCard({
           kind="link"
           testID="send.swap-entry"
           accessibilityRole="button"
-          accessibilityLabel={t('send.switch-unit-acc')}
+          accessibilityLabel={t('send.switch-unit-acc').replace('{fiat}', fiat)}
           disabled={!onToggleUnit}
           onPress={onToggleUnit}
           hitSlop={slopFor(iconSizeSm)}
