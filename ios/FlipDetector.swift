@@ -4,6 +4,7 @@ import React
 
 @objc(FlipDetector)
 class FlipDetector: RCTEventEmitter {
+  private static let downG = 0.5
   private let motion = CMMotionManager()
   private var lastDown: Bool?
 
@@ -21,20 +22,20 @@ class FlipDetector: RCTEventEmitter {
     _ resolve: @escaping RCTPromiseResolveBlock,
     reject: @escaping RCTPromiseRejectBlock
   ) {
-    resolve(motion.isAccelerometerAvailable)
+    resolve(motion.isDeviceMotionAvailable)
   }
 
   @objc
   func start() {
-    if !motion.isAccelerometerAvailable || motion.isAccelerometerActive {
+    if !motion.isDeviceMotionAvailable || motion.isDeviceMotionActive {
       return
     }
-    motion.accelerometerUpdateInterval = 0.1
-    motion.startAccelerometerUpdates(to: OperationQueue.main) { [weak self] data, _ in
-      guard let self = self, let acceleration = data?.acceleration else {
+    motion.deviceMotionUpdateInterval = 0.02
+    motion.startDeviceMotionUpdates(to: OperationQueue.main) { [weak self] data, _ in
+      guard let self = self, let z = data?.gravity.z else {
         return
       }
-      let down = acceleration.z > 0.8
+      let down = z > FlipDetector.downG ? true : z < 0 ? false : self.lastDown ?? false
       if down == self.lastDown {
         return
       }
@@ -45,7 +46,7 @@ class FlipDetector: RCTEventEmitter {
 
   @objc
   func stop() {
-    motion.stopAccelerometerUpdates()
+    motion.stopDeviceMotionUpdates()
     lastDown = nil
   }
 }

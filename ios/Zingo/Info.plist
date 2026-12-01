@@ -62,7 +62,7 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Zingo does not use any Location Features</string>
 	<key>NSMotionUsageDescription</key>
-	<string>Zingo reads the motion sensor to hide your amounts when the phone is face down.</string>
+	<string>Zingo reads the motion sensor to hide your amounts when you flip the phone.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Zingo export/share address QRCodes as images</string>
 	<key>RCTNewArchEnabled</key>

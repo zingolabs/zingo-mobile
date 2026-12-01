@@ -17,7 +17,9 @@ class FlipDetectorModule(private val reactContext: ReactApplicationContext) :
 
     private val sensors =
             reactContext.getSystemService(Context.SENSOR_SERVICE) as SensorManager
-    private val accelerometer = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    private val gravity =
+            sensors.getDefaultSensor(Sensor.TYPE_GRAVITY)
+                    ?: sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
     private var listening = false
     private var lastDown: Boolean? = null
 
@@ -25,15 +27,15 @@ class FlipDetectorModule(private val reactContext: ReactApplicationContext) :
 
     @ReactMethod
     fun isAvailable(promise: Promise) {
-        promise.resolve(accelerometer != null)
+        promise.resolve(gravity != null)
     }
 
     @ReactMethod
     fun start() {
-        if (listening || accelerometer == null) {
+        if (listening || gravity == null) {
             return
         }
-        sensors.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_UI)
+        sensors.registerListener(this, gravity, SensorManager.SENSOR_DELAY_GAME)
         listening = true
     }
 
@@ -54,7 +56,13 @@ class FlipDetectorModule(private val reactContext: ReactApplicationContext) :
     fun removeListeners(@Suppress("UNUSED_PARAMETER") count: Double) {}
 
     override fun onSensorChanged(event: SensorEvent) {
-        val down = event.values[2] < -SensorManager.GRAVITY_EARTH * 0.8f
+        val z = event.values[2] / SensorManager.GRAVITY_EARTH
+        val down =
+                when {
+                    z < -DOWN_G -> true
+                    z > 0f -> false
+                    else -> lastDown ?: false
+                }
         if (down == lastDown) {
             return
         }
@@ -71,5 +79,9 @@ class FlipDetectorModule(private val reactContext: ReactApplicationContext) :
     override fun invalidate() {
         stop()
         super.invalidate()
+    }
+
+    private companion object {
+        const val DOWN_G = 0.5f
     }
 }
