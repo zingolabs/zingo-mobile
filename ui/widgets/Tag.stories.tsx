@@ -14,6 +14,7 @@ const tones: [TagTone, string][] = [
   ['sapling', 'Sapling'],
   ['ironwood', 'Ironwood'],
   ['transparent', 'Transparent'],
+  ['tour', '1 / 7'],
 ];
 
 const Tags = () => (

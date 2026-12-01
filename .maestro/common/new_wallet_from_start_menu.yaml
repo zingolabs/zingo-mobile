@@ -39,3 +39,15 @@ appId: org.ZingoLabs.Zingo
     visible:
       id: "header.drawmenu"
     timeout: 120000
+
+# A fresh install opens the guided tour on History. Every flow skips it.
+- extendedWaitUntil:
+    visible:
+      id: "tour.skip"
+    timeout: 30000
+- tapOn:
+    id: "tour.skip"
+- extendedWaitUntil:
+    notVisible:
+      id: "tour"
+    timeout: 10000

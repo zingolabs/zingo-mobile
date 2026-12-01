@@ -1684,5 +1684,52 @@
     "fail-title": "Cüzdan kaydedilemedi",
     "fail-body": "Cihazın depolama alanı dolu. Biraz yer açıp yeniden deneyin.",
     "retry": "Yeniden dene"
+  },
+  "tour": {
+    "skip": "Atla",
+    "back": "Geri",
+    "next": "İleri",
+    "done": "Anladım",
+    "quick-tip": "Hızlı ipucu",
+    "replay": "Rehberi tekrar göster",
+    "balance": {
+      "title": "{currency} bakiyeniz",
+      "body": "Kullanılabilir bakiyenizi gösterir. {app}’da yalnızca korumalı fonlar harcanabilir; şeffaf fon gelirse uygulama korumanız için uyarır."
+    },
+    "sync": {
+      "title": "Ağ senkronizasyonu",
+      "body": "{app} işlemlerinizi ağda tararken ilerlemeyi gösterir; en güncel işlemlerden başlar."
+    },
+    "receive": {
+      "title": "{currency} alın",
+      "body": "Fon almak için korumalı veya şeffaf adresinizin QR kodunu görüntüleyin ve paylaşın."
+    },
+    "send": {
+      "title": "Gönderim ve notlar",
+      "body": "QR tarayarak veya adres yapıştırarak {currency} gönderin. Korumalı işlemlerde gizli not (memo) ekleyebilirsiniz."
+    },
+    "swap": {
+      "title": "Varlık takası",
+      "body": "Uygulamadan çıkmadan {currency}’i diğer kripto paralara ve tersine dönüştürün."
+    },
+    "menu": {
+      "title": "Menü ve ayarlar",
+      "body": "Adres defterinize, sunuculara, dile ve cüzdan ayarlarınıza erişin."
+    },
+    "seed": {
+      "title": "Kurtarma ifadenizi yedekleyin",
+      "body": "Fonlarınızı kurtarmanın tek anahtarı budur. Buradan açın, kağıda yazın ve kimseyle paylaşmayın."
+    },
+    "seed-card": {
+      "title": "Kurtarma ifadenizi yedekleyin",
+      "body": "Fonlarınızı kurtarmanın tek anahtarı budur. Kağıda yazmak için bu karta dokunun ve asla kimseyle paylaşmayın."
+    },
+    "transparent": {
+      "title": "Şeffaf fonlarınız var",
+      "body": "Şeffaf bir adrese {currency} aldınız. Harcamadan önce gizliliğinizi korumak için {shield}’a dokunun."
+    }
+  },
+  "whatsnew": {
+    "reopen": "Yenilikleri gör"
   }
 }

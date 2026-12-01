@@ -65,6 +65,7 @@ import ViewOnlyNotice from './components/ViewOnlyNotice';
 import { followsHere } from '@screens/Computing/sendProgress';
 import { transferSubject } from '@screens/Send/sendSubject';
 import NoticeStack, { Notice, NOTICE_RADIUS } from '@ui/widgets/NoticeStack';
+import { TourTarget, useTourHome } from '@app/context/spotlightTour';
 import { PriceCard } from '@ui/widgets/Header/components/PriceRow';
 import { fiatQuote } from '@app/price/fiatQuote';
 import {
@@ -303,6 +304,19 @@ const History: React.FunctionComponent<HistoryProps> = () => {
       ),
     });
   }
+  /** Only the front card of the stack is in full sight for the tour. */
+  const stacked = notices.map((n, i) => ({
+    key: n.key,
+    node: (
+      <TourTarget
+        id={n.key === 'seed' ? 'seedCard' : 'transparent'}
+        active={i === 0 && (n.key === 'seed' || n.key === 'transparent')}
+      >
+        {n.node}
+      </TourTarget>
+    ),
+  }));
+  useTourHome(focused, showShieldButton);
 
   const bottomSheetRef = useRef<BottomSheetModal>(null);
   const historySheetRef = useRef<BottomSheet>(null);
@@ -910,7 +924,7 @@ const History: React.FunctionComponent<HistoryProps> = () => {
             noPriceRow
           />
         </View>
-        <NoticeStack notices={notices} onHeight={setBannerH} />
+        <NoticeStack notices={stacked} onHeight={setBannerH} />
       </View>
       <Animated.View
         pointerEvents="box-none"

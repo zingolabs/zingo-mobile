@@ -19,6 +19,8 @@ const colors: ThemeColors = {
   shadowTabBar: '#00000073',
   bottomSheetBorder: '#05234C',
   borderFocus: '#0B3A75',
+  bgTour: '#0B3A75',
+  fgOnTour: '#F0F6FF',
   borderSubtle: '#FFFFFF0F',
   sheetHandle: '#1B3C6B',
   bgScrim: '#02060C9E',
@@ -96,6 +98,10 @@ const colors: ThemeColors = {
   bgCategory4: '#F07A861F',
   fgCategory5: '#B79CF2',
   bgCategory5: '#B79CF21F',
+  fgRelease1: '#15803D',
+  fgRelease2: '#20C45C',
+  fgRelease3: '#1AE58A',
+  fgRelease4: '#A7F3D0',
 };
 
 export const mockTheme = {

@@ -14,6 +14,7 @@ import XSocial from '../../assets/img/options/x.svg';
 import Github from '../../assets/img/options/github.svg';
 import Mail from '../../assets/img/options/mail.svg';
 import { useScrollEdges } from '@ui/widgets/ScrollEdges';
+import { TourTarget } from '@app/context/spotlightTour';
 
 export type OptionsPanelAction = {
   /** Unique key for the action (typically a MenuItemEnum value). */
@@ -194,37 +195,42 @@ const OptionsPanel: React.FC<OptionsPanelProps> = ({
                 opacity: action.disabled ? 0.35 : 1,
               }}
             >
-              <PressTile
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: radiusMd,
-                  backgroundColor: colors.bgSurface,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: 6,
-                }}
+              <TourTarget
+                id="seed"
+                active={action.testID === 'menu.walletseedufvk'}
+                style={{ marginBottom: 6 }}
               >
-                {action.icon}
-                {action.badge && (
-                  <View
-                    testID={`${action.testID}.badge`}
-                    pointerEvents="none"
-                    style={{
-                      position: 'absolute',
-                      top: -4,
-                      right: -4,
-                      width: 11,
-                      height: 11,
-                      borderRadius: radiusPill,
-                      borderWidth: 2.5,
-                      borderColor: colors.bgCanvas,
-                      backgroundColor: colors.fgWarning,
-                      boxSizing: 'content-box',
-                    }}
-                  />
-                )}
-              </PressTile>
+                <PressTile
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: radiusMd,
+                    backgroundColor: colors.bgSurface,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {action.icon}
+                  {action.badge && (
+                    <View
+                      testID={`${action.testID}.badge`}
+                      pointerEvents="none"
+                      style={{
+                        position: 'absolute',
+                        top: -4,
+                        right: -4,
+                        width: 11,
+                        height: 11,
+                        borderRadius: radiusPill,
+                        borderWidth: 2.5,
+                        borderColor: colors.bgCanvas,
+                        backgroundColor: colors.fgWarning,
+                        boxSizing: 'content-box',
+                      }}
+                    />
+                  )}
+                </PressTile>
+              </TourTarget>
               <Text
                 variant="caption"
                 numberOfLines={columns === 4 ? 2 : 3}

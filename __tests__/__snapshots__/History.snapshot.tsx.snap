@@ -60,321 +60,21 @@ exports[`Component History - test History privacy high - snapshot 1`] = `
             />
           </View>
           <View
+            collapsable={false}
             style={
               {
                 "alignItems": "center",
-                "columnGap": 8,
-                "flexDirection": "row",
-                "height": 22,
-                "marginTop": 4,
               }
             }
           >
-            <Text
-              maxFontSizeMultiplier={2}
-              style={
-                {
-                  "color": "#888888",
-                  "fontSize": 12,
-                  "fontWeight": "500",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              text translated
-            </Text>
             <View
-              accessibilityLabel="text translated"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessibilityValue={
-                {
-                  "max": undefined,
-                  "min": undefined,
-                  "now": undefined,
-                  "text": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              focusable={true}
-              hitSlop={
-                {
-                  "bottom": 7,
-                  "left": 7,
-                  "right": 7,
-                  "top": 7,
-                }
-              }
-              onBlur={[Function]}
-              onClick={[Function]}
-              onFocus={[Function]}
-              onResponderGrant={[Function]}
-              onResponderMove={[Function]}
-              onResponderRelease={[Function]}
-              onResponderTerminate={[Function]}
-              onResponderTerminationRequest={[Function]}
-              onStartShouldSetResponder={[Function]}
               style={
-                [
-                  {
-                    "alignItems": "center",
-                    "borderRadius": 8,
-                    "height": 30,
-                    "justifyContent": "center",
-                    "marginLeft": -2,
-                    "marginRight": -6,
-                    "marginVertical": -4,
-                    "width": 30,
-                  },
-                  {},
-                ]
-              }
-              testID="header.privacy"
-            />
-          </View>
-          <View
-            style={
-              [
-                {
-                  "alignItems": "baseline",
-                  "columnGap": 8,
-                  "flexDirection": "row",
-                  "justifyContent": "center",
-                  "marginBottom": 20,
-                  "marginTop": 4,
-                },
-                {},
-              ]
-            }
-          >
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": false,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessibilityValue={
-                {
-                  "max": undefined,
-                  "min": undefined,
-                  "now": undefined,
-                  "text": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              focusable={true}
-              onBlur={[Function]}
-              onClick={[Function]}
-              onFocus={[Function]}
-              onResponderGrant={[Function]}
-              onResponderMove={[Function]}
-              onResponderRelease={[Function]}
-              onResponderTerminate={[Function]}
-              onResponderTerminationRequest={[Function]}
-              onStartShouldSetResponder={[Function]}
-              style={
-                [
-                  undefined,
-                  {},
-                ]
-              }
-            >
-              <Text
-                maxFontSizeMultiplier={1.3}
-                style={
-                  {
-                    "color": "#c3c3c3",
-                    "fontSize": 36,
-                    "fontVariant": [
-                      "tabular-nums",
-                    ],
-                    "fontWeight": "700",
-                    "lineHeight": 40,
-                  }
-                }
-                testID="header.balance"
-              >
-                •••••
-              </Text>
-            </View>
-            <Text
-              maxFontSizeMultiplier={1.5}
-              style={
-                {
-                  "color": "#888888",
-                  "fontSize": 18,
-                  "fontWeight": "700",
-                  "lineHeight": 24,
-                }
-              }
-            >
-              ZEC
-            </Text>
-            <View
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessibilityValue={
-                {
-                  "max": undefined,
-                  "min": undefined,
-                  "now": undefined,
-                  "text": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              focusable={true}
-              hitSlop={
-                {
-                  "bottom": 12,
-                  "left": 12,
-                  "right": 12,
-                  "top": 12,
-                }
-              }
-              onBlur={[Function]}
-              onClick={[Function]}
-              onFocus={[Function]}
-              onResponderGrant={[Function]}
-              onResponderMove={[Function]}
-              onResponderRelease={[Function]}
-              onResponderTerminate={[Function]}
-              onResponderTerminationRequest={[Function]}
-              onStartShouldSetResponder={[Function]}
-              style={
-                [
-                  undefined,
-                  {},
-                ]
-              }
-            >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#011401",
-                    "borderRadius": 8,
-                    "display": "flex",
-                    "flexDirection": "row",
-                    "justifyContent": "center",
-                    "margin": 0,
-                    "marginLeft": 4,
-                    "minHeight": 25,
-                    "minWidth": 25,
-                    "padding": 0,
-                  }
-                }
-              />
-            </View>
-          </View>
-          <View
-            accessibilityLabel="text translated. text translated"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              [
                 {
                   "alignItems": "center",
-                  "borderRadius": 999,
+                  "columnGap": 8,
                   "flexDirection": "row",
-                  "marginTop": 10,
-                  "maxWidth": 710,
-                  "minHeight": 28,
-                  "paddingHorizontal": 12,
-                },
-                {},
-              ]
-            }
-            testID="header.syncline"
-          >
-            <View
-              pointerEvents="none"
-              style={
-                [
-                  {
-                    "bottom": 0,
-                    "left": 0,
-                    "position": "absolute",
-                    "right": 0,
-                    "top": 0,
-                  },
-                  {
-                    "backgroundColor": "#8888881F",
-                    "borderRadius": 999,
-                  },
-                  {},
-                ]
-              }
-            />
-            <View
-              style={
-                {
-                  "flexShrink": 0,
-                  "marginRight": 8,
-                }
-              }
-            />
-            <Text
-              ellipsizeMode="tail"
-              maxFontSizeMultiplier={2}
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#888888",
-                  "flexShrink": 1,
-                  "fontSize": 12,
-                  "fontWeight": "400",
-                  "lineHeight": 16,
+                  "height": 22,
+                  "marginTop": 4,
                 }
               }
             >
@@ -382,16 +82,333 @@ exports[`Component History - test History privacy high - snapshot 1`] = `
                 maxFontSizeMultiplier={2}
                 style={
                   {
-                    "color": "#F99D00",
+                    "color": "#888888",
                     "fontSize": 12,
-                    "fontWeight": "600",
+                    "fontWeight": "500",
                     "lineHeight": 16,
                   }
                 }
               >
                 text translated
               </Text>
-            </Text>
+              <View
+                accessibilityLabel="text translated"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                focusable={true}
+                hitSlop={
+                  {
+                    "bottom": 7,
+                    "left": 7,
+                    "right": 7,
+                    "top": 7,
+                  }
+                }
+                onBlur={[Function]}
+                onClick={[Function]}
+                onFocus={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  [
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 8,
+                      "height": 30,
+                      "justifyContent": "center",
+                      "marginLeft": -2,
+                      "marginRight": -6,
+                      "marginVertical": -4,
+                      "width": 30,
+                    },
+                    {},
+                  ]
+                }
+                testID="header.privacy"
+              />
+            </View>
+            <View
+              style={
+                [
+                  {
+                    "alignItems": "baseline",
+                    "columnGap": 8,
+                    "flexDirection": "row",
+                    "justifyContent": "center",
+                    "marginBottom": 20,
+                    "marginTop": 4,
+                  },
+                  {},
+                ]
+              }
+            >
+              <View
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": false,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                focusable={true}
+                onBlur={[Function]}
+                onClick={[Function]}
+                onFocus={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  [
+                    undefined,
+                    {},
+                  ]
+                }
+              >
+                <Text
+                  maxFontSizeMultiplier={1.3}
+                  style={
+                    {
+                      "color": "#c3c3c3",
+                      "fontSize": 36,
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                      "fontWeight": "700",
+                      "lineHeight": 40,
+                    }
+                  }
+                  testID="header.balance"
+                >
+                  •••••
+                </Text>
+              </View>
+              <Text
+                maxFontSizeMultiplier={1.5}
+                style={
+                  {
+                    "color": "#888888",
+                    "fontSize": 18,
+                    "fontWeight": "700",
+                    "lineHeight": 24,
+                  }
+                }
+              >
+                ZEC
+              </Text>
+              <View
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                focusable={true}
+                hitSlop={
+                  {
+                    "bottom": 12,
+                    "left": 12,
+                    "right": 12,
+                    "top": 12,
+                  }
+                }
+                onBlur={[Function]}
+                onClick={[Function]}
+                onFocus={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  [
+                    undefined,
+                    {},
+                  ]
+                }
+              >
+                <View
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#011401",
+                      "borderRadius": 8,
+                      "display": "flex",
+                      "flexDirection": "row",
+                      "justifyContent": "center",
+                      "margin": 0,
+                      "marginLeft": 4,
+                      "minHeight": 25,
+                      "minWidth": 25,
+                      "padding": 0,
+                    }
+                  }
+                />
+              </View>
+            </View>
+          </View>
+          <View
+            collapsable={false}
+            style={
+              {
+                "marginTop": 10,
+              }
+            }
+          >
+            <View
+              accessibilityLabel="text translated. text translated"
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": undefined,
+                }
+              }
+              accessibilityValue={
+                {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              focusable={true}
+              onBlur={[Function]}
+              onClick={[Function]}
+              onFocus={[Function]}
+              onResponderGrant={[Function]}
+              onResponderMove={[Function]}
+              onResponderRelease={[Function]}
+              onResponderTerminate={[Function]}
+              onResponderTerminationRequest={[Function]}
+              onStartShouldSetResponder={[Function]}
+              style={
+                [
+                  {
+                    "alignItems": "center",
+                    "borderRadius": 999,
+                    "flexDirection": "row",
+                    "maxWidth": 710,
+                    "minHeight": 28,
+                    "paddingHorizontal": 12,
+                  },
+                  {},
+                ]
+              }
+              testID="header.syncline"
+            >
+              <View
+                pointerEvents="none"
+                style={
+                  [
+                    {
+                      "bottom": 0,
+                      "left": 0,
+                      "position": "absolute",
+                      "right": 0,
+                      "top": 0,
+                    },
+                    {
+                      "backgroundColor": "#8888881F",
+                      "borderRadius": 999,
+                    },
+                    {},
+                  ]
+                }
+              />
+              <View
+                style={
+                  {
+                    "flexShrink": 0,
+                    "marginRight": 8,
+                  }
+                }
+              />
+              <Text
+                ellipsizeMode="tail"
+                maxFontSizeMultiplier={2}
+                numberOfLines={1}
+                style={
+                  {
+                    "color": "#888888",
+                    "flexShrink": 1,
+                    "fontSize": 12,
+                    "fontWeight": "400",
+                    "lineHeight": 16,
+                  }
+                }
+              >
+                <Text
+                  maxFontSizeMultiplier={2}
+                  style={
+                    {
+                      "color": "#F99D00",
+                      "fontSize": 12,
+                      "fontWeight": "600",
+                      "lineHeight": 16,
+                    }
+                  }
+                >
+                  text translated
+                </Text>
+              </Text>
+            </View>
           </View>
         </View>
         <View
@@ -409,52 +426,56 @@ exports[`Component History - test History privacy high - snapshot 1`] = `
           }
         >
           <View
-            accessibilityLabel="text translated"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
             collapsable={false}
-            focusable={true}
-            hitSlop={
-              {
-                "bottom": 10,
-                "left": 10,
-                "right": 10,
-                "top": 10,
+          >
+            <View
+              accessibilityLabel="text translated"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": undefined,
+                }
               }
-            }
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              [
-                undefined,
-                {},
-              ]
-            }
-            testID="header.drawmenu"
-          />
+              accessibilityValue={
+                {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              focusable={true}
+              hitSlop={
+                {
+                  "bottom": 10,
+                  "left": 10,
+                  "right": 10,
+                  "top": 10,
+                }
+              }
+              onBlur={[Function]}
+              onClick={[Function]}
+              onFocus={[Function]}
+              onResponderGrant={[Function]}
+              onResponderMove={[Function]}
+              onResponderRelease={[Function]}
+              onResponderTerminate={[Function]}
+              onResponderTerminationRequest={[Function]}
+              onStartShouldSetResponder={[Function]}
+              style={
+                [
+                  undefined,
+                  {},
+                ]
+              }
+              testID="header.drawmenu"
+            />
+          </View>
         </View>
       </View>
     </View>
@@ -510,47 +531,39 @@ exports[`Component History - test History privacy high - snapshot 1`] = `
                 onLayout={[Function]}
               >
                 <View
-                  entering={AnimationBuilder {}}
+                  collapsable={false}
                 >
                   <View
-                    style={
-                      {
-                        "alignSelf": "stretch",
-                        "backgroundColor": "#031124",
-                        "borderColor": "#05234C",
-                        "borderRadius": 12,
-                        "borderWidth": 1,
-                        "padding": 16,
-                      }
-                    }
+                    entering={AnimationBuilder {}}
                   >
                     <View
                       style={
-                        [
-                          {
-                            "flexDirection": "row",
-                            "gap": 12,
-                          },
-                          undefined,
-                        ]
+                        {
+                          "alignSelf": "stretch",
+                          "backgroundColor": "#031124",
+                          "borderColor": "#05234C",
+                          "borderRadius": 12,
+                          "borderWidth": 1,
+                          "padding": 16,
+                        }
                       }
                     >
                       <View
                         style={
-                          {
-                            "flex": 1,
-                            "gap": 4,
-                          }
+                          [
+                            {
+                              "flexDirection": "row",
+                              "gap": 12,
+                            },
+                            undefined,
+                          ]
                         }
                       >
                         <View
                           style={
                             {
-                              "alignItems": "center",
-                              "columnGap": 8,
-                              "flexDirection": "row",
-                              "flexWrap": "nowrap",
-                              "paddingRight": 0,
+                              "flex": 1,
+                              "gap": 4,
                             }
                           }
                         >
@@ -558,141 +571,153 @@ exports[`Component History - test History privacy high - snapshot 1`] = `
                             style={
                               {
                                 "alignItems": "center",
-                                "backgroundColor": "#F99D001F",
-                                "borderRadius": 4,
-                                "flexShrink": 0,
-                                "height": 24,
-                                "justifyContent": "center",
-                                "width": 24,
+                                "columnGap": 8,
+                                "flexDirection": "row",
+                                "flexWrap": "nowrap",
+                                "paddingRight": 0,
                               }
                             }
-                          />
+                          >
+                            <View
+                              style={
+                                {
+                                  "alignItems": "center",
+                                  "backgroundColor": "#F99D001F",
+                                  "borderRadius": 4,
+                                  "flexShrink": 0,
+                                  "height": 24,
+                                  "justifyContent": "center",
+                                  "width": 24,
+                                }
+                              }
+                            />
+                            <Text
+                              ellipsizeMode="tail"
+                              maxFontSizeMultiplier={2}
+                              numberOfLines={1}
+                              style={
+                                {
+                                  "color": "#c3c3c3",
+                                  "flexShrink": 1,
+                                  "fontSize": 15,
+                                  "fontWeight": "600",
+                                  "lineHeight": 21,
+                                }
+                              }
+                            >
+                              text translated
+                            </Text>
+                          </View>
                           <Text
-                            ellipsizeMode="tail"
                             maxFontSizeMultiplier={2}
-                            numberOfLines={1}
                             style={
                               {
-                                "color": "#c3c3c3",
-                                "flexShrink": 1,
-                                "fontSize": 15,
-                                "fontWeight": "600",
-                                "lineHeight": 21,
+                                "color": "#888888",
+                                "fontSize": 13,
+                                "fontWeight": "400",
+                                "lineHeight": 18,
                               }
                             }
                           >
                             text translated
+                             
+                            <Text
+                              maxFontSizeMultiplier={2}
+                              onPress={[Function]}
+                              style={
+                                {
+                                  "color": "#c3c3c3",
+                                  "fontSize": 13,
+                                  "fontWeight": "700",
+                                  "lineHeight": 18,
+                                }
+                              }
+                            >
+                              •••••
+                            </Text>
+                             
+                            ZEC
                           </Text>
                         </View>
-                        <Text
-                          maxFontSizeMultiplier={2}
-                          style={
-                            {
-                              "color": "#888888",
-                              "fontSize": 13,
-                              "fontWeight": "400",
-                              "lineHeight": 18,
-                            }
-                          }
-                        >
-                          text translated
-                           
-                          <Text
-                            maxFontSizeMultiplier={2}
-                            onPress={[Function]}
-                            style={
-                              {
-                                "color": "#c3c3c3",
-                                "fontSize": 13,
-                                "fontWeight": "700",
-                                "lineHeight": 18,
-                              }
-                            }
-                          >
-                            •••••
-                          </Text>
-                           
-                          ZEC
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "alignItems": "center",
-                            "alignSelf": "center",
-                            "flexDirection": "row",
-                            "gap": 5,
-                          }
-                        }
-                      >
                         <View
-                          accessibilityRole="button"
-                          accessibilityState={
-                            {
-                              "busy": false,
-                              "checked": undefined,
-                              "disabled": false,
-                              "expanded": undefined,
-                              "selected": undefined,
-                            }
-                          }
-                          accessibilityValue={
-                            {
-                              "max": undefined,
-                              "min": undefined,
-                              "now": undefined,
-                              "text": undefined,
-                            }
-                          }
-                          accessible={true}
-                          collapsable={false}
-                          focusable={true}
-                          hitSlop={
-                            {
-                              "bottom": 6,
-                              "top": 6,
-                            }
-                          }
-                          onBlur={[Function]}
-                          onClick={[Function]}
-                          onFocus={[Function]}
-                          onResponderGrant={[Function]}
-                          onResponderMove={[Function]}
-                          onResponderRelease={[Function]}
-                          onResponderTerminate={[Function]}
-                          onResponderTerminationRequest={[Function]}
-                          onStartShouldSetResponder={[Function]}
                           style={
-                            [
-                              {
-                                "alignItems": "center",
-                                "backgroundColor": "#18bd18",
-                                "borderRadius": 999,
-                                "justifyContent": "center",
-                                "maxWidth": "100%",
-                                "minHeight": 32,
-                                "paddingHorizontal": 16,
-                                "paddingVertical": 0,
-                              },
-                              {},
-                            ]
+                            {
+                              "alignItems": "center",
+                              "alignSelf": "center",
+                              "flexDirection": "row",
+                              "gap": 5,
+                            }
                           }
-                          testID="ironwoodbanner.start"
                         >
-                          <Text
-                            maxFontSizeMultiplier={1.5}
-                            style={
+                          <View
+                            accessibilityRole="button"
+                            accessibilityState={
                               {
-                                "color": "#060B12",
-                                "fontSize": 13,
-                                "fontWeight": "700",
-                                "lineHeight": 18,
-                                "textAlign": "center",
+                                "busy": false,
+                                "checked": undefined,
+                                "disabled": false,
+                                "expanded": undefined,
+                                "selected": undefined,
                               }
                             }
+                            accessibilityValue={
+                              {
+                                "max": undefined,
+                                "min": undefined,
+                                "now": undefined,
+                                "text": undefined,
+                              }
+                            }
+                            accessible={true}
+                            collapsable={false}
+                            focusable={true}
+                            hitSlop={
+                              {
+                                "bottom": 6,
+                                "top": 6,
+                              }
+                            }
+                            onBlur={[Function]}
+                            onClick={[Function]}
+                            onFocus={[Function]}
+                            onResponderGrant={[Function]}
+                            onResponderMove={[Function]}
+                            onResponderRelease={[Function]}
+                            onResponderTerminate={[Function]}
+                            onResponderTerminationRequest={[Function]}
+                            onStartShouldSetResponder={[Function]}
+                            style={
+                              [
+                                {
+                                  "alignItems": "center",
+                                  "backgroundColor": "#18bd18",
+                                  "borderRadius": 999,
+                                  "justifyContent": "center",
+                                  "maxWidth": "100%",
+                                  "minHeight": 32,
+                                  "paddingHorizontal": 16,
+                                  "paddingVertical": 0,
+                                },
+                                {},
+                              ]
+                            }
+                            testID="ironwoodbanner.start"
                           >
-                            text translated
-                          </Text>
+                            <Text
+                              maxFontSizeMultiplier={1.5}
+                              style={
+                                {
+                                  "color": "#060B12",
+                                  "fontSize": 13,
+                                  "fontWeight": "700",
+                                  "lineHeight": 18,
+                                  "textAlign": "center",
+                                }
+                              }
+                            >
+                              text translated
+                            </Text>
+                          </View>
                         </View>
                       </View>
                     </View>
@@ -1782,321 +1807,21 @@ exports[`Component History - test History privacy normal - snapshot 1`] = `
             />
           </View>
           <View
+            collapsable={false}
             style={
               {
                 "alignItems": "center",
-                "columnGap": 8,
-                "flexDirection": "row",
-                "height": 22,
-                "marginTop": 4,
               }
             }
           >
-            <Text
-              maxFontSizeMultiplier={2}
-              style={
-                {
-                  "color": "#888888",
-                  "fontSize": 12,
-                  "fontWeight": "500",
-                  "lineHeight": 16,
-                }
-              }
-            >
-              text translated
-            </Text>
             <View
-              accessibilityLabel="text translated"
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessibilityValue={
-                {
-                  "max": undefined,
-                  "min": undefined,
-                  "now": undefined,
-                  "text": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              focusable={true}
-              hitSlop={
-                {
-                  "bottom": 7,
-                  "left": 7,
-                  "right": 7,
-                  "top": 7,
-                }
-              }
-              onBlur={[Function]}
-              onClick={[Function]}
-              onFocus={[Function]}
-              onResponderGrant={[Function]}
-              onResponderMove={[Function]}
-              onResponderRelease={[Function]}
-              onResponderTerminate={[Function]}
-              onResponderTerminationRequest={[Function]}
-              onStartShouldSetResponder={[Function]}
               style={
-                [
-                  {
-                    "alignItems": "center",
-                    "borderRadius": 8,
-                    "height": 30,
-                    "justifyContent": "center",
-                    "marginLeft": -2,
-                    "marginRight": -6,
-                    "marginVertical": -4,
-                    "width": 30,
-                  },
-                  {},
-                ]
-              }
-              testID="header.privacy"
-            />
-          </View>
-          <View
-            style={
-              [
-                {
-                  "alignItems": "baseline",
-                  "columnGap": 8,
-                  "flexDirection": "row",
-                  "justifyContent": "center",
-                  "marginBottom": 20,
-                  "marginTop": 4,
-                },
-                {},
-              ]
-            }
-          >
-            <View
-              accessibilityRole="button"
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": true,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessibilityValue={
-                {
-                  "max": undefined,
-                  "min": undefined,
-                  "now": undefined,
-                  "text": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              focusable={true}
-              onBlur={[Function]}
-              onClick={[Function]}
-              onFocus={[Function]}
-              onResponderGrant={[Function]}
-              onResponderMove={[Function]}
-              onResponderRelease={[Function]}
-              onResponderTerminate={[Function]}
-              onResponderTerminationRequest={[Function]}
-              onStartShouldSetResponder={[Function]}
-              style={
-                [
-                  undefined,
-                  {},
-                ]
-              }
-            >
-              <Text
-                maxFontSizeMultiplier={1.3}
-                style={
-                  {
-                    "color": "#c3c3c3",
-                    "fontSize": 36,
-                    "fontVariant": [
-                      "tabular-nums",
-                    ],
-                    "fontWeight": "700",
-                    "lineHeight": 40,
-                  }
-                }
-                testID="header.balance"
-              >
-                1.6234
-              </Text>
-            </View>
-            <Text
-              maxFontSizeMultiplier={1.5}
-              style={
-                {
-                  "color": "#888888",
-                  "fontSize": 18,
-                  "fontWeight": "700",
-                  "lineHeight": 24,
-                }
-              }
-            >
-              ZEC
-            </Text>
-            <View
-              accessibilityState={
-                {
-                  "busy": undefined,
-                  "checked": undefined,
-                  "disabled": undefined,
-                  "expanded": undefined,
-                  "selected": undefined,
-                }
-              }
-              accessibilityValue={
-                {
-                  "max": undefined,
-                  "min": undefined,
-                  "now": undefined,
-                  "text": undefined,
-                }
-              }
-              accessible={true}
-              collapsable={false}
-              focusable={true}
-              hitSlop={
-                {
-                  "bottom": 12,
-                  "left": 12,
-                  "right": 12,
-                  "top": 12,
-                }
-              }
-              onBlur={[Function]}
-              onClick={[Function]}
-              onFocus={[Function]}
-              onResponderGrant={[Function]}
-              onResponderMove={[Function]}
-              onResponderRelease={[Function]}
-              onResponderTerminate={[Function]}
-              onResponderTerminationRequest={[Function]}
-              onStartShouldSetResponder={[Function]}
-              style={
-                [
-                  undefined,
-                  {},
-                ]
-              }
-            >
-              <View
-                style={
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#011401",
-                    "borderRadius": 8,
-                    "display": "flex",
-                    "flexDirection": "row",
-                    "justifyContent": "center",
-                    "margin": 0,
-                    "marginLeft": 4,
-                    "minHeight": 25,
-                    "minWidth": 25,
-                    "padding": 0,
-                  }
-                }
-              />
-            </View>
-          </View>
-          <View
-            accessibilityLabel="text translated. text translated"
-            accessibilityRole="button"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              [
                 {
                   "alignItems": "center",
-                  "borderRadius": 999,
+                  "columnGap": 8,
                   "flexDirection": "row",
-                  "marginTop": 10,
-                  "maxWidth": 710,
-                  "minHeight": 28,
-                  "paddingHorizontal": 12,
-                },
-                {},
-              ]
-            }
-            testID="header.syncline"
-          >
-            <View
-              pointerEvents="none"
-              style={
-                [
-                  {
-                    "bottom": 0,
-                    "left": 0,
-                    "position": "absolute",
-                    "right": 0,
-                    "top": 0,
-                  },
-                  {
-                    "backgroundColor": "#8888881F",
-                    "borderRadius": 999,
-                  },
-                  {},
-                ]
-              }
-            />
-            <View
-              style={
-                {
-                  "flexShrink": 0,
-                  "marginRight": 8,
-                }
-              }
-            />
-            <Text
-              ellipsizeMode="tail"
-              maxFontSizeMultiplier={2}
-              numberOfLines={1}
-              style={
-                {
-                  "color": "#888888",
-                  "flexShrink": 1,
-                  "fontSize": 12,
-                  "fontWeight": "400",
-                  "lineHeight": 16,
+                  "height": 22,
+                  "marginTop": 4,
                 }
               }
             >
@@ -2104,16 +1829,333 @@ exports[`Component History - test History privacy normal - snapshot 1`] = `
                 maxFontSizeMultiplier={2}
                 style={
                   {
-                    "color": "#F99D00",
+                    "color": "#888888",
                     "fontSize": 12,
-                    "fontWeight": "600",
+                    "fontWeight": "500",
                     "lineHeight": 16,
                   }
                 }
               >
                 text translated
               </Text>
-            </Text>
+              <View
+                accessibilityLabel="text translated"
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                focusable={true}
+                hitSlop={
+                  {
+                    "bottom": 7,
+                    "left": 7,
+                    "right": 7,
+                    "top": 7,
+                  }
+                }
+                onBlur={[Function]}
+                onClick={[Function]}
+                onFocus={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  [
+                    {
+                      "alignItems": "center",
+                      "borderRadius": 8,
+                      "height": 30,
+                      "justifyContent": "center",
+                      "marginLeft": -2,
+                      "marginRight": -6,
+                      "marginVertical": -4,
+                      "width": 30,
+                    },
+                    {},
+                  ]
+                }
+                testID="header.privacy"
+              />
+            </View>
+            <View
+              style={
+                [
+                  {
+                    "alignItems": "baseline",
+                    "columnGap": 8,
+                    "flexDirection": "row",
+                    "justifyContent": "center",
+                    "marginBottom": 20,
+                    "marginTop": 4,
+                  },
+                  {},
+                ]
+              }
+            >
+              <View
+                accessibilityRole="button"
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": true,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                focusable={true}
+                onBlur={[Function]}
+                onClick={[Function]}
+                onFocus={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  [
+                    undefined,
+                    {},
+                  ]
+                }
+              >
+                <Text
+                  maxFontSizeMultiplier={1.3}
+                  style={
+                    {
+                      "color": "#c3c3c3",
+                      "fontSize": 36,
+                      "fontVariant": [
+                        "tabular-nums",
+                      ],
+                      "fontWeight": "700",
+                      "lineHeight": 40,
+                    }
+                  }
+                  testID="header.balance"
+                >
+                  1.6234
+                </Text>
+              </View>
+              <Text
+                maxFontSizeMultiplier={1.5}
+                style={
+                  {
+                    "color": "#888888",
+                    "fontSize": 18,
+                    "fontWeight": "700",
+                    "lineHeight": 24,
+                  }
+                }
+              >
+                ZEC
+              </Text>
+              <View
+                accessibilityState={
+                  {
+                    "busy": undefined,
+                    "checked": undefined,
+                    "disabled": undefined,
+                    "expanded": undefined,
+                    "selected": undefined,
+                  }
+                }
+                accessibilityValue={
+                  {
+                    "max": undefined,
+                    "min": undefined,
+                    "now": undefined,
+                    "text": undefined,
+                  }
+                }
+                accessible={true}
+                collapsable={false}
+                focusable={true}
+                hitSlop={
+                  {
+                    "bottom": 12,
+                    "left": 12,
+                    "right": 12,
+                    "top": 12,
+                  }
+                }
+                onBlur={[Function]}
+                onClick={[Function]}
+                onFocus={[Function]}
+                onResponderGrant={[Function]}
+                onResponderMove={[Function]}
+                onResponderRelease={[Function]}
+                onResponderTerminate={[Function]}
+                onResponderTerminationRequest={[Function]}
+                onStartShouldSetResponder={[Function]}
+                style={
+                  [
+                    undefined,
+                    {},
+                  ]
+                }
+              >
+                <View
+                  style={
+                    {
+                      "alignItems": "center",
+                      "backgroundColor": "#011401",
+                      "borderRadius": 8,
+                      "display": "flex",
+                      "flexDirection": "row",
+                      "justifyContent": "center",
+                      "margin": 0,
+                      "marginLeft": 4,
+                      "minHeight": 25,
+                      "minWidth": 25,
+                      "padding": 0,
+                    }
+                  }
+                />
+              </View>
+            </View>
+          </View>
+          <View
+            collapsable={false}
+            style={
+              {
+                "marginTop": 10,
+              }
+            }
+          >
+            <View
+              accessibilityLabel="text translated. text translated"
+              accessibilityRole="button"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": undefined,
+                }
+              }
+              accessibilityValue={
+                {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              focusable={true}
+              onBlur={[Function]}
+              onClick={[Function]}
+              onFocus={[Function]}
+              onResponderGrant={[Function]}
+              onResponderMove={[Function]}
+              onResponderRelease={[Function]}
+              onResponderTerminate={[Function]}
+              onResponderTerminationRequest={[Function]}
+              onStartShouldSetResponder={[Function]}
+              style={
+                [
+                  {
+                    "alignItems": "center",
+                    "borderRadius": 999,
+                    "flexDirection": "row",
+                    "maxWidth": 710,
+                    "minHeight": 28,
+                    "paddingHorizontal": 12,
+                  },
+                  {},
+                ]
+              }
+              testID="header.syncline"
+            >
+              <View
+                pointerEvents="none"
+                style={
+                  [
+                    {
+                      "bottom": 0,
+                      "left": 0,
+                      "position": "absolute",
+                      "right": 0,
+                      "top": 0,
+                    },
+                    {
+                      "backgroundColor": "#8888881F",
+                      "borderRadius": 999,
+                    },
+                    {},
+                  ]
+                }
+              />
+              <View
+                style={
+                  {
+                    "flexShrink": 0,
+                    "marginRight": 8,
+                  }
+                }
+              />
+              <Text
+                ellipsizeMode="tail"
+                maxFontSizeMultiplier={2}
+                numberOfLines={1}
+                style={
+                  {
+                    "color": "#888888",
+                    "flexShrink": 1,
+                    "fontSize": 12,
+                    "fontWeight": "400",
+                    "lineHeight": 16,
+                  }
+                }
+              >
+                <Text
+                  maxFontSizeMultiplier={2}
+                  style={
+                    {
+                      "color": "#F99D00",
+                      "fontSize": 12,
+                      "fontWeight": "600",
+                      "lineHeight": 16,
+                    }
+                  }
+                >
+                  text translated
+                </Text>
+              </Text>
+            </View>
           </View>
         </View>
         <View
@@ -2131,52 +2173,56 @@ exports[`Component History - test History privacy normal - snapshot 1`] = `
           }
         >
           <View
-            accessibilityLabel="text translated"
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
             collapsable={false}
-            focusable={true}
-            hitSlop={
-              {
-                "bottom": 10,
-                "left": 10,
-                "right": 10,
-                "top": 10,
+          >
+            <View
+              accessibilityLabel="text translated"
+              accessibilityState={
+                {
+                  "busy": undefined,
+                  "checked": undefined,
+                  "disabled": undefined,
+                  "expanded": undefined,
+                  "selected": undefined,
+                }
               }
-            }
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              [
-                undefined,
-                {},
-              ]
-            }
-            testID="header.drawmenu"
-          />
+              accessibilityValue={
+                {
+                  "max": undefined,
+                  "min": undefined,
+                  "now": undefined,
+                  "text": undefined,
+                }
+              }
+              accessible={true}
+              collapsable={false}
+              focusable={true}
+              hitSlop={
+                {
+                  "bottom": 10,
+                  "left": 10,
+                  "right": 10,
+                  "top": 10,
+                }
+              }
+              onBlur={[Function]}
+              onClick={[Function]}
+              onFocus={[Function]}
+              onResponderGrant={[Function]}
+              onResponderMove={[Function]}
+              onResponderRelease={[Function]}
+              onResponderTerminate={[Function]}
+              onResponderTerminationRequest={[Function]}
+              onStartShouldSetResponder={[Function]}
+              style={
+                [
+                  undefined,
+                  {},
+                ]
+              }
+              testID="header.drawmenu"
+            />
+          </View>
         </View>
       </View>
     </View>
@@ -2232,47 +2278,39 @@ exports[`Component History - test History privacy normal - snapshot 1`] = `
                 onLayout={[Function]}
               >
                 <View
-                  entering={AnimationBuilder {}}
+                  collapsable={false}
                 >
                   <View
-                    style={
-                      {
-                        "alignSelf": "stretch",
-                        "backgroundColor": "#031124",
-                        "borderColor": "#05234C",
-                        "borderRadius": 12,
-                        "borderWidth": 1,
-                        "padding": 16,
-                      }
-                    }
+                    entering={AnimationBuilder {}}
                   >
                     <View
                       style={
-                        [
-                          {
-                            "flexDirection": "row",
-                            "gap": 12,
-                          },
-                          undefined,
-                        ]
+                        {
+                          "alignSelf": "stretch",
+                          "backgroundColor": "#031124",
+                          "borderColor": "#05234C",
+                          "borderRadius": 12,
+                          "borderWidth": 1,
+                          "padding": 16,
+                        }
                       }
                     >
                       <View
                         style={
-                          {
-                            "flex": 1,
-                            "gap": 4,
-                          }
+                          [
+                            {
+                              "flexDirection": "row",
+                              "gap": 12,
+                            },
+                            undefined,
+                          ]
                         }
                       >
                         <View
                           style={
                             {
-                              "alignItems": "center",
-                              "columnGap": 8,
-                              "flexDirection": "row",
-                              "flexWrap": "nowrap",
-                              "paddingRight": 0,
+                              "flex": 1,
+                              "gap": 4,
                             }
                           }
                         >
@@ -2280,140 +2318,152 @@ exports[`Component History - test History privacy normal - snapshot 1`] = `
                             style={
                               {
                                 "alignItems": "center",
-                                "backgroundColor": "#F99D001F",
-                                "borderRadius": 4,
-                                "flexShrink": 0,
-                                "height": 24,
-                                "justifyContent": "center",
-                                "width": 24,
+                                "columnGap": 8,
+                                "flexDirection": "row",
+                                "flexWrap": "nowrap",
+                                "paddingRight": 0,
                               }
                             }
-                          />
+                          >
+                            <View
+                              style={
+                                {
+                                  "alignItems": "center",
+                                  "backgroundColor": "#F99D001F",
+                                  "borderRadius": 4,
+                                  "flexShrink": 0,
+                                  "height": 24,
+                                  "justifyContent": "center",
+                                  "width": 24,
+                                }
+                              }
+                            />
+                            <Text
+                              ellipsizeMode="tail"
+                              maxFontSizeMultiplier={2}
+                              numberOfLines={1}
+                              style={
+                                {
+                                  "color": "#c3c3c3",
+                                  "flexShrink": 1,
+                                  "fontSize": 15,
+                                  "fontWeight": "600",
+                                  "lineHeight": 21,
+                                }
+                              }
+                            >
+                              text translated
+                            </Text>
+                          </View>
                           <Text
-                            ellipsizeMode="tail"
                             maxFontSizeMultiplier={2}
-                            numberOfLines={1}
                             style={
                               {
-                                "color": "#c3c3c3",
-                                "flexShrink": 1,
-                                "fontSize": 15,
-                                "fontWeight": "600",
-                                "lineHeight": 21,
+                                "color": "#888888",
+                                "fontSize": 13,
+                                "fontWeight": "400",
+                                "lineHeight": 18,
                               }
                             }
                           >
                             text translated
+                             
+                            <Text
+                              maxFontSizeMultiplier={2}
+                              style={
+                                {
+                                  "color": "#c3c3c3",
+                                  "fontSize": 13,
+                                  "fontWeight": "700",
+                                  "lineHeight": 18,
+                                }
+                              }
+                            >
+                              0.6
+                            </Text>
+                             
+                            ZEC
                           </Text>
                         </View>
-                        <Text
-                          maxFontSizeMultiplier={2}
-                          style={
-                            {
-                              "color": "#888888",
-                              "fontSize": 13,
-                              "fontWeight": "400",
-                              "lineHeight": 18,
-                            }
-                          }
-                        >
-                          text translated
-                           
-                          <Text
-                            maxFontSizeMultiplier={2}
-                            style={
-                              {
-                                "color": "#c3c3c3",
-                                "fontSize": 13,
-                                "fontWeight": "700",
-                                "lineHeight": 18,
-                              }
-                            }
-                          >
-                            0.6
-                          </Text>
-                           
-                          ZEC
-                        </Text>
-                      </View>
-                      <View
-                        style={
-                          {
-                            "alignItems": "center",
-                            "alignSelf": "center",
-                            "flexDirection": "row",
-                            "gap": 5,
-                          }
-                        }
-                      >
                         <View
-                          accessibilityRole="button"
-                          accessibilityState={
-                            {
-                              "busy": false,
-                              "checked": undefined,
-                              "disabled": false,
-                              "expanded": undefined,
-                              "selected": undefined,
-                            }
-                          }
-                          accessibilityValue={
-                            {
-                              "max": undefined,
-                              "min": undefined,
-                              "now": undefined,
-                              "text": undefined,
-                            }
-                          }
-                          accessible={true}
-                          collapsable={false}
-                          focusable={true}
-                          hitSlop={
-                            {
-                              "bottom": 6,
-                              "top": 6,
-                            }
-                          }
-                          onBlur={[Function]}
-                          onClick={[Function]}
-                          onFocus={[Function]}
-                          onResponderGrant={[Function]}
-                          onResponderMove={[Function]}
-                          onResponderRelease={[Function]}
-                          onResponderTerminate={[Function]}
-                          onResponderTerminationRequest={[Function]}
-                          onStartShouldSetResponder={[Function]}
                           style={
-                            [
-                              {
-                                "alignItems": "center",
-                                "backgroundColor": "#18bd18",
-                                "borderRadius": 999,
-                                "justifyContent": "center",
-                                "maxWidth": "100%",
-                                "minHeight": 32,
-                                "paddingHorizontal": 16,
-                                "paddingVertical": 0,
-                              },
-                              {},
-                            ]
+                            {
+                              "alignItems": "center",
+                              "alignSelf": "center",
+                              "flexDirection": "row",
+                              "gap": 5,
+                            }
                           }
-                          testID="ironwoodbanner.start"
                         >
-                          <Text
-                            maxFontSizeMultiplier={1.5}
-                            style={
+                          <View
+                            accessibilityRole="button"
+                            accessibilityState={
                               {
-                                "color": "#060B12",
-                                "fontSize": 13,
-                                "fontWeight": "700",
-                                "lineHeight": 18,
-                                "textAlign": "center",
+                                "busy": false,
+                                "checked": undefined,
+                                "disabled": false,
+                                "expanded": undefined,
+                                "selected": undefined,
                               }
                             }
+                            accessibilityValue={
+                              {
+                                "max": undefined,
+                                "min": undefined,
+                                "now": undefined,
+                                "text": undefined,
+                              }
+                            }
+                            accessible={true}
+                            collapsable={false}
+                            focusable={true}
+                            hitSlop={
+                              {
+                                "bottom": 6,
+                                "top": 6,
+                              }
+                            }
+                            onBlur={[Function]}
+                            onClick={[Function]}
+                            onFocus={[Function]}
+                            onResponderGrant={[Function]}
+                            onResponderMove={[Function]}
+                            onResponderRelease={[Function]}
+                            onResponderTerminate={[Function]}
+                            onResponderTerminationRequest={[Function]}
+                            onStartShouldSetResponder={[Function]}
+                            style={
+                              [
+                                {
+                                  "alignItems": "center",
+                                  "backgroundColor": "#18bd18",
+                                  "borderRadius": 999,
+                                  "justifyContent": "center",
+                                  "maxWidth": "100%",
+                                  "minHeight": 32,
+                                  "paddingHorizontal": 16,
+                                  "paddingVertical": 0,
+                                },
+                                {},
+                              ]
+                            }
+                            testID="ironwoodbanner.start"
                           >
-                            text translated
-                          </Text>
+                            <Text
+                              maxFontSizeMultiplier={1.5}
+                              style={
+                                {
+                                  "color": "#060B12",
+                                  "fontSize": 13,
+                                  "fontWeight": "700",
+                                  "lineHeight": 18,
+                                  "textAlign": "center",
+                                }
+                              }
+                            >
+                              text translated
+                            </Text>
+                          </View>
                         </View>
                       </View>
                     </View>
