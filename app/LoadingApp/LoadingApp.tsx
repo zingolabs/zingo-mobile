@@ -9,6 +9,12 @@ import {
 import { useTheme } from '@app/theme';
 import { I18n } from 'i18n-js';
 import * as RNLocalize from 'react-native-localize';
+import {
+  DEFAULT_FIAT,
+  FiatCode,
+  fiatsFor,
+  isFiatCode,
+} from '@app/price/fiatCurrencies';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   GateDeclined,
@@ -163,6 +169,7 @@ export default function LoadingApp(props: LoadingAppProps) {
   const [language, setLanguage] = useState<LanguageEnum>(LanguageEnum.en);
   const [server, setServer] = useState<ServerType>(SERVER_DEFAULT_0);
   const [privacy, setPrivacy] = useState<boolean>(false);
+  const [fiatCurrency, setFiatCurrency] = useState<FiatCode>(DEFAULT_FIAT);
   const [backgroundSyncInfo, setBackgroundSyncInfo] = useState<BackgroundType>({
     batches: 0,
     message: '',
@@ -273,6 +280,17 @@ export default function LoadingApp(props: LoadingAppProps) {
       } else {
         await SettingsFileImpl.writeSettings(SettingsNameEnum.privacy, privacy);
       }
+      if (isFiatCode(settings.fiatCurrency)) {
+        setFiatCurrency(settings.fiatCurrency);
+      } else if (settings.version === null) {
+        const regional =
+          fiatsFor(RNLocalize.getCurrencies()).recommended[0] ?? DEFAULT_FIAT;
+        setFiatCurrency(regional);
+        await SettingsFileImpl.writeSettings(
+          SettingsNameEnum.fiatCurrency,
+          regional,
+        );
+      }
       if (settings.biometrics === true || settings.biometrics === false) {
         setBiometrics(settings.biometrics);
       } else {
@@ -333,6 +351,7 @@ export default function LoadingApp(props: LoadingAppProps) {
         language={language}
         server={server}
         privacy={privacy}
+        fiatCurrency={fiatCurrency}
         backgroundSyncInfo={backgroundSyncInfo}
         firstLaunchingMessage={firstLaunchingMessage}
         biometrics={biometrics}
@@ -356,6 +375,7 @@ type LoadingAppClassProps = {
   language: LanguageEnum;
   server: ServerType;
   privacy: boolean;
+  fiatCurrency: FiatCode;
   backgroundSyncInfo: BackgroundType;
   firstLaunchingMessage: LaunchingModeEnum;
   biometrics: boolean;
@@ -398,11 +418,13 @@ export class LoadingAppClass extends Component<
       addLastSnackbar: this.addLastSnackbar,
       zingolibVersion: '',
       setPrivacyOption: this.setPrivacyOption,
+      setFiatCurrencyOption: this.setFiatCurrencyOption,
 
       // context settings
       server: props.server,
       language: props.language,
       privacy: props.privacy,
+      fiatCurrency: props.fiatCurrency,
       biometrics: props.biometrics,
       selectServer: props.selectServer,
       blockExplorer: props.blockExplorer,
@@ -1408,6 +1430,11 @@ export class LoadingAppClass extends Component<
     });
   };
 
+  setFiatCurrencyOption = async (value: FiatCode): Promise<void> => {
+    await SettingsFileImpl.writeSettings(SettingsNameEnum.fiatCurrency, value);
+    this.setState({ fiatCurrency: value });
+  };
+
   setBackgroundError = (title: string, error: string) => {
     this.setState({ backgroundError: { title, error } });
   };
@@ -1810,11 +1837,13 @@ export class LoadingAppClass extends Component<
       addLastSnackbar: this.addLastSnackbar,
       zingolibVersion: this.state.zingolibVersion,
       setPrivacyOption: this.setPrivacyOption,
+      setFiatCurrencyOption: this.setFiatCurrencyOption,
 
       // settings
       server: this.state.server,
       language: this.state.language,
       privacy: this.state.privacy,
+      fiatCurrency: this.state.fiatCurrency,
       biometrics: this.state.biometrics,
       selectServer: this.state.selectServer,
       blockExplorer: this.state.blockExplorer,

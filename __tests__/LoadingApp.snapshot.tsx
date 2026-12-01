@@ -17,6 +17,7 @@ jest.mock('react-native-localize', () => ({
   findBestLanguageTag: jest.fn().mockImplementation(supportedLocales => {
     return { languageTag: supportedLocales?.[0] || 'en', isRTL: false };
   }),
+  getCurrencies: jest.fn().mockReturnValue(['USD']),
 }));
 
 jest.mock('i18n-js');

@@ -49,13 +49,8 @@ import {
 } from '@app/services/gateController';
 import { useAuthorize } from '@app/hooks/useAuthorize';
 import SelectBottomSheet from '@ui/widgets/SelectBottomSheet';
-import { getCurrencies } from 'react-native-localize';
-import {
-  FiatCode,
-  fiatLabel,
-  fiatsFor,
-  isFiatCode,
-} from '@app/price/fiatCurrencies';
+import { FiatCode } from '@app/price/fiatCurrencies';
+import CurrencySheet from '@ui/widgets/CurrencySheet';
 import InfoTooltip from '@ui/widgets/InfoTooltip';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useDismissSheetsOnBlur } from '@app/hooks/useDismissSheetsOnBlur';
@@ -434,7 +429,6 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
 
   const languageSelectRef = useRef<BottomSheetModal>(null);
   const currencySelectRef = useRef<BottomSheetModal>(null);
-  const fiats = fiatsFor(getCurrencies());
   const blockExplorerSelectRef = useRef<BottomSheetModal>(null);
   useDismissSheetsOnBlur();
 
@@ -874,26 +868,11 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
         value={language}
         onChange={v => setLanguage(v as LanguageEnum)}
       />
-      <SelectBottomSheet
+      <CurrencySheet
         ref={currencySelectRef}
-        title={translate('settings.select-currency-placeholder') as string}
-        items={[
-          ...fiats.recommended.map(code => ({
-            label: fiatLabel(code, translate(`fiat.${code}`) as string),
-            value: code,
-            tag: translate('settings.currency-recommended') as string,
-          })),
-          ...fiats.rest.map(code => ({
-            label: fiatLabel(code, translate(`fiat.${code}`) as string),
-            value: code,
-          })),
-        ]}
+        translate={translate}
         value={currency}
-        onChange={v => isFiatCode(v) && setCurrency(v)}
-        searchable
-        searchPlaceholder={
-          translate('settings.search-currency-placeholder') as string
-        }
+        onChange={setCurrency}
       />
       <SelectBottomSheet
         ref={blockExplorerSelectRef}

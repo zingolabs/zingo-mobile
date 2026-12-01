@@ -34,6 +34,8 @@ type CurrencyAmountProps = {
   color?: string;
   // Tints the amount for the direction of the last price move.
   tint?: PriceTint;
+  /** Whether a tap shows a hidden amount; off where the tap belongs to a container. */
+  reveals?: boolean;
 };
 
 export type PriceTint = 'none' | 'up' | 'down';
@@ -87,6 +89,7 @@ const CurrencyAmount: React.FunctionComponent<CurrencyAmountProps> = ({
   priceDate,
   color,
   tint,
+  reveals = true,
 }) => {
   const { visible, reveal } = useTimedReveal(!!privacy);
   const privacyHigh: boolean = !visible;
@@ -120,7 +123,11 @@ const CurrencyAmount: React.FunctionComponent<CurrencyAmountProps> = ({
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-      <Pressable kind="link" disabled={!privacyHigh} onPress={reveal}>
+      <Pressable
+        kind="link"
+        disabled={!privacyHigh || !reveals}
+        onPress={reveal}
+      >
         <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
           {privacyHigh ? (
             <Text

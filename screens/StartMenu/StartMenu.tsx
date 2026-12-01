@@ -35,6 +35,8 @@ import { CheckIcon } from '@ui/primitives/Icons/CheckIcon';
 import { WifiIcon } from '@ui/primitives/Icons/WifiIcon';
 import { DatabaseIcon } from '@ui/primitives/Icons/DatabaseIcon';
 import { XIcon } from '@ui/primitives/Icons/XIcon';
+import { ChevronDown } from '@ui/primitives/Icons/Chevron';
+import CurrencySheet, { useLazySheet } from '@ui/widgets/CurrencySheet';
 import { useBottomActionPad } from '@app/hooks/useBottomActionPad';
 import { useCompact } from '@app/hooks/useCompact';
 import { useScrollEdges } from '@ui/widgets/ScrollEdges';
@@ -113,7 +115,13 @@ const StartMenu: React.FunctionComponent<StartMenuProps> = ({
   getwalletToRestore,
 }) => {
   const context = useContext(ContextAppLoading);
-  const { netInfo, translate, server } = context;
+  const { netInfo, translate, server, fiatCurrency, setFiatCurrencyOption } =
+    context;
+  const {
+    ref: sheetRef,
+    mounted: sheetMounted,
+    open: openSheet,
+  } = useLazySheet();
   const { colors } = useTheme();
 
   const [containerH, setContainerH] = useState<number>(0);
@@ -237,6 +245,35 @@ const StartMenu: React.FunctionComponent<StartMenuProps> = ({
         }}
       >
         {!!netLabel && <Tag tone="warning">{netLabel}</Tag>}
+        <Pressable
+          kind="button"
+          testID="loadingapp.currency"
+          onPress={openSheet}
+          disabled={actionButtonsDisabled}
+          accessibilityRole="button"
+          accessibilityLabel={fiatCurrency}
+          accessibilityHint={
+            translate('settings.select-currency-placeholder') as string
+          }
+        >
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space4,
+              minHeight: chipMinHeight,
+              paddingHorizontal: space12,
+              borderRadius: radiusPill,
+              borderWidth: 1,
+              borderColor: colors.bottomSheetBorder,
+            }}
+          >
+            <Text variant="bodySmall" style={{ fontWeight: '700' }}>
+              {fiatCurrency}
+            </Text>
+            <ChevronDown size={iconSizeSm} color={colors.fgMuted} />
+          </View>
+        </Pressable>
         <Pressable
           kind="icon"
           testID="loadingapp.server"
@@ -473,6 +510,14 @@ const StartMenu: React.FunctionComponent<StartMenuProps> = ({
           {getZingoVersion()}
         </Text>
       </Animated.View>
+      {sheetMounted && (
+        <CurrencySheet
+          ref={sheetRef}
+          translate={translate}
+          value={fiatCurrency}
+          onChange={setFiatCurrencyOption}
+        />
+      )}
     </View>
   );
 };
