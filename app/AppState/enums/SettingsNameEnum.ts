@@ -6,6 +6,7 @@ export enum SettingsNameEnum {
   biometrics = 'biometrics',
   selectServer = 'selectServer',
   blockExplorer = 'blockExplorer',
+  flipToHide = 'flipToHide',
   fiatCurrency = 'fiatCurrency',
 
   // internal management

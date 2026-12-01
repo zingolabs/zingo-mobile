@@ -23,6 +23,7 @@ export type WalletHandoff = {
   settings: {
     language: LanguageEnum;
     privacy: boolean;
+    flipToHide: boolean;
     biometrics: boolean;
     blockExplorer: BlockExplorerEnum;
     fiatCurrency: FiatCode;

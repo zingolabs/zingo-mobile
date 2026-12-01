@@ -43,6 +43,7 @@ import {
   BlockExplorerEnum,
 } from '@app/AppState';
 import { fetchWallet } from '@app/walletBackend';
+import { faceDownAvailable } from '@app/services/faceDown';
 import {
   DeviceSecurityProbe,
   probeDeviceSecurity,
@@ -82,7 +83,7 @@ type Options = {
 };
 
 type SettingName =
-  'language' | 'currency' | 'privacy' | 'biometrics' | 'blockexplorer';
+  'language' | 'currency' | 'privacy' | 'flip' | 'biometrics' | 'blockexplorer';
 
 const fill = (text: string, values: Record<string, string>) =>
   Object.entries(values).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), text);
@@ -104,7 +105,8 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
     setFiatCurrencyOption,
     translate,
     language: languageContext,
-    privacy: privacyContext,
+    privacySetting: privacySettingContext,
+    flipToHide: flipToHideContext,
     addLastSnackbar,
     biometrics: biometricsContext,
     mixnetView,
@@ -112,6 +114,7 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
     fiatCurrency: currencyContext,
     readOnly,
     setPrivacyOption,
+    setFlipToHideOption,
     setBackgroundError,
     zingolibVersion,
     lastError,
@@ -145,7 +148,9 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
 
   const [language, setLanguage] = useState<LanguageEnum>(languageContext);
   const [currency, setCurrency] = useState<FiatCode>(currencyContext);
-  const [privacy, setPrivacy] = useState<boolean>(privacyContext);
+  const [privacy, setPrivacy] = useState<boolean>(privacySettingContext);
+  const [flipToHide, setFlipToHide] = useState<boolean>(flipToHideContext);
+  const [flipAvailable, setFlipAvailable] = useState<boolean>(false);
   const [biometrics, setBiometrics] = useState<boolean>(biometricsContext);
   const [blockExplorer, setBlockExplorer] =
     useState<BlockExplorerEnum>(blockExplorerContext);
@@ -233,10 +238,23 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    faceDownAvailable().then(available => {
+      if (!cancelled) {
+        setFlipAvailable(available);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     if (
       languageContext === language &&
       currencyContext === currency &&
-      privacyContext === privacy &&
+      privacySettingContext === privacy &&
+      flipToHideContext === flipToHide &&
       biometricsContext === biometrics &&
       blockExplorerContext === blockExplorer
     ) {
@@ -250,7 +268,9 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
     currency,
     currencyContext,
     privacy,
-    privacyContext,
+    privacySettingContext,
+    flipToHide,
+    flipToHideContext,
     blockExplorer,
     blockExplorerContext,
     biometrics,
@@ -272,7 +292,8 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
     [
       ['language', languageContext !== language],
       ['currency', currencyContext !== currency],
-      ['privacy', privacyContext !== privacy],
+      ['privacy', privacySettingContext !== privacy],
+      ['flip', flipToHideContext !== flipToHide],
       ['biometrics', biometricsContext !== biometrics],
       ['blockexplorer', blockExplorerContext !== blockExplorer],
     ] as const
@@ -347,8 +368,11 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
     // ───────────────────────────────────────────────────────────────
     setDisabled(true);
     try {
-      if (privacyContext !== privacy) {
+      if (privacySettingContext !== privacy) {
         await setPrivacyOption(privacy);
+      }
+      if (flipToHideContext !== flipToHide) {
+        await setFlipToHideOption(flipToHide);
       }
       if (biometricsContext !== biometrics) {
         await setBiometricsOption(biometrics);
@@ -623,6 +647,36 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
                   }
                 />
               </View>
+
+              {flipAvailable && (
+                <View style={rowStyle(false)}>
+                  <View style={{ flex: 1 }}>
+                    <InfoTooltip
+                      testID="settings.flip-info"
+                      label={translate('settings.flip-to-hide-title') as string}
+                      text={translate('settings.flip-to-hide-hint') as string}
+                      open={openInfoSection === 'flip'}
+                      onToggle={open =>
+                        setOpenInfoSection(open ? 'flip' : null)
+                      }
+                      alignStart
+                    >
+                      <Text variant="bodyStrong">
+                        {translate('settings.flip-to-hide-title') as string}
+                      </Text>
+                    </InfoTooltip>
+                  </View>
+                  <Switch
+                    testID="settings.flip"
+                    value={flipToHide}
+                    disabled={disabled}
+                    onValueChange={next => setFlipToHide(next)}
+                    accessibilityLabel={
+                      translate('settings.flip-to-hide-title') as string
+                    }
+                  />
+                </View>
+              )}
 
               <View
                 style={[
