@@ -10,6 +10,7 @@ import { SelectServerEnum } from './enums/SelectServerEnum';
 import { SnackbarDurationEnum } from './enums/SnackbarDurationEnum';
 import { BlockExplorerEnum } from './enums/BlockExplorerEnum';
 import { ChainNameEnum } from './enums/ChainNameEnum';
+import { FiatCode } from '@app/price/fiatCurrencies';
 import type { WalletErrorInfo } from '@app/wallet/types';
 import { ServerStatus } from './types/ServerStatus';
 import ServerUrisType from './types/ServerUrisType';
@@ -34,11 +35,13 @@ export default interface AppContextLoading extends OnboardingContext {
   addLastSnackbar: (message: string, duration?: SnackbarDurationEnum) => void;
   zingolibVersion: string;
   setPrivacyOption: (value: boolean) => Promise<void>;
+  setFiatCurrencyOption: (value: FiatCode) => Promise<void>;
 
   // context settings
   server: ServerType;
   language: LanguageEnum;
   privacy: boolean;
+  fiatCurrency: FiatCode;
   biometrics: boolean;
   selectServer: SelectServerEnum;
   blockExplorer: BlockExplorerEnum;
@@ -97,6 +100,7 @@ export interface OnboardingContext {
   saveCustomServer: (chain: ChainNameEnum, uri: string) => Promise<boolean>;
   setOffline: (on: boolean, chain: ChainNameEnum) => Promise<void>;
   probeServers: (chain: ChainNameEnum) => Promise<void>;
+  listServers: (chain: ChainNameEnum) => Promise<void>;
   serverUnreachable: () => void;
   serversFor: (chain: ChainNameEnum) => ServerUrisType[];
   doRestore: (seedUfvk: string, birthday: number) => Promise<void>;

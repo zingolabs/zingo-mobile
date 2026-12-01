@@ -7,6 +7,7 @@ export enum SettingsNameEnum {
   selectServer = 'selectServer',
   blockExplorer = 'blockExplorer',
   flipToHide = 'flipToHide',
+  fiatCurrency = 'fiatCurrency',
 
   // internal management
   firstInstall = 'firstInstall',

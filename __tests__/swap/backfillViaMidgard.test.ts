@@ -1,3 +1,7 @@
+jest.mock('@app/walletBackend/utils/mixnetFetch', () => ({
+  mixnetFetch: jest.fn(),
+}));
+
 import { withStoreUpdate } from '../../__mocks__/dataMocks/swap/withStoreUpdate';
 import { SwapDirectionEnum } from '@app/swap/enums/SwapDirectionEnum';
 import { SwapKitProviderEnum } from '@app/swap/enums/SwapKitProviderEnum';

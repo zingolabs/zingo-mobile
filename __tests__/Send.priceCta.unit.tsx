@@ -33,7 +33,7 @@ import {
   ContextAppLoadedProvider,
   defaultAppContextLoaded,
 } from '@app/context';
-import { Route } from '@app/AppState';
+import { Route, ZecPriceType } from '@app/AppState';
 import {
   usePriceFetcherStore,
   usePriceHealth,
@@ -74,7 +74,7 @@ function makeDrawerProps(): HomeTabScreenProps<'Send'> {
   };
 }
 
-const sendUi = (zecPrice: { zecPrice: number; date: number }) => {
+const sendUi = (zecPrice: ZecPriceType) => {
   const state = { ...defaultAppContextLoaded };
   state.valueTransfers = mockValueTransfers;
   state.addresses = mockAddresses;
@@ -110,7 +110,12 @@ beforeEach(() => {
 
 test('F8: the in-form USD amount dims when the price is stale', () => {
   const view = render(
-    sendUi({ zecPrice: 33.33, date: Date.now() - 11 * 60_000 }),
+    sendUi({
+      zecPrice: 33.33,
+      date: Date.now() - 11 * 60_000,
+      currency: 'USD',
+      usd: 33.33,
+    }),
   );
   layoutSend();
 
@@ -121,7 +126,9 @@ test('F8: the in-form USD amount dims when the price is stale', () => {
 });
 
 test('P8: an absent price hides the in-form USD amounts and the ring', () => {
-  const view = render(sendUi({ zecPrice: 0, date: 0 }));
+  const view = render(
+    sendUi({ zecPrice: 0, date: 0, currency: 'USD', usd: 0 }),
+  );
   layoutSend();
 
   expect(view.getByTestId('send.zec-derived')).not.toHaveTextContent(/\$/);
@@ -135,7 +142,12 @@ test('N7: the send-confirmation conversion dims on a stale price too', () => {
   state.totalBalance = mockTotalBalance;
   state.server = mockServer;
   state.sendPageState = mockSendPageState;
-  state.zecPrice = { zecPrice: 33.33, date: Date.now() - 40 * 60_000 };
+  state.zecPrice = {
+    zecPrice: 33.33,
+    date: Date.now() - 40 * 60_000,
+    currency: 'USD',
+    usd: 33.33,
+  };
   state.biometrics = false;
   const confirmProps: React.ComponentProps<typeof Confirm> = {
     navigation: mockNavigation,
@@ -165,7 +177,12 @@ test('N7: the send-confirmation conversion dims on a stale price too', () => {
 
 test('H3: the USD-entry derived ZEC amount dims on a stale price', () => {
   const view = render(
-    sendUi({ zecPrice: 33.33, date: Date.now() - 11 * 60_000 }),
+    sendUi({
+      zecPrice: 33.33,
+      date: Date.now() - 11 * 60_000,
+      currency: 'USD',
+      usd: 33.33,
+    }),
   );
   layoutSend();
 
@@ -177,7 +194,12 @@ test('H3: the USD-entry derived ZEC amount dims on a stale price', () => {
 });
 
 test('the amount being typed shows in both currencies with privacy on', () => {
-  const ui = sendUi({ zecPrice: 33.33, date: Date.now() });
+  const ui = sendUi({
+    zecPrice: 33.33,
+    date: Date.now(),
+    currency: 'USD',
+    usd: 33.33,
+  });
   const view = render(
     <ContextAppLoadedProvider value={{ ...ui.props.value, privacy: true }}>
       {ui.props.children}
@@ -187,4 +209,16 @@ test('the amount being typed shows in both currencies with privacy on', () => {
 
   // A masked amount would read "•••••"; the typed one shows its digits.
   expect(view.getByTestId('send.zec-derived')).toHaveTextContent(/≈ \$\d/);
+});
+
+test('Tests that Available reads in the chosen currency when the amount is typed in it', () => {
+  const view = render(
+    sendUi({ zecPrice: 30, date: Date.now(), currency: 'EUR', usd: 33.33 }),
+  );
+  layoutSend();
+
+  expect(view.getByTestId('send.max')).toHaveTextContent(/ZEC/);
+  fireEvent.press(view.getByTestId('send.swap-entry'));
+  expect(view.getByTestId('send.max')).toHaveTextContent(/€\d/);
+  expect(view.getByTestId('send.max')).not.toHaveTextContent(/ZEC/);
 });

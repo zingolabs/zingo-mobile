@@ -695,6 +695,12 @@ bars, rows and fields), 24 (`iconSize`, navigation and standalone). Logos
 - Close is one `XIcon` at 20 in `fgMuted`.
 - A status icon takes its role's colour (`fgDanger` for a failure).
 
+**The price pill.** The fiat value under the balance, 8 below it and 4 above
+what follows, sits on `bgSurface` in a `radiusPill` outline drawn `pillEdge` 1 wide at `pillEdgeOpacity` 0.5, over a `bgMutedSubtle`
+track. The edge is the refresh countdown, from 12 o'clock clockwise: `fgMuted`,
+`borderMuted` while paused or stale, a travelling run in `fgAccent` while the
+price is asked, and `fgPriceUp` or `fgPriceDown` while a move holds.
+
 **Avatars.** Contacts and the own wallets use `Avatar`: sm 28 (the Header's
 wallet switcher), md 36, lg 48, the category's 12 % tint behind the initial,
 the chain badge in the corner when it matters.
@@ -719,6 +725,9 @@ Use the shared component; never build a second one that looks the same.
 | A checkbox | `Checkbox`: box 16 × 16 (`iconSizeSm`), radius 4 as `radiusXs` (`radiusSm` 8 would read as a radio at that size), border 1.5 in `borderMuted` when off; `bgAccent` with the tick in `fgOnAccent` when on. The label next to it is part of the tap area, at least 44 high. A label can be a node, for a row with its own icon and two lines |
 | An amount to type | `AmountCard` (exception C) |
 | A short status | `Tag` (read, not tapped) |
+| The fiat value under the balance | `PricePill`: the amount in `bodyStrong` and `ChevronDown` 16 in `fgMuted`, padding 4 by 12; a tap opens `CurrencySheet` and a choice applies at once |
+| Choosing the currency | `CurrencySheet`: the searchable `SelectBottomSheet` of currencies, the device region's first and tagged. Settings, the balance pill and the Start menu's chip (`chipMinHeight`, `radiusPill`, `bgSurface` with a `bottomSheetBorder` edge, the code in `bodySmall` 700) open it |
+| A recommended option in a picker | `SelectBottomSheet` item `tag`: an `accent` `Tag` after the label, the option listed first |
 | A person or the wallet | `Avatar` |
 | The bar of a panel or sheet | `TitleBar` |
 | Anything opened in depth | `FullPanel` |

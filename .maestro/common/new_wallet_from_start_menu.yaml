@@ -11,6 +11,9 @@ appId: org.ZingoLabs.Zingo
     timeout: 120000
 - waitForAnimationToEnd:
     timeout: 5000
+# The currency chip sits beside the server icon.
+- assertVisible:
+    id: "loadingapp.currency"
 # Create ignores a tap while the menu is still busy, and the card of a
 # phrase left by an earlier install can come in at that moment, which
 # Maestro takes for the tap's effect. Create is tapped again while the

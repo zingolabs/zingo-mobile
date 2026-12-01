@@ -36,6 +36,7 @@ test('Tests that the fee reads as a share of the sale with its dollars when it i
       quoteInput,
       fiatValueBasis: prices,
       isOutbound: true,
+      rate: { currency: 'USD', perUsd: 1 },
     }),
   ).toBe('1% · ≈ $1.00');
 });
@@ -47,6 +48,19 @@ test('Tests that the fee reads as the amount when no share can be told', () => {
       quoteInput,
       fiatValueBasis: prices,
       isOutbound: true,
+      rate: { currency: 'USD', perUsd: 1 },
     }),
   ).toBe('—');
+});
+
+test('Tests that the fee value reads in the chosen currency when the rate is not USD', () => {
+  expect(
+    routeFeeValue({
+      route: route({ totalFeesInSellAsset: '0.02' }),
+      quoteInput,
+      fiatValueBasis: prices,
+      isOutbound: true,
+      rate: { currency: 'EUR', perUsd: 0.9 },
+    }),
+  ).toBe('1% · ≈ €0.90');
 });

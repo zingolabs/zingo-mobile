@@ -1,3 +1,7 @@
+jest.mock('@app/walletBackend/utils/mixnetFetch', () => ({
+  mixnetFetch: jest.fn(),
+}));
+
 import { FlashnetExecutor } from '@app/swap/providers/FlashnetExecutor';
 import { MayaExecutor } from '@app/swap/providers/MayaExecutor';
 import { ThorchainExecutor } from '@app/swap/providers/ThorchainExecutor';

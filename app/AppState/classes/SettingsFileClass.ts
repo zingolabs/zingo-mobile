@@ -2,6 +2,7 @@ import { BlockExplorerEnum } from '@app/AppState/enums/BlockExplorerEnum';
 import { LanguageEnum } from '@app/AppState/enums/LanguageEnum';
 import { SelectServerEnum } from '@app/AppState/enums/SelectServerEnum';
 import ServerType from '@app/AppState/types/ServerType';
+import { DEFAULT_FIAT, FiatCode } from '@app/price/fiatCurrencies';
 
 export default class SettingsFileClass {
   server: ServerType;
@@ -16,6 +17,7 @@ export default class SettingsFileClass {
   biometrics: boolean;
   selectServer: SelectServerEnum;
   blockExplorer: BlockExplorerEnum;
+  fiatCurrency: FiatCode = DEFAULT_FIAT;
   ironwoodOnboardSeen: boolean;
   seedBackedUp: boolean;
   // ms since epoch of the last confirmed backup; 0 for a restored wallet

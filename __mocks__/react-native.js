@@ -41,6 +41,7 @@ jest.mock('react-native', () => {
     getTotalValueToAddressInfo: jest.fn(() => '{}'),
     getTotalSpendsToAddressInfo: jest.fn(() => '{}'),
     zecPriceInfo: jest.fn(() => '{}'),
+    mixnetFetchInfo: jest.fn(() => '{}'),
     removeTransactionProcess: jest.fn(() => '{}'),
     getSpendableBalanceWithAddressInfo: jest.fn(() => '{}'),
     getSpendableBalanceTotalInfo: jest.fn(() => '{}'),

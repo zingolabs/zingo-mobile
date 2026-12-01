@@ -1,3 +1,7 @@
+jest.mock('@app/walletBackend/utils/mixnetFetch', () => ({
+  mixnetFetch: jest.fn(),
+}));
+
 import { SwapService } from '@app/swap/SwapService';
 import { createDefaultProviderRegistry } from '@app/swap/providers/ProviderRegistry';
 import type { SwapKitClient } from '@app/swap/SwapKitClient';

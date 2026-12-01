@@ -42,7 +42,7 @@ type Ctx = typeof defaultAppContextLoaded;
 const makeCtx = (over?: Partial<Ctx>): Ctx => ({
   ...defaultAppContextLoaded,
   translate: (k: string) => k,
-  zecPrice: { zecPrice: 0, date: 0 },
+  zecPrice: { zecPrice: 0, date: 0, currency: 'USD', usd: 0 },
   info: mockInfo,
   selectServer: SelectServerEnum.auto,
   mixnetView: READY_VIEW,
@@ -61,6 +61,7 @@ const foregroundReturned = () => priceFetcherStore.foregroundReturned();
 const seedDeps = (setZecPrice: (p: number, d: number) => void) => {
   priceFetcherStore.setDeps({
     setZecPrice,
+    currency: 'USD',
     mixnetStatusKey: 'mixnet.status.unknown',
     priceFetchable: true,
   });
@@ -105,7 +106,7 @@ test('a cold start with no price fetches once the surface mounts', async () => {
   render(fetcherUi(makeCtx(), setZecPrice));
 
   await waitFor(
-    () => expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number)),
+    () => expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number), 42),
     {
       timeout: 1500,
     },
@@ -161,7 +162,7 @@ test('a throwing fetch neither pins loading nor kills the timer', async () => {
   await jest.advanceTimersByTimeAsync(0);
 
   await jest.advanceTimersByTimeAsync(PRICE_REFRESH_MAX_MS + 1_000);
-  expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number));
+  expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number), 42);
 });
 
 test('a remounted surface with no price fetches instead of waiting a tick', async () => {
@@ -203,7 +204,7 @@ test('a hung fetch releases the surface and recovers once it settles', async () 
   settleLate(mockZecRefusal('late'));
   await jest.advanceTimersByTimeAsync(0);
   await jest.advanceTimersByTimeAsync(PRICE_REFRESH_MAX_MS + 1_000);
-  expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number));
+  expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number), 42);
 });
 
 test('a return landing inside a flight still produces the return fetch', async () => {

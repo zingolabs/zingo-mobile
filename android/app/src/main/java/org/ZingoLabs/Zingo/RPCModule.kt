@@ -1022,6 +1022,15 @@ class RPCModule internal constructor(private val reactContext: ReactApplicationC
         }
     }
 
+    /** Fetches one https URL over the mixnet and resolves its status and body. */
+    @ReactMethod
+    fun mixnetFetchInfo(url: String, timeoutMs: Double, promise: Promise) {
+        FfiOutcome.settling(promise, "mixnet_fetch") {
+            uniffi.zingo.initLogging()
+            uniffi.zingo.mixnetFetch(url = url, timeoutMs = timeoutMs.toLong().toULong())
+        }
+    }
+
     @ReactMethod
     fun removeTransactionProcess(txid: String, promise: Promise) {
         FfiOutcome.settling(promise, "remove_transaction") {
