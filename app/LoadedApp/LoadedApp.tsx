@@ -84,6 +84,7 @@ import {
   SnackbarDurationEnum,
   SnackbarActionType,
 } from '@app/AppState';
+import { DEFAULT_FIAT, FiatCode, isFiatCode } from '@app/price/fiatCurrencies';
 import Utils from '@app/utils';
 import {
   formatAmount,
@@ -294,6 +295,9 @@ export default function LoadedApp(props: LoadedAppProps) {
   const [blockExplorer, setBlockExplorer] = useState<BlockExplorerEnum>(() =>
     carried(c => c.blockExplorer, BlockExplorerEnum.Zcashexplorer),
   );
+  const [fiatCurrency, setFiatCurrency] = useState<FiatCode>(() =>
+    carried(c => c.fiatCurrency, DEFAULT_FIAT),
+  );
   const file = useMemo(
     () => ({
       en: en,
@@ -453,6 +457,14 @@ export default function LoadedApp(props: LoadedAppProps) {
         await SettingsFileImpl.writeSettings(
           SettingsNameEnum.blockExplorer,
           blockExplorer,
+        );
+      }
+      if (isFiatCode(settings.fiatCurrency)) {
+        setFiatCurrency(settings.fiatCurrency);
+      } else {
+        await SettingsFileImpl.writeSettings(
+          SettingsNameEnum.fiatCurrency,
+          fiatCurrency,
         );
       }
 
@@ -655,6 +667,7 @@ export default function LoadedApp(props: LoadedAppProps) {
         walletChainName={walletChainName}
         firstLaunchingMessage={firstLaunchingMessage}
         blockExplorer={blockExplorer}
+        fiatCurrency={fiatCurrency}
       />
     );
   }
@@ -697,6 +710,7 @@ type LoadedAppClassProps = {
   walletChainName: ChainNameEnum;
   firstLaunchingMessage: LaunchingModeEnum;
   blockExplorer: BlockExplorerEnum;
+  fiatCurrency: FiatCode;
 };
 
 type LoadedAppClassState = AppStateLoaded & AppContextLoaded;
@@ -744,6 +758,8 @@ export class LoadedAppClass extends Component<
       zecPrice: {
         zecPrice: 0,
         date: 0,
+        currency: props.fiatCurrency,
+        usd: 0,
       } as ZecPriceType,
       translate: props.translate,
       readOnly: props.readOnly,
@@ -776,6 +792,7 @@ export class LoadedAppClass extends Component<
       setLanguageOption: this.setLanguageOption,
       setBiometricsOption: this.setBiometricsOption,
       setBlockExplorerOption: this.setBlockExplorerOption,
+      setFiatCurrencyOption: this.setFiatCurrencyOption,
       switchWallet: this.switchWallet,
       restoreInPlace: this.restoreInPlace,
       deleteWallet: this.deleteWallet,
@@ -806,6 +823,7 @@ export class LoadedAppClass extends Component<
       selectServer: props.selectServer,
       walletChainName: props.walletChainName,
       blockExplorer: props.blockExplorer,
+      fiatCurrency: props.fiatCurrency,
 
       mixnetView: INITIAL_MIXNET_VIEW,
       reenableMixnet: this.reenableMixnet,
@@ -1609,11 +1627,13 @@ export class LoadedAppClass extends Component<
     this.setSendPageState(newState);
   };
 
-  setZecPrice = (newZecPrice: number, newDate: number) => {
-    const zecPrice = {
+  setZecPrice = (newZecPrice: number, newDate: number, newUsd: number) => {
+    const zecPrice: ZecPriceType = {
       zecPrice: newZecPrice,
       date: newDate,
-    } as ZecPriceType;
+      currency: this.state.fiatCurrency,
+      usd: newUsd > 0 ? newUsd : this.state.zecPrice.usd,
+    };
     if (!isEqual(this.state.zecPrice, zecPrice)) {
       this.setState({ zecPrice });
     }
@@ -1912,6 +1932,15 @@ export class LoadedAppClass extends Component<
     this.setState({
       blockExplorer: value as BlockExplorerEnum,
     });
+  };
+
+  /** Saves the currency and drops the price in the old one until the new one arrives. */
+  setFiatCurrencyOption = async (value: FiatCode): Promise<void> => {
+    await SettingsFileImpl.writeSettings(SettingsNameEnum.fiatCurrency, value);
+    this.setState(state => ({
+      fiatCurrency: value,
+      zecPrice: { ...state.zecPrice, zecPrice: 0, date: 0, currency: value },
+    }));
   };
 
   navigateToLoadingApp = async (session: LoadingSession) => {
@@ -2352,6 +2381,7 @@ export class LoadedAppClass extends Component<
         privacy: this.state.privacy,
         biometrics: this.state.biometrics,
         blockExplorer: this.state.blockExplorer,
+        fiatCurrency: this.state.fiatCurrency,
         addressBook: this.state.addressBook,
         backgroundSyncInfo: this.state.backgroundSyncInfo,
         server: settings.server,
@@ -2563,6 +2593,7 @@ export class LoadedAppClass extends Component<
       selectServer: this.state.selectServer,
       walletChainName: this.state.walletChainName,
       blockExplorer: this.state.blockExplorer,
+      fiatCurrency: this.state.fiatCurrency,
       mixnetView: this.state.mixnetView,
       reenableMixnet: this.reenableMixnet,
       sendPermitNow: this.sendPermitNow,
@@ -2588,6 +2619,7 @@ export class LoadedAppClass extends Component<
       setLanguageOption: this.setLanguageOption,
       setBiometricsOption: this.setBiometricsOption,
       setBlockExplorerOption: this.setBlockExplorerOption,
+      setFiatCurrencyOption: this.setFiatCurrencyOption,
       walletId: this.state.walletId,
       switchWallet: this.switchWallet,
       restoreInPlace: this.restoreInPlace,

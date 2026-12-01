@@ -61,7 +61,7 @@ type Ctx = typeof defaultAppContextLoaded;
 const makeCtx = (over?: Partial<Ctx>): Ctx => ({
   ...defaultAppContextLoaded,
   translate: (k: string) => k,
-  zecPrice: { zecPrice: 0, date: 0 },
+  zecPrice: { zecPrice: 0, date: 0, currency: 'USD', usd: 0 },
   info: mockInfo,
   selectServer: SelectServerEnum.auto,
   mixnetView: READY_VIEW,
@@ -87,6 +87,7 @@ const driverOnlyUi = (
 const seedDeps = (setZecPrice: (p: number, d: number) => void) => {
   priceFetcherStore.setDeps({
     setZecPrice,
+    currency: 'USD',
     mixnetStatusKey: 'mixnet.status.unknown',
     priceFetchable: true,
   });
@@ -228,7 +229,7 @@ test('the wallet fetches regardless of the displayed currency', async () => {
   render(driverOnlyUi(makeCtx(), setZecPrice));
   await waitFor(() => expect(price).toHaveBeenCalled(), { timeout: 1500 });
   await waitFor(() =>
-    expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number)),
+    expect(setZecPrice).toHaveBeenCalledWith(42, expect.any(Number), 42),
   );
 });
 

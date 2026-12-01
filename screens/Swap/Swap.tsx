@@ -40,7 +40,14 @@ import {
   sendGateOpen,
   shownStatusKey,
 } from '@app/walletBackend/transforms/mixnetView';
-import { fiatQuote, toFiatText, toZecText } from '@app/price/fiatQuote';
+import {
+  fiatQuote,
+  formatFromUsd,
+  toFiatText,
+  toZecText,
+  usdRate,
+} from '@app/price/fiatQuote';
+import { fiatFigure } from '@app/price/fiatCurrencies';
 import { showConfirm } from '@app/services/showConfirm';
 import { useDismissSheetsOnBlur } from '@app/hooks/useDismissSheetsOnBlur';
 import { useNavigation } from '@react-navigation/native';
@@ -54,7 +61,6 @@ import { useOptionsPanelSheetSlide } from '@app/hooks/useOptionsPanelSheetSlide'
 import Utils from '@app/utils';
 import {
   formatAmount,
-  formatUsd,
   parseAmountInput,
   toAmountInput,
 } from '@app/utils/formatAmount';
@@ -93,6 +99,7 @@ import SwapHistorySheet, { swapPairLabel } from './components/SwapHistorySheet';
 import { tokenToSwapAsset } from './swapAssets';
 import { useCoinPrice } from './useCoinPrice';
 import { routeFeeValue } from './routeFeeValue';
+import { purchaseAddressTip } from './purchaseAddressTip';
 import { onTabScroll } from '@app/navigation/tabBarScroll';
 import { useScrollEdges } from '@ui/widgets/ScrollEdges';
 import { PANEL_TOP } from '@ui/widgets/Header/Header';
@@ -216,14 +223,18 @@ const Swap: React.FunctionComponent<SwapProps> = ({
       live = false;
     };
   }, [form.isOutbound, coinId, swapService, askedPrices]);
-  const price = form.isOutbound
-    ? quote.kind === 'quote' && info.currencyName === GlobalConst.zecSwapChain
-      ? quote.price
-      : 0
-    : sellCoinPrice || (coinId ? (askedPrices[coinId] ?? 0) : 0);
-  const [unit, setUnit] = useState<'coin' | 'usd'>('coin');
+  const rate = usdRate(zecPrice);
+  /** The sold coin's price in the fiat on screen. */
+  const price =
+    (form.isOutbound
+      ? quote.kind === 'quote' && info.currencyName === GlobalConst.zecSwapChain
+        ? zecPrice.usd
+        : 0
+      : sellCoinPrice || (coinId ? (askedPrices[coinId] ?? 0) : 0)) *
+    rate.perUsd;
+  const [unit, setUnit] = useState<'coin' | 'fiat'>('coin');
   const [usdText, setUsdText] = useState<string>('');
-  const usdMode = unit === 'usd';
+  const usdMode = unit === 'fiat';
   /** What the amount is typed in, when not in USD. */
   const sellSymbol = form.isOutbound
     ? info.currencyName
@@ -256,7 +267,7 @@ const Swap: React.FunctionComponent<SwapProps> = ({
       if (price <= 0) {
         form.setAmount('');
       }
-      setUnit('usd');
+      setUnit('fiat');
     }
   };
   /** The line under the field: the other unit, there from the start. */
@@ -265,10 +276,10 @@ const Swap: React.FunctionComponent<SwapProps> = ({
       ? `≈ ${formatAmount(parseAmountInput(form.amount))} ${sellSymbol}`
       : `≈ … ${sellSymbol}`
     : price > 0
-      ? `≈ $${toFiatText(form.amount || '0', price) || Utils.parseNumberFloatToStringLocale(0, 2)}`
+      ? `≈ ${fiatFigure(rate.currency, toFiatText(form.amount || '0', price) || Utils.parseNumberFloatToStringLocale(0, 2))}`
       : form.amount
-        ? '≈ $…'
-        : `≈ $${Utils.parseNumberFloatToStringLocale(0, 2)}`;
+        ? `≈ ${fiatFigure(rate.currency, '…')}`
+        : `≈ ${fiatFigure(rate.currency, Utils.parseNumberFloatToStringLocale(0, 2))}`;
 
   const counterpartyTicker =
     form.selectedToken?.ticker || form.selectedToken?.symbol || '';
@@ -282,6 +293,17 @@ const Swap: React.FunctionComponent<SwapProps> = ({
     receiveAsset?.ticker ??
     receiveAsset?.chain ??
     (form.isOutbound ? counterpartyTicker : info.currencyName);
+  const receiveTip = () =>
+    purchaseAddressTip(
+      form.chosenRoute
+        ? {
+            kind: 'route',
+            provider: form.chosenRoute.provider,
+            shielded: shielded.isShielded(form.chosenRoute.provider),
+          }
+        : { kind: 'none' },
+      key => translate(key) as string,
+    );
   const receiveUsdUnitPrice =
     form.quoteContext?.fiatValueBasis.receiveUsdUnitPrice ?? 0;
   const receiveText = form.chosenRoute
@@ -289,7 +311,7 @@ const Swap: React.FunctionComponent<SwapProps> = ({
     : '';
   const receiveUsd =
     form.chosenRoute && receiveUsdUnitPrice > 0
-      ? `≈ ${formatUsd(parseFloat(form.chosenRoute.expectedReceiveAmount) * receiveUsdUnitPrice)}`
+      ? `≈ ${formatFromUsd(parseFloat(form.chosenRoute.expectedReceiveAmount) * receiveUsdUnitPrice, rate)}`
       : '';
   const feeValue =
     form.chosenRoute && form.quoteContext
@@ -298,6 +320,7 @@ const Swap: React.FunctionComponent<SwapProps> = ({
           quoteInput: form.quoteContext.quoteInput,
           fiatValueBasis: form.quoteContext.fiatValueBasis,
           isOutbound: form.isOutbound,
+          rate,
         })
       : '';
   const providerRow = {
@@ -642,7 +665,8 @@ const Swap: React.FunctionComponent<SwapProps> = ({
                   amountText={usdMode ? usdText : form.amount}
                   onChangeAmountText={onChangeAmountText}
                   amountPlaceholder="0"
-                  unit={usdMode ? 'usd' : 'coin'}
+                  unit={usdMode ? 'fiat' : 'coin'}
+                  fiat={rate.currency}
                   onToggleUnit={toggleUnit}
                   altText={altText}
                   availableText={
@@ -689,7 +713,7 @@ const Swap: React.FunctionComponent<SwapProps> = ({
                     receiveInZingo: translate(
                       'swap.receive-in-zingo',
                     ) as string,
-                    receiveTip: translate('swap.tip-derived') as string,
+                    receiveTip: receiveTip(),
                     fromOtherWallet: translate(
                       'swap.from-other-wallet',
                     ) as string,

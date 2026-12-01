@@ -41,9 +41,6 @@ type MessageLineProps = {
   vt: ValueTransferType;
   setValueTransferDetailModalShow: (i: number, vt: ValueTransferType) => void;
 };
-/** Amounts under this are dust beside the message and are left out. */
-const MIN_AMOUNT_SHOWN = 0.01;
-
 /**
  * One memo as a card under its month: who it came from or went to, when,
  * and the amount on top, then the memo. A press opens the transaction.
@@ -146,14 +143,12 @@ const MessageLine: React.FunctionComponent<MessageLineProps> = ({
               </Text>
             )}
             <View style={{ flex: 1 }} />
-            {vt.amount >= MIN_AMOUNT_SHOWN && (
-              <PrivateAmount
-                text={`${received ? '+' : sent ? '−' : ''}${formatAmount(vt.amount)} ${info.currencyName}`}
-                variant="bodySmall"
-                color={received ? colors.fgAccent : colors.fgDefault}
-                style={{ fontWeight: '600' }}
-              />
-            )}
+            <PrivateAmount
+              text={`${received ? '+' : sent ? '−' : ''}${formatAmount(vt.amount)} ${info.currencyName}`}
+              variant="bodySmall"
+              color={received ? colors.fgAccent : colors.fgDefault}
+              style={{ fontWeight: '600' }}
+            />
           </View>
           {!!memo && (
             <Pressable

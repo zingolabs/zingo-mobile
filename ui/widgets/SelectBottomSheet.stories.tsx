@@ -29,3 +29,14 @@ export const Default: Story = {};
 export const Searchable: Story = {
   args: { searchable: true, searchPlaceholder: 'Search contacts' },
 };
+export const Recommended: Story = {
+  args: {
+    title: 'Currency',
+    value: 'USD',
+    items: [
+      { label: 'EUR — Euro (€)', value: 'EUR', tag: 'Recommended' },
+      { label: 'USD — US Dollar ($)', value: 'USD' },
+      { label: 'GBP — British Pound (£)', value: 'GBP' },
+    ],
+  },
+};

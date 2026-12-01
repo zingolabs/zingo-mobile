@@ -43,7 +43,8 @@ import DetailRows from '@screens/Swap/components/DetailRows';
 import { routeFeeValue } from '@screens/Swap/routeFeeValue';
 import { useShieldedRoutes } from '@screens/Swap/useShieldedRoutes';
 import { formatSlippagePercent } from '@screens/Swap/components/SwapSettingsSheet';
-import { formatAmount, formatUsd } from '@app/utils/formatAmount';
+import { formatAmount } from '@app/utils/formatAmount';
+import { formatFromUsd, usdRate } from '@app/price/fiatQuote';
 
 type SwapReviewProps = NativeStackScreenProps<
   AppDrawerParamList,
@@ -85,6 +86,7 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
     setAddressBook,
     server,
     language,
+    zecPrice,
   } = context;
   const { colors } = useTheme();
   const swapService = useSwapService();
@@ -275,11 +277,13 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
     commit();
   };
 
+  const rate = usdRate(zecPrice);
   const feeValue = routeFeeValue({
     route: chosen,
     quoteInput,
     fiatValueBasis,
     isOutbound,
+    rate,
   });
   const receiveAmount = parseFloat(chosen.expectedReceiveAmount);
   const receiveUsd = receiveAmount * fiatValueBasis.receiveUsdUnitPrice;
@@ -373,7 +377,7 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
           unit: sellSymbol,
           fiat:
             fiatValueBasis.sellUsdUnitPrice > 0 && Number.isFinite(sellUsd)
-              ? `≈ ${formatUsd(sellUsd)}`
+              ? `≈ ${formatFromUsd(sellUsd, rate)}`
               : '',
         }}
         received={{
@@ -384,7 +388,7 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
           fiat:
             fiatValueBasis.receiveUsdUnitPrice > 0 &&
             Number.isFinite(receiveUsd)
-              ? `≈ ${formatUsd(receiveUsd)}`
+              ? `≈ ${formatFromUsd(receiveUsd, rate)}`
               : '',
         }}
       />

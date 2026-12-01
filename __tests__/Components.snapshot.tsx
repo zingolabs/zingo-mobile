@@ -20,6 +20,7 @@ describe('Component Components - test', () => {
   test('CurrencyAmount High Privacy - snapshot', () => {
     const currencyAmount = render(
       <CurrencyAmount
+        currency="USD"
         price={1.12345678}
         amtZec={39.99}
         style={{ backgroundColor: 'red' }}

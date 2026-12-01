@@ -82,6 +82,7 @@ export const PriceCard: React.FC<PriceCardProps> = React.memo(
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <CurrencyAmount
+            currency={zecPrice.currency}
             style={{ fontSize: 15 }}
             priceDate={quote.date}
             price={quote.price}

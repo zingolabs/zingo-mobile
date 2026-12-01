@@ -42,7 +42,7 @@ type Ctx = typeof defaultAppContextLoaded;
 const makeCtx = (over?: Partial<Ctx>): Ctx => ({
   ...defaultAppContextLoaded,
   translate: (k: string) => k,
-  zecPrice: { zecPrice: 0, date: 0 },
+  zecPrice: { zecPrice: 0, date: 0, currency: 'USD', usd: 0 },
   info: mockInfo,
   selectServer: SelectServerEnum.auto,
   mixnetView: READY_VIEW,
@@ -98,7 +98,7 @@ test('a died transport mutes the ring and stops its fill', async () => {
     surfaceUi(
       makeCtx({
         mixnetView: READY_VIEW,
-        zecPrice: { zecPrice: 42, date: priceDate },
+        zecPrice: { zecPrice: 42, date: priceDate, currency: 'USD', usd: 42 },
       }),
       setZecPrice,
     ),
@@ -120,7 +120,7 @@ test('a died transport mutes the ring and stops its fill', async () => {
           recovery: 'reenable',
           reconnecting: false,
         },
-        zecPrice: { zecPrice: 42, date: priceDate },
+        zecPrice: { zecPrice: 42, date: priceDate, currency: 'USD', usd: 42 },
       }),
       setZecPrice,
     ),
@@ -138,7 +138,14 @@ test('an entry flight with no armed deadline never reads full', async () => {
 
   const view = render(
     surfaceUi(
-      makeCtx({ zecPrice: { zecPrice: 42, date: Date.now() - 60_000 } }),
+      makeCtx({
+        zecPrice: {
+          zecPrice: 42,
+          date: Date.now() - 60_000,
+          currency: 'USD',
+          usd: 42,
+        },
+      }),
       setZecPrice,
     ),
   );
