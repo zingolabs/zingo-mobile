@@ -88,6 +88,8 @@ zingodisclosure@proton.me
   Maya sale pays its memo in an OP_RETURN, and the server list is the built-in one
 - Mixnet Doctor: diagnoses the transport and the server through the tunnel, with a redacted report to copy
 - Hide sensitive values from the header
+- Flip to hide (Settings, off by default): turning the phone face down and back up within half a second
+  hides or shows the amounts
 - Screenshots and screen recording blocked on the seed and key screens (Android `FLAG_SECURE`, capture
   detection on iOS); a copied seed or viewing key is cleared from the clipboard after 60 seconds
 
