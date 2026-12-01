@@ -96,7 +96,7 @@ import {
   substituteZingoName,
 } from '@app/utils/ZingoAppData';
 import { AppTheme } from '@app/theme';
-import { watchFaceDown } from '@app/services/faceDown';
+import { watchFlip } from '@app/services/faceDown';
 import SettingsFileImpl from '@app/services/SettingsFileImpl';
 import { PriceTrafficDriver } from '@ui/widgets/PriceFetcher';
 import SwapExpiryNotice from '@screens/Swap/components/SwapExpiryNotice';
@@ -234,21 +234,15 @@ const HOME_FADE_MS = 300;
 
 const FILL = { flex: 1 } as const;
 
-type FaceDownProps = {
+type FlipProps = {
   enabled: boolean;
-  onChange: (down: boolean) => void;
+  onFlip: () => void;
 };
 
-const FaceDown: React.FC<FaceDownProps> = ({ enabled, onChange }) => {
-  useEffect(() => {
-    if (!enabled) {
-      onChange(false);
-      return;
-    }
-    return watchFaceDown(onChange);
-  }, [enabled, onChange]);
-  return null;
-};
+function Flip({ enabled, onFlip }: FlipProps) {
+  useEffect(() => (enabled ? watchFlip(onFlip) : undefined), [enabled, onFlip]);
+  return <></>;
+}
 
 /** How long Home waits faded for a wallet opened in place before it shows what it has. */
 const OPENING_MAX_MS = 15 * 1000;
@@ -731,7 +725,7 @@ type LoadedAppClassProps = {
 
 type LoadedAppClassState = AppStateLoaded &
   AppContextLoaded & {
-    faceDown: boolean;
+    flipHidden: boolean;
   };
 
 export class LoadedAppClass extends Component<
@@ -828,7 +822,7 @@ export class LoadedAppClass extends Component<
       privacySetting: props.privacy,
       flipToHide: props.flipToHide,
       setFlipToHideOption: this.setFlipToHideOption,
-      faceDown: false,
+      flipHidden: false,
       seedBackedUp: props.seedBackedUp,
       seedBackedUpAt: props.seedBackedUpAt,
       setSeedBackedUp: this.setSeedBackedUp,
@@ -1920,8 +1914,9 @@ export class LoadedAppClass extends Component<
   setPrivacyOption = async (value: boolean): Promise<void> => {
     await SettingsFileImpl.writeSettings(SettingsNameEnum.privacy, value);
     this.setState({
-      privacy: value as boolean,
-      privacySetting: value as boolean,
+      privacy: value,
+      privacySetting: value,
+      flipHidden: false,
     });
   };
 
@@ -1929,13 +1924,12 @@ export class LoadedAppClass extends Component<
     await SettingsFileImpl.writeSettings(SettingsNameEnum.flipToHide, value);
     this.setState({
       flipToHide: value,
+      flipHidden: false,
     });
   };
 
-  setFaceDown = (down: boolean): void => {
-    if (down !== this.state.faceDown) {
-      this.setState({ faceDown: down });
-    }
+  toggleFlipHidden = (): void => {
+    this.setState(({ flipHidden }) => ({ flipHidden: !flipHidden }));
   };
 
   setSeedBackedUp = async (value: boolean): Promise<void> => {
@@ -2608,10 +2602,9 @@ export class LoadedAppClass extends Component<
       viewOnlyNoticeDismissed: this.state.viewOnlyNoticeDismissed,
       dismissViewOnlyNotice: this.dismissViewOnlyNotice,
 
-      // context settings
       server: this.state.server,
       language: this.state.language,
-      privacy: this.state.privacy || this.state.faceDown,
+      privacy: this.state.privacy || this.state.flipHidden,
       privacySetting: this.state.privacy,
       flipToHide: this.state.flipToHide,
       biometrics: this.state.biometrics,
@@ -2658,9 +2651,9 @@ export class LoadedAppClass extends Component<
     return (
       <>
         <ContextAppLoadedProvider value={context}>
-          <FaceDown
+          <Flip
             enabled={this.state.flipToHide}
-            onChange={this.setFaceDown}
+            onFlip={this.toggleFlipHidden}
           />
           <SwapServiceProvider chainName={this.state.walletChainName}>
             <PriceTrafficDriver />

@@ -12,8 +12,7 @@ type FaceDownSample = {
   down: boolean;
 };
 
-const HIDE_MS = 400;
-const SHOW_MS = 150;
+const FLIP_MS = 1000;
 
 const detector = (): FlipDetectorAPI | undefined =>
   NativeModules?.FlipDetector as FlipDetectorAPI | undefined;
@@ -23,34 +22,27 @@ export const faceDownAvailable = async (): Promise<boolean> => {
   return flip ? flip.isAvailable() : false;
 };
 
-export function watchFaceDown(onChange: (down: boolean) => void): () => void {
+export function watchFlip(onFlip: () => void): () => void {
   const flip = detector();
   if (!flip) {
     return () => {};
   }
 
   const emitter = new NativeEventEmitter(flip);
-  let sampled = false;
-  let shown = false;
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  const apply = (down: boolean): void => {
-    if (down === shown) {
-      return;
-    }
-    shown = down;
-    onChange(down);
-  };
+  let downAt = -Infinity;
 
   const subscription = emitter.addListener(
     'faceDown',
     ({ down }: FaceDownSample) => {
-      if (down === sampled) {
+      if (down) {
+        downAt = Date.now();
         return;
       }
-      sampled = down;
-      clearTimeout(timer);
-      timer = setTimeout(() => apply(down), down ? HIDE_MS : SHOW_MS);
+      const held = Date.now() - downAt;
+      downAt = -Infinity;
+      if (held <= FLIP_MS) {
+        onFlip();
+      }
     },
   );
 
@@ -58,6 +50,7 @@ export function watchFaceDown(onChange: (down: boolean) => void): () => void {
     if (status === 'active') {
       flip.start();
     } else {
+      downAt = -Infinity;
       flip.stop();
     }
   });
@@ -65,7 +58,6 @@ export function watchFaceDown(onChange: (down: boolean) => void): () => void {
   flip.start();
 
   return () => {
-    clearTimeout(timer);
     subscription.remove();
     appState.remove();
     flip.stop();
