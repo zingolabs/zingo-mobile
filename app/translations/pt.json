@@ -984,6 +984,8 @@
     "nym-wait": "Seu ZEC viaja pela mixnet NYM. Aguardando a conexão.",
     "tip-privacy": "O swap passa pela SwapKit e pelo provedor que você escolher, então eles veem seu endereço IP, o valor e os endereços. Seus fundos na Zingo continuam privados.",
     "tip-derived": "A Zingo cria um endereço transparente novo para cada swap, assim ninguém consegue ligar um swap a outro. Você pode proteger o ZEC quando ele chegar.",
+    "tip-derived-shielded": "A Zingo cria um endereço unificado novo para cada swap, assim ninguém consegue ligar um swap a outro. Com {provider} seus ZEC chegam no pool blindado {pool}.",
+    "tip-derived-any": "A Zingo cria um endereço novo para cada swap, assim ninguém consegue ligar um swap a outro. Se seus ZEC chegam blindados ou transparentes depende do provedor que você escolher.",
     "tip-refund": "Se o swap não puder ser concluído, os fundos voltam sozinhos para este endereço.",
     "tip-slip": "Quanto o preço pode se mover enquanto o swap viaja. Se mover mais, o swap é reembolsado. Mais baixo protege seu valor; mais alto falha menos.",
     "tip-min": "O preço pode se mover enquanto o swap viaja. Você nunca recebe menos do que isto: se não for possível, seu {coin} volta.",

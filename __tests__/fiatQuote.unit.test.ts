@@ -16,6 +16,7 @@ import {
   fiatQuote,
   toFiatText,
   toZecText,
+  usdRate,
 } from '@app/price/fiatQuote';
 
 type AppFacts = {
@@ -154,4 +155,21 @@ test('Tests that toZecText returns the legacy Send text for every text and price
   texts.forEach(t =>
     prices.forEach(p => expect(toZecText(t, p)).toBe(legacyToZec(t, p))),
   );
+});
+
+test('Tests that a live USD value converts at the ratio of the two ZEC prices when the currency is not USD', () => {
+  expect(
+    usdRate({ zecPrice: 36, date: 1, currency: 'EUR', usd: 40 }).perUsd,
+  ).toBeCloseTo(0.9);
+});
+
+test('Tests that a live USD value stays in USD when either ZEC price is missing', () => {
+  expect(usdRate({ zecPrice: 36, date: 1, currency: 'EUR', usd: 0 })).toEqual({
+    currency: 'USD',
+    perUsd: 1,
+  });
+  expect(usdRate({ zecPrice: 0, date: 0, currency: 'EUR', usd: 40 })).toEqual({
+    currency: 'USD',
+    perUsd: 1,
+  });
 });

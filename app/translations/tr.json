@@ -984,6 +984,8 @@
     "nym-wait": "ZEC’iniz NYM mixnet üzerinden gider. Bağlantı bekleniyor.",
     "tip-privacy": "Takas SwapKit ve seçtiğiniz sağlayıcı üzerinden yapılır; bu yüzden IP adresinizi, tutarı ve adresleri görürler. Zingo’daki fonlarınız gizli kalır.",
     "tip-derived": "Zingo her takas için yeni bir şeffaf adres oluşturur, böylece kimse takasları birbirine bağlayamaz. ZEC geldiğinde korumaya alabilirsiniz.",
+    "tip-derived-shielded": "Zingo her takas için yeni bir birleşik adres oluşturur, böylece kimse takasları birbirine bağlayamaz. {provider} ile ZEC’iniz korumalı {pool} havuzuna gelir.",
+    "tip-derived-any": "Zingo her takas için yeni bir adres oluşturur, böylece kimse takasları birbirine bağlayamaz. ZEC’inizin korumalı mı yoksa şeffaf mı geleceği seçtiğiniz sağlayıcıya bağlıdır.",
     "tip-refund": "Takas tamamlanamazsa fonlar kendiliğinden bu adrese geri döner.",
     "tip-slip": "Takas yoldayken fiyatın ne kadar oynayabileceği. Daha fazla oynarsa takas iade edilir. Düşük değer tutarınızı korur; yüksek değer daha az başarısız olur.",
     "tip-min": "Takas yoldayken fiyat oynayabilir. Asla bundan azını almazsınız: karşılanamazsa {coin}’iniz geri döner.",

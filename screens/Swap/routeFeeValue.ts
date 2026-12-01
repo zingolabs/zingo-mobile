@@ -4,10 +4,11 @@ import type {
   QuoteInput,
   RouteOptionType,
 } from '@app/swap';
-import { formatPercent, formatUsd } from '@app/utils/formatAmount';
+import { formatPercent } from '@app/utils/formatAmount';
+import { formatFromUsd, UsdRate } from '@app/price/fiatQuote';
 
 /**
- * A route's fees as a share of what is sold, with its dollars; the amount
+ * A route's fees as a share of what is sold, with their fiat value; the amount
  * when no share can be told. Review and the swap screen say it the same way.
  */
 export function routeFeeValue(args: {
@@ -15,8 +16,9 @@ export function routeFeeValue(args: {
   quoteInput: QuoteInput;
   fiatValueBasis: FiatValueBasisType;
   isOutbound: boolean;
+  rate: UsdRate;
 }): string {
-  const { route, quoteInput, fiatValueBasis, isOutbound } = args;
+  const { route, quoteInput, fiatValueBasis, isOutbound, rate } = args;
   const sellSymbol = quoteInput.sellAsset.ticker ?? quoteInput.sellAsset.symbol;
   const receiveSymbol =
     quoteInput.receiveAsset.ticker ?? quoteInput.receiveAsset.symbol;
@@ -43,7 +45,9 @@ export function routeFeeValue(args: {
   return Number.isFinite(feeShare)
     ? [
         `${formatPercent(feeShare * 100)}%`,
-        Number.isFinite(feeUsd) && feeUsd > 0 ? `≈ ${formatUsd(feeUsd)}` : '',
+        Number.isFinite(feeUsd) && feeUsd > 0
+          ? `≈ ${formatFromUsd(feeUsd, rate)}`
+          : '',
       ]
         .filter(Boolean)
         .join(' · ')

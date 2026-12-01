@@ -8,6 +8,7 @@ import React, {
 } from 'react';
 import { formatZecAmount } from '@app/utils/formatZecAmount';
 import { formatUsd } from '@app/utils/formatAmount';
+import { showsPastFiat } from '@app/price/fiatQuote';
 import { inputUsd, outputUsd, settledFeesUsd } from '@app/swap/settledCost';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { Linking, View } from 'react-native';
@@ -90,6 +91,7 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
     setAddressBook,
     addLastSnackbar,
     readOnly,
+    zecPrice,
     server,
   } = useContext(ContextAppLoaded);
   const saveSheetRef = useRef<BottomSheetModal>(null);
@@ -140,14 +142,18 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
   const getSym = record.receiveAsset.ticker ?? record.receiveAsset.symbol;
   const got = record.actualReceiveAmount ?? record.expectedReceiveAmount;
   const back = record.refundInfo?.refundedAmountText;
+  /** The swap's USD values, kept for USD only: today's rate would misstate them in another currency. */
+  const pastFiat = showsPastFiat(zecPrice);
   const usd = (amount: string, unit: number) => {
     const v = parseFloat(amount) * unit;
-    return unit > 0 && Number.isFinite(v) ? `≈ ${formatUsd(v)}` : '';
+    return pastFiat && unit > 0 && Number.isFinite(v)
+      ? `≈ ${formatUsd(v)}`
+      : '';
   };
 
   /** What was sent was worth this: at settlement once the swap completed, at the quote before. */
   const sentValue = inputUsd(record);
-  const sentUsd = sentValue > 0 ? `≈ ${formatUsd(sentValue)}` : '';
+  const sentUsd = pastFiat && sentValue > 0 ? `≈ ${formatUsd(sentValue)}` : '';
 
   const title = t(done ? 'history.swapped-pair' : 'history.swap-pair')
     .replace('{from}', sellSym)
@@ -192,9 +198,10 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
 
   /** The fees charged once the swap completed; the quote's estimate before. */
   const feesUsd =
-    done && record.settledCost
+    pastFiat && done && record.settledCost
       ? formatUsd(settledFeesUsd(record, record.settledCost))
-      : record.totalFeesInReceiveAsset &&
+      : pastFiat &&
+          record.totalFeesInReceiveAsset &&
           record.fiatValueBasis.receiveUsdUnitPrice > 0
         ? usd(
             record.totalFeesInReceiveAsset,
@@ -375,7 +382,8 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
   const heroLine =
     expired || refunding || outcome === 'refunded' ? view.hero.line : '';
   const receivedValue = outputUsd(record);
-  const receivedUsd = receivedValue > 0 ? `≈ ${formatUsd(receivedValue)}` : '';
+  const receivedUsd =
+    pastFiat && receivedValue > 0 ? `≈ ${formatUsd(receivedValue)}` : '';
 
   const hasDepositEvidence =
     isRealLegHash(record.broadcast?.txId) ||
