@@ -4,6 +4,7 @@ import BalanceRow from './BalanceRow';
 import {
   mockTranslate,
   withAppContext,
+  withBottomSheet,
   withNavigation,
 } from '../../../../.storybook/storyDecorators';
 import {
@@ -16,7 +17,7 @@ import {
 const meta: Meta<typeof BalanceRow> = {
   title: 'Header/BalanceRow',
   component: BalanceRow,
-  decorators: [withAppContext(), withNavigation],
+  decorators: [withAppContext(), withNavigation, withBottomSheet],
   args: {
     noBalance: false,
     noPrivacy: false,
@@ -36,3 +37,8 @@ type Story = StoryObj<typeof BalanceRow>;
 
 export const Default: Story = {};
 export const Private: Story = { args: { privacy: true } };
+/** The fiat value as a pill that opens the currency picker. */
+export const CurrencyPill: Story = { args: { onCurrencyChange: () => {} } };
+export const CurrencyPillPrivate: Story = {
+  args: { onCurrencyChange: () => {}, privacy: true },
+};
