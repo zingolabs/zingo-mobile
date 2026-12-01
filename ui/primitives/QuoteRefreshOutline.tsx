@@ -131,8 +131,8 @@ export default function QuoteRefreshOutline({
       {children}
       {size.width > 0 && (
         <Svg
-          width={size.width}
-          height={size.height}
+          width={Math.ceil(size.width)}
+          height={Math.ceil(size.height)}
           pointerEvents="none"
           style={{ position: 'absolute', top: 0, left: 0 }}
         >
