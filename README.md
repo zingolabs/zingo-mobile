@@ -50,7 +50,7 @@ zingodisclosure@proton.me
 - Send progress in steps (build, mixnet, mempool, confirmations), with what to do when one fails. A
   failed send is never sent again on its own
 - History with filters (received, sent, shielded, failed, memos, swaps), and Messages for transfers
-  carrying memos
+  carrying memos, each with its amount
 - Receive: every address grouped by pool, with tags, pins, ownership check and new addresses by type
 - Pools: the balance per pool (Ironwood, Orchard, Sapling, Transparent)
 - Financial Insight: activity over time and amounts per recipient
@@ -145,6 +145,9 @@ zingodisclosure@proton.me
   or code, with the device region's currencies first as recommended. USD comes from zingolib; any other
   currency comes from CoinGecko and Coinbase, the first valid answer winning, and only the chosen one is
   asked for. Past transactions keep their USD price, so their fiat shows only when the currency is USD
+- The currency can also be changed from Home, by tapping the fiat value under the balance (a pill whose
+  edge counts down to the next price), and from the start menu's chip; a choice there applies at once.
+  A fresh install starts in the device region's currency, and an existing one keeps USD until changed
 - Block explorer for transactions and addresses (ZcashExplorer, ZecBlock, ZecBlock Private, ShieldedScan,
   ZExplorer or none)
 - Device authentication (biometrics or the device PIN) to open the app, and again before a send, a swap
