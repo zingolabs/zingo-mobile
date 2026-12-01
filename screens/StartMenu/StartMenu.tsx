@@ -266,6 +266,7 @@ const StartMenu: React.FunctionComponent<StartMenuProps> = ({
               borderRadius: radiusPill,
               borderWidth: 1,
               borderColor: colors.bottomSheetBorder,
+              backgroundColor: colors.bgSurface,
             }}
           >
             <Text variant="bodySmall" style={{ fontWeight: '700' }}>

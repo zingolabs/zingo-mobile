@@ -1,5 +1,5 @@
 /* eslint-disable react-native/no-inline-styles */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleProp, View, ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import Animated, {
@@ -12,7 +12,6 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { pillEdge, pillEdgeOpacity } from '@app/theme';
-import useCountdownProgress from './useCountdownProgress';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 
@@ -38,6 +37,9 @@ type QuoteRefreshOutlineProps = {
   children: React.ReactNode;
 };
 
+const clamp = (fraction: number | undefined) =>
+  Math.min(Math.max(fraction ?? 0, 0), 1);
+
 /** The outline of a pill, from 12 o'clock clockwise, and its length. */
 const pillPath = (width: number, height: number) => {
   const inset = pillEdge / 2;
@@ -54,8 +56,9 @@ const pillPath = (width: number, height: number) => {
 };
 
 /**
- * A pill whose edge is a countdown: it empties over `durationMs` and refills
- * whenever `resetKey` changes. While `fetching`, a short run travels the edge.
+ * A pill whose edge is a countdown on the UI thread: it empties over
+ * `durationMs` and refills whenever `resetKey` changes. While `fetching`, a
+ * short run travels the edge.
  */
 export default function QuoteRefreshOutline({
   color,
@@ -69,14 +72,29 @@ export default function QuoteRefreshOutline({
   testID,
   children,
 }: QuoteRefreshOutlineProps) {
-  const progress = useCountdownProgress(
-    resetKey,
-    durationMs,
-    startProgress,
-    false,
-  );
   const [size, setSize] = useState({ width: 0, height: 0 });
   const { d, length } = pillPath(size.width, size.height);
+
+  const startRef = useRef(clamp(startProgress));
+  useEffect(() => {
+    startRef.current = clamp(startProgress);
+  });
+
+  const elapsed = useSharedValue(clamp(startProgress));
+  useEffect(() => {
+    const from = startRef.current;
+    elapsed.value = from;
+    if (durationMs <= 0 || from >= 1) return;
+    elapsed.value = withTiming(1, {
+      duration: durationMs * (1 - from),
+      easing: Easing.linear,
+      reduceMotion: ReduceMotion.Never,
+    });
+    return () => cancelAnimation(elapsed);
+  }, [resetKey, durationMs, elapsed]);
+  const remaining = useAnimatedProps(() => ({
+    strokeDashoffset: length * elapsed.value,
+  }));
 
   const travel = useSharedValue(0);
   useEffect(() => {
@@ -110,6 +128,7 @@ export default function QuoteRefreshOutline({
       }
       style={style}
     >
+      {children}
       {size.width > 0 && (
         <Svg
           width={size.width}
@@ -118,32 +137,20 @@ export default function QuoteRefreshOutline({
           style={{ position: 'absolute', top: 0, left: 0 }}
         >
           <Path d={d} stroke={trackColor} strokeWidth={pillEdge} fill="none" />
-          {fetching ? (
-            <AnimatedPath
-              d={d}
-              stroke={fetchColor}
-              strokeOpacity={pillEdgeOpacity}
-              strokeWidth={pillEdge}
-              fill="none"
-              strokeLinecap="round"
-              strokeDasharray={[length * FETCH_ARC, length]}
-              animatedProps={run}
-            />
-          ) : (
-            <Path
-              d={d}
-              stroke={color}
-              strokeOpacity={pillEdgeOpacity}
-              strokeWidth={pillEdge}
-              fill="none"
-              strokeLinecap="round"
-              strokeDasharray={[length, length]}
-              strokeDashoffset={length * progress}
-            />
-          )}
+          <AnimatedPath
+            d={d}
+            stroke={fetching ? fetchColor : color}
+            strokeOpacity={pillEdgeOpacity}
+            strokeWidth={pillEdge}
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={
+              fetching ? [length * FETCH_ARC, length] : [length, length]
+            }
+            animatedProps={fetching ? run : remaining}
+          />
         </Svg>
       )}
-      {children}
     </View>
   );
 }

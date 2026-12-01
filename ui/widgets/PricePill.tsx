@@ -1,7 +1,7 @@
 /* eslint-disable react-native/no-inline-styles */
 import React from 'react';
 import { TextStyle, View } from 'react-native';
-import { useTheme, iconSizeSm, space4, space12 } from '@app/theme';
+import { useTheme, iconSizeSm, radiusPill, space4, space12 } from '@app/theme';
 import { FiatCode } from '@app/price/fiatCurrencies';
 import Pressable from '@ui/primitives/Pressable';
 import QuoteRefreshOutline from '@ui/primitives/QuoteRefreshOutline';
@@ -72,6 +72,8 @@ const PricePill: React.FunctionComponent<PricePillProps> = ({
             gap: space4,
             paddingHorizontal: space12,
             paddingVertical: space4,
+            borderRadius: radiusPill,
+            backgroundColor: colors.bgSurface,
           }}
         >
           <CurrencyAmount

@@ -17,6 +17,8 @@ import {
   slopFor,
   iconSizeMd,
   radiusSm,
+  space4,
+  space8,
   textVariants,
 } from '@app/theme';
 import { Route, ServerType, TranslateType } from '@app/AppState';
@@ -283,7 +285,12 @@ const BalanceRow: React.FC<BalanceRowProps> = React.memo(
             accessible
             accessibilityLabel={fiatLabel}
             style={[
-              { flexDirection: 'row', alignItems: 'center' },
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingTop: space8,
+                paddingBottom: space4,
+              },
               openingFade,
             ]}
           >
