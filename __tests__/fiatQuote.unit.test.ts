@@ -14,6 +14,7 @@ import Utils from '@app/utils';
 import {
   fiatEligible,
   fiatQuote,
+  formatFromUsd,
   toFiatText,
   toZecText,
   usdRate,
@@ -163,13 +164,10 @@ test('Tests that a live USD value converts at the ratio of the two ZEC prices wh
   ).toBeCloseTo(0.9);
 });
 
-test('Tests that a live USD value stays in USD when either ZEC price is missing', () => {
-  expect(usdRate({ zecPrice: 36, date: 1, currency: 'EUR', usd: 0 })).toEqual({
-    currency: 'USD',
-    perUsd: 1,
-  });
-  expect(usdRate({ zecPrice: 0, date: 0, currency: 'EUR', usd: 40 })).toEqual({
-    currency: 'USD',
-    perUsd: 1,
-  });
+test('Tests that a live USD value reads dashes in the chosen currency when either ZEC price is missing', () => {
+  const noUsd = usdRate({ zecPrice: 36, date: 1, currency: 'EUR', usd: 0 });
+  const noFiat = usdRate({ zecPrice: 0, date: 0, currency: 'EUR', usd: 40 });
+  expect(noUsd).toEqual({ currency: 'EUR', perUsd: 0 });
+  expect(noFiat).toEqual({ currency: 'EUR', perUsd: 0 });
+  expect(formatFromUsd(10, noFiat)).toBe('€-.--');
 });
