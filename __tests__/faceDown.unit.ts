@@ -32,7 +32,7 @@ test('Tests that a flip fires when the phone turns face down and back face up wi
   face('down');
   expect(onFlip).not.toHaveBeenCalled();
 
-  jest.advanceTimersByTime(1000);
+  jest.advanceTimersByTime(500);
   face('side');
   face('up');
   expect(onFlip).toHaveBeenCalledTimes(1);
@@ -46,7 +46,7 @@ test('Tests that no flip fires when the turn to face down is slow.', () => {
 
   face('up');
   face('side');
-  jest.advanceTimersByTime(1001);
+  jest.advanceTimersByTime(501);
   face('down');
   face('side');
   face('up');
@@ -63,7 +63,7 @@ test('Tests that no flip fires when the phone lies face down past the flip windo
   face('up');
   face('side');
   face('down');
-  jest.advanceTimersByTime(1001);
+  jest.advanceTimersByTime(501);
   face('side');
   face('up');
 

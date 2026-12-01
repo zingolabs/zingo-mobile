@@ -14,7 +14,7 @@ type FacingSample = {
   facing: Facing;
 };
 
-const FLIP_MS = 1000;
+const FLIP_MS = 500;
 
 const detector = (): FlipDetectorAPI | undefined =>
   NativeModules?.FlipDetector as FlipDetectorAPI | undefined;
