@@ -20,16 +20,38 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-test('Tests that a flip fires when the phone turns face up within the flip window.', () => {
+const face = (facing: 'up' | 'down' | 'side') =>
+  DeviceEventEmitter.emit('facing', { facing });
+
+test('Tests that a flip fires when the phone turns face down and back face up within the flip window.', () => {
   const onFlip = jest.fn();
   const stop = watchFlip(onFlip);
 
-  DeviceEventEmitter.emit('faceDown', { down: true });
+  face('up');
+  face('side');
+  face('down');
   expect(onFlip).not.toHaveBeenCalled();
 
   jest.advanceTimersByTime(1000);
-  DeviceEventEmitter.emit('faceDown', { down: false });
+  face('side');
+  face('up');
   expect(onFlip).toHaveBeenCalledTimes(1);
+
+  stop();
+});
+
+test('Tests that no flip fires when the turn to face down is slow.', () => {
+  const onFlip = jest.fn();
+  const stop = watchFlip(onFlip);
+
+  face('up');
+  face('side');
+  jest.advanceTimersByTime(1001);
+  face('down');
+  face('side');
+  face('up');
+
+  expect(onFlip).not.toHaveBeenCalled();
 
   stop();
 });
@@ -38,20 +60,38 @@ test('Tests that no flip fires when the phone lies face down past the flip windo
   const onFlip = jest.fn();
   const stop = watchFlip(onFlip);
 
-  DeviceEventEmitter.emit('faceDown', { down: true });
+  face('up');
+  face('side');
+  face('down');
   jest.advanceTimersByTime(1001);
-  DeviceEventEmitter.emit('faceDown', { down: false });
+  face('side');
+  face('up');
 
   expect(onFlip).not.toHaveBeenCalled();
 
   stop();
 });
 
-test('Tests that no flip fires when the first sample is face up.', () => {
+test('Tests that no flip fires when the phone tilts to its side and back.', () => {
   const onFlip = jest.fn();
   const stop = watchFlip(onFlip);
 
-  DeviceEventEmitter.emit('faceDown', { down: false });
+  face('up');
+  face('side');
+  face('up');
+
+  expect(onFlip).not.toHaveBeenCalled();
+
+  stop();
+});
+
+test('Tests that no flip fires when the first sample is face down.', () => {
+  const onFlip = jest.fn();
+  const stop = watchFlip(onFlip);
+
+  face('down');
+  face('side');
+  face('up');
 
   expect(onFlip).not.toHaveBeenCalled();
 
@@ -65,10 +105,13 @@ test('Tests that no flip fires when the app leaves the foreground while the phon
     .mocked(AppState.addEventListener)
     .mock.calls.slice(-1);
 
-  DeviceEventEmitter.emit('faceDown', { down: true });
+  face('up');
+  face('side');
+  face('down');
   onAppState('background');
   onAppState('active');
-  DeviceEventEmitter.emit('faceDown', { down: false });
+  face('side');
+  face('up');
 
   expect(onFlip).not.toHaveBeenCalled();
   expect(NativeModules.FlipDetector.stop).toHaveBeenCalledTimes(1);
@@ -82,8 +125,11 @@ test('Tests that the sensor stops and the listener leaves when the watch ends.',
   const stop = watchFlip(onFlip);
 
   stop();
-  DeviceEventEmitter.emit('faceDown', { down: true });
-  DeviceEventEmitter.emit('faceDown', { down: false });
+  face('up');
+  face('side');
+  face('down');
+  face('side');
+  face('up');
 
   expect(NativeModules.FlipDetector.stop).toHaveBeenCalled();
   expect(onFlip).not.toHaveBeenCalled();

@@ -8,8 +8,10 @@ type FlipDetectorAPI = {
   removeListeners(count: number): void;
 };
 
-type FaceDownSample = {
-  down: boolean;
+type Facing = 'up' | 'down' | 'side';
+
+type FacingSample = {
+  facing: Facing;
 };
 
 const FLIP_MS = 1000;
@@ -29,19 +31,29 @@ export function watchFlip(onFlip: () => void): () => void {
   }
 
   const emitter = new NativeEventEmitter(flip);
-  let downAt = -Infinity;
+  let last: Facing = 'side';
+  let leftUpAt = -Infinity;
+  let turned = false;
 
   const subscription = emitter.addListener(
-    'faceDown',
-    ({ down }: FaceDownSample) => {
-      if (down) {
-        downAt = Date.now();
+    'facing',
+    ({ facing }: FacingSample) => {
+      if (last === 'up') {
+        leftUpAt = Date.now();
+        turned = false;
+      }
+      last = facing;
+      if (facing === 'down') {
+        turned = true;
         return;
       }
-      const held = Date.now() - downAt;
-      downAt = -Infinity;
-      if (held <= FLIP_MS) {
-        onFlip();
+      if (facing === 'up') {
+        const flipped = turned && Date.now() - leftUpAt <= FLIP_MS;
+        leftUpAt = -Infinity;
+        turned = false;
+        if (flipped) {
+          onFlip();
+        }
       }
     },
   );
@@ -50,7 +62,9 @@ export function watchFlip(onFlip: () => void): () => void {
     if (status === 'active') {
       flip.start();
     } else {
-      downAt = -Infinity;
+      last = 'side';
+      leftUpAt = -Infinity;
+      turned = false;
       flip.stop();
     }
   });
