@@ -1,22 +1,34 @@
 import { ChainNameEnum, ServerType, ZecPriceType } from '@app/AppState';
 import Utils from '@app/utils';
 import { formatFiat } from '@app/utils/formatAmount';
-import { FiatCode } from './fiatCurrencies';
+import { getNumberFormatSettings } from 'react-native-localize';
+import { FiatCode, fiatFigure } from './fiatCurrencies';
 
 /** How many units of `currency` one US dollar buys. */
 export type UsdRate = { currency: FiatCode; perUsd: number };
 
 const IN_USD: UsdRate = { currency: 'USD', perUsd: 1 };
 
-/** The rate a live USD value is shown at: the ratio of the two current ZEC prices, or USD while either is missing. */
+/** The rate a live USD value is shown at: the ratio of the two current ZEC prices, 0 while either is missing. */
 export const usdRate = (zecPrice: ZecPriceType): UsdRate =>
-  zecPrice.currency !== 'USD' && zecPrice.zecPrice > 0 && zecPrice.usd > 0
-    ? { currency: zecPrice.currency, perUsd: zecPrice.zecPrice / zecPrice.usd }
-    : IN_USD;
+  zecPrice.currency === 'USD'
+    ? IN_USD
+    : {
+        currency: zecPrice.currency,
+        perUsd:
+          zecPrice.zecPrice > 0 && zecPrice.usd > 0
+            ? zecPrice.zecPrice / zecPrice.usd
+            : 0,
+      };
 
-/** A live USD value written in the rate's currency. */
+/** A live USD value written in the rate's currency, or its dashes while the rate is missing. */
 export const formatFromUsd = (usd: number, rate: UsdRate): string =>
-  formatFiat(usd * rate.perUsd, rate.currency);
+  rate.perUsd > 0
+    ? formatFiat(usd * rate.perUsd, rate.currency)
+    : fiatFigure(
+        rate.currency,
+        '-' + getNumberFormatSettings().decimalSeparator + '--',
+      );
 
 /** Tells whether past transactions show fiat: zingolib keeps their price in USD only. */
 export const showsPastFiat = (zecPrice: ZecPriceType): boolean =>
