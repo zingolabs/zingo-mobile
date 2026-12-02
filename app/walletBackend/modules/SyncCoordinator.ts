@@ -19,6 +19,7 @@ import RPCModule from '@app/RPCModule';
 import { RPCSyncStatusType } from '@app/walletBackend/types/RPCSyncStatusType';
 import { RPCSyncPollType } from '@app/walletBackend/types/RPCSyncPollType';
 import { scanInProgress } from '@app/walletBackend/utils/syncProgress';
+import { launchFailure } from '@app/walletBackend/utils/syncLaunch';
 import { RPCPerformanceLevelEnum } from '@app/walletBackend/enums/RPCPerformanceLevelEnum';
 import {
   WalletBackendConfig,
@@ -273,7 +274,7 @@ export class SyncCoordinator {
         this.config.onError(`Error sync/rescan run: ${error}`);
       }
       if (!fullRescan) {
-        this.config.onSyncLaunch?.({ kind: 'failed', error: String(error) });
+        this.config.onSyncLaunch?.(launchFailure(error));
       }
     } finally {
       this.refreshSyncLock = false;

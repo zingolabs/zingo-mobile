@@ -60,6 +60,26 @@ test('Tests that failed sync launches do not make it unusable when the server do
   expect(after(Array(DOWN_RUN).fill(failed), state).level).toBe('down');
 });
 
+test('Tests that the server keeps its level when it answers and four sync launches fault', () => {
+  const answering = after([fast]);
+  const launches = Array(UNUSABLE_RUN).fill({
+    kind: 'faulted',
+    error: 'panic',
+  });
+  const state = launches.reduce(recordSyncLaunch, answering);
+  expect(state.level).toBe('ok');
+  expect(state.syncFailures).toBe(0);
+});
+
+test('Tests that a faulted sync launch keeps the count of failed launches', () => {
+  const failing = recordSyncLaunch(after([fast]), {
+    kind: 'failed',
+    error: 'sync',
+  });
+  const state = recordSyncLaunch(failing, { kind: 'faulted', error: 'panic' });
+  expect(state.syncFailures).toBe(1);
+});
+
 test('Tests that a height counts as up to date within five blocks of the tip, and always when the tip is unknown', () => {
   expect(upToDate(995, 1000)).toBe(true);
   expect(upToDate(994, 1000)).toBe(false);
