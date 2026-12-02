@@ -376,14 +376,25 @@ const Send: React.FunctionComponent<SendProps> = () => {
       }
 
       if (!runPropose.ok) {
-        // snack with error
+        if (
+          (await scanPending()) ||
+          feeCalculationGenRef.current !== generation
+        ) {
+          return;
+        }
         setProposeSendLastError(runPropose.error.message);
       } else {
         try {
           let runProposeJson: RPCSendProposeType;
           runProposeJson = await JSON.parse(runPropose.value);
           if (runProposeJson.error) {
-            // snack with error — the error message already reaches the UI via
+            if (
+              (await scanPending()) ||
+              feeCalculationGenRef.current !== generation
+            ) {
+              return;
+            }
+            // The error message already reaches the UI via
             // setProposeSendLastError; do not mirror to console (Audit Issue K).
             setProposeSendLastError(runProposeJson.error);
           } else {
@@ -460,9 +471,9 @@ const Send: React.FunctionComponent<SendProps> = () => {
       if (spendableGenRef.current !== generation) {
         return;
       }
+      let readError = '';
       if (!runSpendableBalance.ok) {
-        // snack with error
-        setSpendableBalanceLastError(runSpendableBalance.error.message);
+        readError = runSpendableBalance.error.message;
       } else {
         try {
           const runSpendableBalanceJson: RPCSpendablebalanceType =
@@ -471,29 +482,35 @@ const Send: React.FunctionComponent<SendProps> = () => {
             // Audit Issue K — do not log the spendable balance value.
             spendableBalance =
               runSpendableBalanceJson.spendable_balance / 10 ** 8;
-            setSpendableBalanceLastError('');
           }
         } catch (e) {
-          // snack with error
-          setSpendableBalanceLastError(
+          readError =
             runSpendableBalance.value +
-              ' ' +
-              (e instanceof Error ? e.message : String(e)),
-          );
+            ' ' +
+            (e instanceof Error ? e.message : String(e));
         }
       }
 
       const held = spendableAtTipRef.current;
-      if (spendableBalance > 0 || !(await scanPending())) {
-        spendableAtTipRef.current = {
-          address: addressPar,
-          zec: spendableBalance,
-        };
-      } else if (held.address === addressPar && held.zec > 0) {
-        spendableBalance = held.zec;
-      }
+      const settled =
+        (!readError && spendableBalance > 0) || !(await scanPending());
       if (spendableGenRef.current !== generation) {
         return;
+      }
+      if (settled) {
+        setSpendableBalanceLastError(readError);
+        if (!readError) {
+          spendableAtTipRef.current = {
+            address: addressPar,
+            zec: spendableBalance,
+          };
+        }
+      } else {
+        setSpendableBalanceLastError('');
+        spendableBalance =
+          held.address === addressPar && held.zec > 0
+            ? held.zec
+            : spendableTotal;
       }
 
       setSpendable(spendableBalance);
