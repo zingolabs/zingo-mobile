@@ -13,7 +13,10 @@ jest.mock('@app/RPCModule', () =>
 );
 
 import RPCModule from '@app/RPCModule';
-import { SyncCoordinator } from '@app/walletBackend/modules/SyncCoordinator';
+import {
+  SyncCoordinator,
+  lacksIndexer,
+} from '@app/walletBackend/modules/SyncCoordinator';
 import type { DataService } from '@app/walletBackend/modules/DataService';
 import type { ServerType } from '@app/AppState';
 import {
@@ -105,15 +108,11 @@ describe('the sync follows the session connectivity', () => {
 // Leaving Offline on a network still coming up can open the wallet with no
 // indexer while the session is already online.
 describe('an online session whose wallet opened with no indexer', () => {
-  const refusal = Object.assign(
-    new Error(
-      'Error: sync: Offline: no indexer configured. Call set_indexer_uri() to connect.',
-    ),
-    { code: 'Sync' },
-  );
+  const rejection = (code: string) =>
+    Object.assign(new Error('the launch failed'), { code });
 
-  it('attaches its server again instead of recording an error', async () => {
-    mockedBridge.runSyncProcess.mockRejectedValue(refusal);
+  it('Tests that the server is attached again when the launch rejects with the Offline code', async () => {
+    mockedBridge.runSyncProcess.mockRejectedValue(rejection('Offline'));
     mockedBridge.changeServerProcess.mockResolvedValue('server set');
     const { coordinator, onError } = coordinatorFor(ONLINE);
 
@@ -125,10 +124,8 @@ describe('an online session whose wallet opened with no indexer', () => {
     );
   });
 
-  it('still records any other sync failure', async () => {
-    mockedBridge.runSyncProcess.mockRejectedValue(
-      new Error('Error: indexer: boom'),
-    );
+  it('Tests that the failure is recorded when the launch rejects with another code', async () => {
+    mockedBridge.runSyncProcess.mockRejectedValue(rejection('Indexer'));
     const { coordinator, onError } = coordinatorFor(ONLINE);
 
     await coordinator.refreshSync();
@@ -136,6 +133,18 @@ describe('an online session whose wallet opened with no indexer', () => {
     expect(onError).toHaveBeenCalledTimes(1);
     expect(mockedBridge.changeServerProcess).not.toHaveBeenCalled();
   });
+});
+
+test('Tests that a rejection lacks an indexer when it carries the Offline code', () => {
+  expect(lacksIndexer({ code: 'Offline' })).toBe(true);
+});
+
+test('Tests that a rejection has an indexer when it carries another code', () => {
+  expect(lacksIndexer({ code: 'Sync' })).toBe(false);
+});
+
+test('Tests that a rejection has an indexer when it carries no code', () => {
+  expect(lacksIndexer(new Error('the launch failed'))).toBe(false);
 });
 
 describe('the screen stays awake only for a running sync', () => {
