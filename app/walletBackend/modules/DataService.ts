@@ -63,6 +63,10 @@ export class DataService {
   lastServerBlockHeight: number = 0;
   /** The tip the published lists counted their confirmations at. */
   listTip: { kind: 'none' } | { kind: 'at'; tip: number } = { kind: 'none' };
+  /** The spendable balance read at the tip, kept while a newer block is scanned. */
+  spendableAtTip: { kind: 'none' } | { kind: 'read'; zats: number } = {
+    kind: 'none',
+  };
   walletBirthday: number = 0;
 
   // Block-spacing observation: the last (height, wall-clock) pair a server
@@ -148,7 +152,8 @@ export class DataService {
           (balanceJSON.confirmed_sapling_balance || 0) / 10 ** 8,
         confirmedTransparentBalance:
           (balanceJSON.confirmed_transparent_balance || 0) / 10 ** 8,
-        totalSpendableBalance: (spendableJSON.spendable_balance || 0) / 10 ** 8,
+        totalSpendableBalance:
+          this.spendableShown(spendableJSON.spendable_balance || 0) / 10 ** 8,
       };
       this.config.onBalanceChanged(balance);
     } catch (error) {
@@ -270,6 +275,24 @@ export class DataService {
       this.fetchWalletHeightLock = false;
     }
     await this.followTip();
+  }
+
+  /**
+   * The spendable balance to show: the one just read at the tip, or the last
+   * tip reading while the wallet scans a newer block, whose notes count as
+   * possibly spent until the scan ends.
+   */
+  private spendableShown(zats: number): number {
+    const scanning =
+      this.lastWalletBlockHeight > 0 &&
+      this.lastServerBlockHeight > this.lastWalletBlockHeight;
+    if (scanning && this.spendableAtTip.kind === 'read') {
+      return this.spendableAtTip.zats;
+    }
+    if (!scanning) {
+      this.spendableAtTip = { kind: 'read', zats };
+    }
+    return zats;
   }
 
   /** Counts the lists again once the known tip moved from the one they were counted at. */

@@ -6,8 +6,13 @@ import React, {
   useCallback,
   useRef,
   useMemo,
+  useSyncExternalStore,
 } from 'react';
 import TitleBar from '@ui/widgets/TitleBar';
+import {
+  getFreshness,
+  subscribeFreshness,
+} from '@app/walletBackend/utils/syncFreshness';
 import {
   View,
   Keyboard,
@@ -263,6 +268,11 @@ const Send: React.FunctionComponent<SendProps> = () => {
   // spendable query — a proposal, and since send-all sizing landed a costly
   // one — from running again for a balance that did not move.
   const spendableTotal = totalBalance ? totalBalance.totalSpendableBalance : 0;
+  /** The height the wallet has scanned to: the fee is asked again once a new block is scanned, not as soon as it appears. */
+  const walletHeight = useSyncExternalStore(
+    subscribeFreshness,
+    () => getFreshness().walletHeight,
+  );
 
   const defaultValuesSpendableMaxAmount = useCallback((): void => {
     setSpendable(spendableTotal);
@@ -411,14 +421,14 @@ const Send: React.FunctionComponent<SendProps> = () => {
       maxAmount,
       somePending,
       stillConfirming,
-      info.latestBlock,
+      walletHeight,
     ],
     // The App have to re-calculate de fee if some of these data changed:
     // - spendable
     // - maxAmount
     // - somePending
     // - stillConfirming
-    // - info.latestBlock
+    // - walletHeight
   );
 
   const calculateSpendableBalance = useCallback(
