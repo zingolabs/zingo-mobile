@@ -26,6 +26,7 @@ import {
   noteHeights,
   resetFreshness,
 } from '@app/walletBackend/utils/syncFreshness';
+import { scanPending } from '@app/walletBackend/utils/scanPending';
 import RPCModule from '@app/RPCModule';
 import { RPCUnifiedAddressType } from '@app/walletBackend/types/RPCUnifiedAddressType';
 import { RPCBalancesType } from '@app/walletBackend/types/RPCBalancesType';
@@ -109,6 +110,7 @@ export class DataService {
       const start = Date.now();
       const spendableStr: string =
         await RPCModule.getSpendableBalanceTotalInfo();
+      const pending = await scanPending();
       if (Date.now() - start > 4000) {
         console.log(
           '=========================================== > spendable balance - ',
@@ -153,7 +155,8 @@ export class DataService {
         confirmedTransparentBalance:
           (balanceJSON.confirmed_transparent_balance || 0) / 10 ** 8,
         totalSpendableBalance:
-          this.spendableShown(spendableJSON.spendable_balance || 0) / 10 ** 8,
+          this.spendableShown(spendableJSON.spendable_balance || 0, pending) /
+          10 ** 8,
       };
       this.config.onBalanceChanged(balance);
     } catch (error) {
@@ -279,13 +282,14 @@ export class DataService {
 
   /**
    * The spendable balance to show: the one just read at the tip, or the last
-   * tip reading while the wallet scans a newer block, whose notes count as
+   * tip reading while zingolib still has blocks to scan, whose notes count as
    * possibly spent until the scan ends.
    */
-  private spendableShown(zats: number): number {
+  private spendableShown(zats: number, pending: boolean): number {
     const scanning =
-      this.lastWalletBlockHeight > 0 &&
-      this.lastServerBlockHeight > this.lastWalletBlockHeight;
+      pending ||
+      (this.lastWalletBlockHeight > 0 &&
+        this.lastServerBlockHeight > this.lastWalletBlockHeight);
     if (scanning && this.spendableAtTip.kind === 'read') {
       return this.spendableAtTip.zats;
     }

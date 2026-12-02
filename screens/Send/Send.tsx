@@ -9,6 +9,7 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import TitleBar from '@ui/widgets/TitleBar';
+import { scanPending } from '@app/walletBackend/utils/scanPending';
 import {
   getFreshness,
   subscribeFreshness,
@@ -245,6 +246,11 @@ const Send: React.FunctionComponent<SendProps> = () => {
   /** Each calculation takes a number; a reply that is no longer the latest is dropped. */
   const feeCalculationGenRef = useRef<number>(0);
   const spendableGenRef = useRef<number>(0);
+  /** The last spendable read for an address while zingolib had nothing left to scan. */
+  const spendableAtTipRef = useRef<{ address: string; zec: number }>({
+    address: '',
+    zec: 0,
+  });
   const { decimalSeparator } = getNumberFormatSettings();
   useDismissSheetsOnBlur();
   const sheetSlideStyle = useOptionsPanelSheetSlide();
@@ -475,6 +481,19 @@ const Send: React.FunctionComponent<SendProps> = () => {
               (e instanceof Error ? e.message : String(e)),
           );
         }
+      }
+
+      const held = spendableAtTipRef.current;
+      if (spendableBalance > 0 || !(await scanPending())) {
+        spendableAtTipRef.current = {
+          address: addressPar,
+          zec: spendableBalance,
+        };
+      } else if (held.address === addressPar && held.zec > 0) {
+        spendableBalance = held.zec;
+      }
+      if (spendableGenRef.current !== generation) {
+        return;
       }
 
       setSpendable(spendableBalance);

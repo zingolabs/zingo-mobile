@@ -65,3 +65,22 @@ test('Tests that a wallet with no tip reading yet shows what zingolib reads, eve
 
   expect(lastSpendable(onBalanceChanged)).toBe(0.3);
 });
+
+test('Tests that the spendable balance read at the tip stays while zingolib still has a block to scan, even when the app has not seen the new tip', async () => {
+  const { service, onBalanceChanged } = serviceAt(1000, 1000);
+  spendable(50_000_000);
+  await service.fetchTotalBalance();
+
+  bridge.statusSyncInfo.mockResolvedValue(
+    JSON.stringify({
+      scan_ranges: [
+        { priority: 'Scanned', start_block: 1, end_block: 1000 },
+        { priority: 'ChainTip', start_block: 1001, end_block: 1001 },
+      ],
+    }),
+  );
+  spendable(0);
+  await service.fetchTotalBalance();
+
+  expect(lastSpendable(onBalanceChanged)).toBe(0.5);
+});
