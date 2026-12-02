@@ -27,31 +27,39 @@ enum FfiOutcome {
   /// this switch fails compilation instead of silently degrading the
   /// new variant to "Unknown".
   static func classify(_ error: ZingolibError) -> (code: String, message: String) {
+    let message = error.text()
     switch error {
-    case .LightclientNotInitialized(let message): return ("LightclientNotInitialized", message)
-    case .LightclientLockPoisoned(let message): return ("LightclientLockPoisoned", message)
-    case .Panic(let message): return ("Panic", message)
-    case .Save(let message): return ("Save", message)
-    case .Init(let message): return ("Init", message)
-    case .Sync(let message): return ("Sync", message)
-    case .Rescan(let message): return ("Rescan", message)
-    case .Read(let message): return ("Read", message)
-    case .Send(let message): return ("Send", message)
-    case .Shield(let message): return ("Shield", message)
-    case .SendAfterDeshield(let message): return ("SendAfterDeshield", message)
-    case .InvalidInput(let message): return ("InvalidInput", message)
-    case .Wallet(let message): return ("Wallet", message)
-    case .Indexer(let message): return ("Indexer", message)
-    case .Offline(let message): return ("Offline", message)
-    case .SideChannelPoisoned(let message): return ("SideChannelPoisoned", message)
-    case .MigrationNotInProgress(let message): return ("MigrationNotInProgress", message)
-    case .MigrationAlreadyInProgress(let message): return ("MigrationAlreadyInProgress", message)
-    case .MigrationConsentStale(let message): return ("MigrationConsentStale", message)
-    case .MigrationCadenceFixed(let message): return ("MigrationCadenceFixed", message)
-    case .MigrationSplit(let message): return ("MigrationSplit", message)
-    case .Migration(let message): return ("Migration", message)
-    case .Mixnet(let message): return ("Mixnet", message)
-    case .WalletChainMismatch(let message): return ("WalletChainMismatch", message)
+    case .LightclientNotInitialized: return ("LightclientNotInitialized", message)
+    case .LightclientLockPoisoned: return ("LightclientLockPoisoned", message)
+    case .Failed(let failure, _): return (code(of: failure), message)
+    case .Transmission: return ("Transmission", message)
+    case .Offline: return ("Offline", message)
+    case .SideChannelPoisoned: return ("SideChannelPoisoned", message)
+    case .MigrationNotInProgress: return ("MigrationNotInProgress", message)
+    case .MigrationAlreadyInProgress: return ("MigrationAlreadyInProgress", message)
+    }
+  }
+
+  static func code(of failure: Failure) -> String {
+    switch failure {
+    case .panic: return "Panic"
+    case .save: return "Save"
+    case .`init`: return "Init"
+    case .sync: return "Sync"
+    case .rescan: return "Rescan"
+    case .read: return "Read"
+    case .send: return "Send"
+    case .shield: return "Shield"
+    case .sendAfterDeshield: return "SendAfterDeshield"
+    case .invalidInput: return "InvalidInput"
+    case .wallet: return "Wallet"
+    case .indexer: return "Indexer"
+    case .migrationConsentStale: return "MigrationConsentStale"
+    case .migrationCadenceFixed: return "MigrationCadenceFixed"
+    case .migrationSplit: return "MigrationSplit"
+    case .migration: return "Migration"
+    case .mixnet: return "Mixnet"
+    case .walletChainMismatch: return "WalletChainMismatch"
     }
   }
 
@@ -91,7 +99,7 @@ enum FfiOutcome {
 enum FfiArgs {
   static func requiredU32(_ raw: String, name: String) throws -> UInt32 {
     guard let parsed = UInt32(raw) else {
-      throw ZingolibError.InvalidInput(message: "\(name) must be a u32: \"\(raw)\"")
+      throw ZingolibError.Failed(failure: .invalidInput, detail: "\(name) must be a u32: \"\(raw)\"")
     }
     return parsed
   }
@@ -103,7 +111,7 @@ enum FfiArgs {
 
   static func requiredU64(_ raw: String, name: String) throws -> UInt64 {
     guard let parsed = UInt64(raw) else {
-      throw ZingolibError.InvalidInput(message: "\(name) must be a u64: \"\(raw)\"")
+      throw ZingolibError.Failed(failure: .invalidInput, detail: "\(name) must be a u64: \"\(raw)\"")
     }
     return parsed
   }
@@ -1215,7 +1223,7 @@ class RPCModule: NSObject {
           ? stored
           : WalletFileFormat.decodeLegacyText(stored)
         guard let walletBytes else {
-          throw ZingolibError.Read(message: "the wallet file is not a wallet this build can read")
+          throw ZingolibError.Failed(failure: .read, detail: "the wallet file is not a wallet this build can read")
         }
         let salvaged = try readWalletRecoveryInfo(walletBytes: walletBytes)
         let fm = FileManager.default
@@ -1277,7 +1285,7 @@ class RPCModule: NSObject {
       FfiOutcome.of {
         let json = try JSONSerialization.data(withJSONObject: ["files": self.walletFileDiagnosis()])
         guard let text = String(data: json, encoding: .utf8) else {
-          throw ZingolibError.Read(message: "the wallet diagnosis does not encode as JSON text")
+          throw ZingolibError.Failed(failure: .read, detail: "the wallet diagnosis does not encode as JSON text")
         }
         return text
       }.settle(resolve: resolve, reject: reject)

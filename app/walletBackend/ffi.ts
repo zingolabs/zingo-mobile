@@ -20,6 +20,7 @@ const FFI_ERROR_CODES = [
   'Rescan',
   'Read',
   'Send',
+  'Transmission',
   'Shield',
   'SendAfterDeshield',
   'InvalidInput',
