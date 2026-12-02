@@ -44,8 +44,11 @@ export type ProbeAnswer =
   | { kind: 'answered'; latencyMs: number; height: number }
   | { kind: 'failed'; error: string };
 
+/** A sync launch the server failed is `failed`, and one the wallet failed is `faulted`. */
 export type SyncLaunch =
-  { kind: 'launched' } | { kind: 'failed'; error: string };
+  | { kind: 'launched' }
+  | { kind: 'failed'; error: string }
+  | { kind: 'faulted'; error: string };
 
 /** A level changes only on a full run, and between runs the last one holds. */
 const leveled = (state: ServerHealthState): ServerHealthState => {
@@ -98,6 +101,9 @@ export function recordSyncLaunch(
       syncFailures: 0,
       level: state.level === 'unusable' ? 'ok' : state.level,
     });
+  }
+  if (launch.kind === 'faulted') {
+    return { ...state, lastError: launch.error };
   }
   return leveled({
     ...state,
