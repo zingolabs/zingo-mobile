@@ -51,8 +51,9 @@ fun <T> refusedWithoutMixnet(what: String, attempt: () -> T): String? =
     try {
         val answered = attempt()
         throw AssertionError("the $what answered without a mixnet: $answered")
-    } catch (e: uniffi.zingo.ZingolibException.Mixnet) {
-        e.message
+    } catch (e: uniffi.zingo.ZingolibException.Failed) {
+        if (e.failure != uniffi.zingo.Failure.MIXNET) throw e
+        e.text()
     }
 
 object Seeds {
@@ -156,7 +157,7 @@ fun syncToCompletion(what: String, deadlineSeconds: Int, elapsedSeconds: () -> D
         }
         stopSyncAndWait()
     } catch (e: uniffi.zingo.ZingolibException) {
-        throw AssertionError("the sync of $what failed after ${elapsedSeconds()} s: ${e.message}: ${syncStatusOrReason()}", e)
+        throw AssertionError("the sync of $what failed after ${elapsedSeconds()} s: ${e.text()}: ${syncStatusOrReason()}", e)
     }
     println("\nSynced $what in ${(System.nanoTime() - syncStart) / 1e9} s")
 }
@@ -519,8 +520,9 @@ class ConfirmRefusesWithoutMixnet {
         val retry: String? = try {
             val txid = uniffi.zingo.confirm()
             throw AssertionError("a consumed proposal confirmed on retry: $txid")
-        } catch (e: uniffi.zingo.ZingolibException.Send) {
-            e.message
+        } catch (e: uniffi.zingo.ZingolibException.Failed) {
+            if (e.failure != uniffi.zingo.Failure.SEND) throw e
+            e.text()
         }
         println("\nRetry after the refusal:")
         println(retry)

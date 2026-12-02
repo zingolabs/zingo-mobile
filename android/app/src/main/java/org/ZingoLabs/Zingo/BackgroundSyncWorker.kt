@@ -150,7 +150,7 @@ class BackgroundSyncWorker(private val context: Context, workerParams: WorkerPar
             return Turn.Offline
         } catch (t: Throwable) {
             Log.i("SCHEDULED_TASK_RUN", "Run Sync error for wallet $id: $t")
-            return Turn.Failed("Run sync process KO.", "Run sync process KO. ${t.message ?: "Error: Unknown"}")
+            return Turn.Failed("Run sync process KO.", "Run sync process KO. ${FfiOutcome.messageOf(t) ?: "Error: Unknown"}")
         }
 
         while (true) {
@@ -176,7 +176,7 @@ class BackgroundSyncWorker(private val context: Context, workerParams: WorkerPar
             } catch (t: Throwable) {
                 Log.i("SCHEDULED_TASK_RUN", "Sync STATUS error for wallet $id: $t")
                 stopSyncAndWait()
-                return Turn.Failed("Status sync process KO.", "Status sync process KO. ${t.message ?: "Error: Unknown"}")
+                return Turn.Failed("Status sync process KO.", "Status sync process KO. ${FfiOutcome.messageOf(t) ?: "Error: Unknown"}")
             }
             try {
                 val status = JSONObject(syncStatusJson)

@@ -290,7 +290,7 @@ private func refusedWithoutMixnet<T>(_ what: String, _ attempt: () throws -> T) 
     do {
         let answered = try attempt()
         throw ChainFailure(description: "the \(what) answered without a mixnet: \(answered)")
-    } catch ZingolibError.Mixnet(let message) {
+    } catch ZingolibError.Failed(failure: .mixnet, detail: let message) {
         print("\nThe \(what) refused without a mixnet:\n\(message)")
         return message
     }
@@ -498,7 +498,7 @@ final class ConfirmRefusesWithoutMixnet: XCTestCase {
             let txid = try confirm()
             XCTFail("\nA consumed proposal confirmed on retry:\n\(txid)")
             return
-        } catch ZingolibError.Send(let message) {
+        } catch ZingolibError.Failed(failure: .send, detail: let message) {
             print("\nRetry after the refusal:\n\(message)")
         }
 
@@ -591,30 +591,31 @@ final class ExecuteParseAddressInvalid: XCTestCase {
 class FfiOutcomeTests: XCTestCase {
     // Every contract variant, paired with its stable rejection code.
     private let contractVariants: [(error: ZingolibError, code: String)] = [
-        (ZingolibError.LightclientNotInitialized(message: "boom"), "LightclientNotInitialized"),
-        (ZingolibError.LightclientLockPoisoned(message: "boom"), "LightclientLockPoisoned"),
-        (ZingolibError.Panic(message: "boom"), "Panic"),
-        (ZingolibError.Save(message: "boom"), "Save"),
-        (ZingolibError.Init(message: "boom"), "Init"),
-        (ZingolibError.Sync(message: "boom"), "Sync"),
-        (ZingolibError.Rescan(message: "boom"), "Rescan"),
-        (ZingolibError.Read(message: "boom"), "Read"),
-        (ZingolibError.Send(message: "boom"), "Send"),
-        (ZingolibError.Shield(message: "boom"), "Shield"),
-        (ZingolibError.SendAfterDeshield(message: "boom"), "SendAfterDeshield"),
-        (ZingolibError.InvalidInput(message: "boom"), "InvalidInput"),
-        (ZingolibError.Wallet(message: "boom"), "Wallet"),
-        (ZingolibError.Indexer(message: "boom"), "Indexer"),
-        (ZingolibError.Offline(message: "boom"), "Offline"),
-        (ZingolibError.SideChannelPoisoned(message: "boom"), "SideChannelPoisoned"),
-        (ZingolibError.MigrationNotInProgress(message: "boom"), "MigrationNotInProgress"),
-        (ZingolibError.MigrationAlreadyInProgress(message: "boom"), "MigrationAlreadyInProgress"),
-        (ZingolibError.MigrationConsentStale(message: "boom"), "MigrationConsentStale"),
-        (ZingolibError.MigrationCadenceFixed(message: "boom"), "MigrationCadenceFixed"),
-        (ZingolibError.MigrationSplit(message: "boom"), "MigrationSplit"),
-        (ZingolibError.Migration(message: "boom"), "Migration"),
-        (ZingolibError.Mixnet(message: "boom"), "Mixnet"),
-        (ZingolibError.WalletChainMismatch(message: "boom"), "WalletChainMismatch"),
+        (ZingolibError.LightclientNotInitialized, "LightclientNotInitialized"),
+        (ZingolibError.LightclientLockPoisoned, "LightclientLockPoisoned"),
+        (ZingolibError.Failed(failure: .panic, detail: "boom"), "Panic"),
+        (ZingolibError.Failed(failure: .save, detail: "boom"), "Save"),
+        (ZingolibError.Failed(failure: .`init`, detail: "boom"), "Init"),
+        (ZingolibError.Failed(failure: .sync, detail: "boom"), "Sync"),
+        (ZingolibError.Failed(failure: .rescan, detail: "boom"), "Rescan"),
+        (ZingolibError.Failed(failure: .read, detail: "boom"), "Read"),
+        (ZingolibError.Failed(failure: .send, detail: "boom"), "Send"),
+        (ZingolibError.Failed(failure: .shield, detail: "boom"), "Shield"),
+        (ZingolibError.Failed(failure: .sendAfterDeshield, detail: "boom"), "SendAfterDeshield"),
+        (ZingolibError.Failed(failure: .invalidInput, detail: "boom"), "InvalidInput"),
+        (ZingolibError.Failed(failure: .wallet, detail: "boom"), "Wallet"),
+        (ZingolibError.Failed(failure: .indexer, detail: "boom"), "Indexer"),
+        (ZingolibError.Offline, "Offline"),
+        (ZingolibError.SideChannelPoisoned, "SideChannelPoisoned"),
+        (ZingolibError.MigrationNotInProgress, "MigrationNotInProgress"),
+        (ZingolibError.MigrationAlreadyInProgress, "MigrationAlreadyInProgress"),
+        (ZingolibError.Failed(failure: .migrationConsentStale, detail: "boom"), "MigrationConsentStale"),
+        (ZingolibError.Failed(failure: .migrationCadenceFixed, detail: "boom"), "MigrationCadenceFixed"),
+        (ZingolibError.Failed(failure: .migrationSplit, detail: "boom"), "MigrationSplit"),
+        (ZingolibError.Failed(failure: .migration, detail: "boom"), "Migration"),
+        (ZingolibError.Failed(failure: .mixnet, detail: "boom"), "Mixnet"),
+        (ZingolibError.Failed(failure: .walletChainMismatch, detail: "boom"), "WalletChainMismatch"),
+        (ZingolibError.Transmission(detail: "boom", reject: NodeReject(code: -25, reason: "bad-txns")), "Transmission"),
     ]
 
     func testResolvedValuesPassThroughUnclassified() {
@@ -634,8 +635,8 @@ class FfiOutcomeTests: XCTestCase {
                 return XCTFail("Variant \(expectedCode) must reject on a thrown error")
             }
             XCTAssertEqual(code, expectedCode, "The rejection code is exactly the variant's name")
-            XCTAssertEqual(message, "boom", "The rejection message is the error's message, verbatim")
-            XCTAssertTrue(error is ZingolibError, "Variant \(expectedCode) must reject with its typed error")
+            XCTAssertEqual(message, failure.text(), "The rejection message is the whole text of the error")
+            XCTAssertEqual(error as? ZingolibError, failure, "Variant \(expectedCode) must reject with its typed error")
         }
     }
 
@@ -680,7 +681,7 @@ class FfiArgsTests: XCTestCase {
         ]
         for (raw, parse) in rejected {
             XCTAssertThrowsError(try parse(), "\"\(raw)\" must reject, never default") { error in
-                guard case ZingolibError.InvalidInput = error else {
+                guard case ZingolibError.Failed(failure: .invalidInput, detail: _) = error else {
                     return XCTFail("\"\(raw)\" must throw the typed InvalidInput, got \(error)")
                 }
             }
@@ -689,13 +690,13 @@ class FfiArgsTests: XCTestCase {
 
     func testTheRejectionMessageMatchesTheAndroidBridgeShape() {
         XCTAssertThrowsError(try FfiArgs.requiredU32("nope", name: "per_bucket")) { error in
-            guard case ZingolibError.InvalidInput(let message) = error else {
+            guard case ZingolibError.Failed(failure: .invalidInput, detail: let message) = error else {
                 return XCTFail("expected the typed InvalidInput, got \(error)")
             }
             XCTAssertEqual(message, "per_bucket must be a u32: \"nope\"")
         }
         XCTAssertThrowsError(try FfiArgs.requiredU64("nope", name: "spacing_ms")) { error in
-            guard case ZingolibError.InvalidInput(let message) = error else {
+            guard case ZingolibError.Failed(failure: .invalidInput, detail: let message) = error else {
                 return XCTFail("expected the typed InvalidInput, got \(error)")
             }
             XCTAssertEqual(message, "spacing_ms must be a u64: \"nope\"")

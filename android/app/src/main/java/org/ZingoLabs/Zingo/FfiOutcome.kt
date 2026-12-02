@@ -6,6 +6,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import uniffi.zingo.Failure
+import uniffi.zingo.ZingolibException
 
 /**
  * The outcome of an FFI call, classified by channel alone
@@ -26,29 +28,51 @@ sealed class FfiOutcome {
 
     data class Rejected(val code: String, val call: String, val error: Exception) : FfiOutcome()
 
-    fun settle(promise: Promise) {
+    fun settle(promise: Promise, text: (ZingolibException) -> String = ZingolibException::text) {
         when (this) {
             is Resolved -> promise.resolve(value)
             // The code is the stable variant name the JS layer switches
             // on; the message crosses verbatim, the shape the iOS bridge
             // rejects with.
-            is Rejected -> promise.reject(code, error.message ?: code, error)
+            is Rejected -> promise.reject(code, messageOf(error, text) ?: code, error)
         }
     }
 
     companion object {
-        /**
-         * The stable rejection code: the ZingolibError variant name, read
-         * off the generated exception subclass — uniffi names each
-         * subclass of the sealed ZingolibException exactly after its Rust
-         * variant, so a variant added in Rust is covered here without
-         * enumeration. The derivation is total: anything outside the
-         * typed family is "Unknown", except a full storage, "DiskFull".
-         */
         fun codeOf(error: Exception): String = when (error) {
-            is uniffi.zingo.ZingolibException -> error.javaClass.simpleName
+            is ZingolibException.Failed -> failureCode(error.failure)
+            is ZingolibException -> error.javaClass.simpleName
             is DiskFullException -> "DiskFull"
             else -> "Unknown"
+        }
+
+        fun failureCode(failure: Failure): String = when (failure) {
+            Failure.PANIC -> "Panic"
+            Failure.SAVE -> "Save"
+            Failure.INIT -> "Init"
+            Failure.SYNC -> "Sync"
+            Failure.RESCAN -> "Rescan"
+            Failure.READ -> "Read"
+            Failure.SEND -> "Send"
+            Failure.SHIELD -> "Shield"
+            Failure.SEND_AFTER_DESHIELD -> "SendAfterDeshield"
+            Failure.INVALID_INPUT -> "InvalidInput"
+            Failure.WALLET -> "Wallet"
+            Failure.INDEXER -> "Indexer"
+            Failure.MIGRATION_CONSENT_STALE -> "MigrationConsentStale"
+            Failure.MIGRATION_CADENCE_FIXED -> "MigrationCadenceFixed"
+            Failure.MIGRATION_SPLIT -> "MigrationSplit"
+            Failure.MIGRATION -> "Migration"
+            Failure.MIXNET -> "Mixnet"
+            Failure.WALLET_CHAIN_MISMATCH -> "WalletChainMismatch"
+        }
+
+        fun messageOf(
+            error: Throwable,
+            text: (ZingolibException) -> String = ZingolibException::text,
+        ): String? = when (error) {
+            is ZingolibException -> text(error)
+            else -> error.message
         }
 
         fun of(call: String, ffi: () -> Any?): FfiOutcome = try {

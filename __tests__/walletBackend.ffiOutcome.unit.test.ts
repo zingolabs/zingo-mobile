@@ -21,7 +21,7 @@ jest.mock('@app/RPCModule', () => {
 });
 
 import RPCModule from '@app/RPCModule';
-import { FfiResult } from '@app/walletBackend/ffi';
+import { FfiResult, toFfiError } from '@app/walletBackend/ffi';
 import {
   createNewWallet,
   loadExistingWallet,
@@ -83,6 +83,18 @@ describe('init family wrappers pass resolutions through and type rejections', ()
     await expect(call()).resolves.toEqual({
       ok: false,
       error: { code: 'Unknown', message: 'bridge exploded' },
+    });
+  });
+});
+
+describe('a failed transmission rejects under its own code', () => {
+  it('Transmission', () => {
+    const rejection = Object.assign(new Error('Error: transmission: refused'), {
+      code: 'Transmission',
+    });
+    expect(toFfiError(rejection)).toEqual({
+      code: 'Transmission',
+      message: 'Error: transmission: refused',
     });
   });
 });

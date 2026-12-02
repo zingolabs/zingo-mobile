@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import uniffi.zingo.Failure
 import uniffi.zingo.ZingolibException
 
 /**
@@ -37,24 +38,25 @@ class FfiArgsTest {
             "18446744073709551616" to { FfiArgs.requiredU64("18446744073709551616", "spacing_ms") },
         )
         for ((raw, parse) in rejected) {
-            assertThrows(
+            val thrown = assertThrows(
                 "\"$raw\" must reject as the typed InvalidInput",
-                ZingolibException.InvalidInput::class.java,
+                ZingolibException.Failed::class.java,
             ) { parse() }
+            assertEquals(Failure.INVALID_INPUT, thrown.failure)
         }
     }
 
     @Test
     fun theRejectionMessageMatchesTheIosBridgeShape() {
-        val u32 = assertThrows(ZingolibException.InvalidInput::class.java) {
+        val u32 = assertThrows(ZingolibException.Failed::class.java) {
             FfiArgs.requiredU32("nope", "per_bucket")
         }
-        assertEquals("per_bucket must be a u32: \"nope\"", u32.message)
+        assertEquals("per_bucket must be a u32: \"nope\"", u32.detail)
 
-        val u64 = assertThrows(ZingolibException.InvalidInput::class.java) {
+        val u64 = assertThrows(ZingolibException.Failed::class.java) {
             FfiArgs.requiredU64("nope", "spacing_ms")
         }
-        assertEquals("spacing_ms must be a u64: \"nope\"", u64.message)
+        assertEquals("spacing_ms must be a u64: \"nope\"", u64.detail)
     }
 
     @Test
