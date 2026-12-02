@@ -10,6 +10,7 @@ import Tag from '@ui/widgets/Tag';
 import { showsPastFiat } from '@app/price/fiatQuote';
 import { Linking, View } from 'react-native';
 import { useAmountReveal } from '@ui/widgets/PrivateAmount';
+import { maskName } from '@app/utils/reveal';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -117,7 +118,10 @@ const ValueTransferDetail: React.FunctionComponent<
         return t('history.rejection');
       default:
         return contact
-          ? t('history.sent-to').replace('{name}', contact.label)
+          ? t('history.sent-to').replace(
+              '{name}',
+              amounts.hidden ? maskName(contact.label) : contact.label,
+            )
           : t('history.sent');
     }
   })();

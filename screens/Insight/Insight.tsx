@@ -41,7 +41,7 @@ import Header from '@ui/widgets/Header';
 import ActivityChart from '@screens/Insight/components/ActivityChart';
 import Donut from '@screens/Insight/components/Donut';
 import { useTimedReveal } from '@app/hooks/useTimedReveal';
-import { mask } from '@app/utils/reveal';
+import { mask, maskName } from '@app/utils/reveal';
 import {
   buildInsight,
   Group,
@@ -171,8 +171,13 @@ const Insight: React.FunctionComponent<InsightProps> = ({ navigation }) => {
   const name = (group: Group): string =>
     group.kind === 'others'
       ? (translate('insight.others') as string)
-      : group.name ||
-        (privacy ? mask(group.address) : Utils.trimToSmall(group.address, 7));
+      : group.name
+        ? privacy
+          ? maskName(group.name)
+          : group.name
+        : privacy
+          ? mask(group.address)
+          : Utils.trimToSmall(group.address, 7);
 
   const pickMetric = (next: Metric) => {
     if (next === metric) {

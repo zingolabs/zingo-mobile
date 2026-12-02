@@ -84,3 +84,15 @@ test('Tests that the line counts follow the length of the text when the text is 
     addressLines('u'.repeat(90)),
   ]).toEqual([0, 2, 3]);
 });
+
+test('Tests that a contact name keeps only its first letter when privacy masks it, and an address keeps the shared mask.', () => {
+  const name: Field = { text: 'Panga', lines: 1, trims: false };
+  expect(textView(name, true, false, true)).toEqual({
+    kind: 'masked',
+    text: 'P.....',
+  });
+  expect(textView(name, true, false)).toEqual({
+    kind: 'masked',
+    text: 'Pa.....',
+  });
+});

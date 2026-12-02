@@ -1,4 +1,4 @@
-import { chunks, mask, trim } from '@app/utils/reveal';
+import { chunks, mask, maskName, trim } from '@app/utils/reveal';
 
 const TRIM_KEEP = 7;
 const ADDRESS_SHORT = 50;
@@ -28,11 +28,12 @@ export const labelLines = (label: string): number =>
       ? 1
       : label.length / LABEL_LINE;
 
-/** The form in which a field shows for a privacy mode and a reveal. */
+/** The form in which a field shows for a privacy mode and a reveal; a name keeps only its first letter. */
 export const textView = (
   field: Field,
   privacy: boolean,
   revealed: boolean,
+  name: boolean = false,
 ): TextView =>
   revealed
     ? {
@@ -40,7 +41,7 @@ export const textView = (
         lines: chunks(field.text, Math.round(field.lines)),
       }
     : privacy
-      ? { kind: 'masked', text: mask(field.text) }
+      ? { kind: 'masked', text: name ? maskName(field.text) : mask(field.text) }
       : field.trims
         ? { kind: 'trimmed', text: trim(field.text, TRIM_KEEP) }
         : { kind: 'full', lines: [field.text] };

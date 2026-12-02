@@ -66,28 +66,28 @@ describe('AddressItem - privacy', () => {
   test('Tests that the contact label shows its mask when privacy is on.', () => {
     render(item());
 
-    expect(screen.getByText('pe.....')).toBeTruthy();
+    expect(screen.getByText('p.....')).toBeTruthy();
     expect(screen.queryByText('pepe')).toBeNull();
   });
 
   test('Tests that the contact label shows in full when it is tapped, and shows its mask again when the reveal time ends.', () => {
     render(item());
 
-    fireEvent.press(screen.getByText('pe.....'));
+    fireEvent.press(screen.getByText('p.....'));
     expect(screen.getByText('pepe')).toBeTruthy();
 
     advance(REVEAL_MS);
-    expect(screen.getByText('pe.....')).toBeTruthy();
+    expect(screen.getByText('p.....')).toBeTruthy();
   });
 
   test('Tests that the ZNS alias shows in full when it is tapped, and shows its mask again when the reveal time ends.', () => {
     render(item({ address: UNKNOWN, znsAlias: ALIAS }));
 
-    fireEvent.press(screen.getByText('ZNS: pe.....'));
+    fireEvent.press(screen.getByText('ZNS: p.....'));
     expect(screen.getByText(`ZNS: ${ALIAS}`)).toBeTruthy();
 
     advance(REVEAL_MS);
-    expect(screen.getByText('ZNS: pe.....')).toBeTruthy();
+    expect(screen.getByText('ZNS: p.....')).toBeTruthy();
   });
 
   test('Tests that a new contact shows its mask when the ZNS alias of the same item was revealed before the contact was saved.', () => {
@@ -96,10 +96,10 @@ describe('AddressItem - privacy', () => {
       item({ address, znsAlias: ALIAS }, { addressBook: [] }),
     );
 
-    fireEvent.press(screen.getByText('ZNS: pe.....'));
+    fireEvent.press(screen.getByText('ZNS: p.....'));
     rerender(item({ address, znsAlias: ALIAS }));
 
-    expect(screen.getByText('pe.....')).toBeTruthy();
+    expect(screen.getByText('p.....')).toBeTruthy();
     expect(screen.queryByText('pepe')).toBeNull();
   });
 
@@ -118,6 +118,6 @@ describe('AddressItem - privacy', () => {
     fireEvent.press(screen.getByText(/^a conta/));
     rerender(item({}, { addressBook: book }));
 
-    expect(screen.getByText('a .....')).toBeTruthy();
+    expect(screen.getByText('a.....')).toBeTruthy();
   });
 });
