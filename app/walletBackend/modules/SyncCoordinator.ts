@@ -26,13 +26,15 @@ import {
 } from '@app/walletBackend/config/WalletBackendConfig';
 import { DataService } from './DataService';
 import { changeServer, doSave } from '@app/walletBackend/utils/walletUtils';
+import { toFfiError } from '@app/walletBackend/ffi';
 import {
   spendInFlight,
   stopSyncAndWait,
 } from '@app/walletBackend/utils/syncBracket';
 
-// zingolib's refusal to sync a client that has no indexer configured.
-const INDEXERLESS = /no indexer configured/i;
+/** Whether a sync launch rejection reports a wallet with no indexer. */
+export const lacksIndexer = (rejection: unknown): boolean =>
+  toFfiError(rejection).code === 'Offline';
 
 export class SyncCoordinator {
   config: WalletBackendConfig;
@@ -259,7 +261,7 @@ export class SyncCoordinator {
       // runSyncProcess and runRescanProcess reject on failure (typed FFI
       // errors); this catch owns the error path for both.
       const { server } = this.config;
-      if (INDEXERLESS.test(String(error)) && server.kind === 'remote') {
+      if (lacksIndexer(error) && server.kind === 'remote') {
         // The wallet opened without an indexer because its server did not
         // answer then (leaving Offline mode on a network that was still
         // coming up). Attach the server again; the next tick syncs. Not an
