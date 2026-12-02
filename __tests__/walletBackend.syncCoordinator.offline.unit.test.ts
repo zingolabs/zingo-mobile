@@ -100,6 +100,19 @@ describe('the sync follows the session connectivity', () => {
       [{ kind: 'failed', error: 'Error: boom' }],
     ]);
   });
+
+  it('Tests that the launch is reported as faulted when it rejects with the Panic code', async () => {
+    const { coordinator, onSyncLaunch } = coordinatorFor(ONLINE);
+    mockedBridge.runSyncProcess.mockRejectedValueOnce(
+      Object.assign(new Error('the launch ended'), { code: 'Panic' }),
+    );
+
+    await coordinator.refreshSync();
+
+    expect(onSyncLaunch).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'faulted' }),
+    );
+  });
 });
 
 // Leaving Offline on a network still coming up can open the wallet with no
