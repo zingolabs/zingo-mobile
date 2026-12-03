@@ -639,7 +639,8 @@
     "back-to-zingo": "Zingo’ya dön",
     "done": "Tamam",
     "view-transaction": "İşlemi görüntüle",
-    "view-transactions": "İşlemleri görüntüle"
+    "view-transactions": "İşlemleri görüntüle",
+    "save-tag": "Etiketi kaydet"
   },
   "receive": {
     "u-title": "Korumalı",

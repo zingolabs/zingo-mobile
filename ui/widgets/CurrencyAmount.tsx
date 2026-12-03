@@ -62,6 +62,7 @@ const TintedText: React.FunctionComponent<{
   return (
     <Animated.Text
       maxFontSizeMultiplier={fontScaleBody}
+      textBreakStrategy="simple"
       style={[
         {
           color: base,
@@ -132,6 +133,7 @@ const CurrencyAmount: React.FunctionComponent<CurrencyAmountProps> = ({
           {privacyHigh ? (
             <Text
               maxFontSizeMultiplier={fontScaleBody}
+              textBreakStrategy="simple"
               style={{
                 color: baseColor,
                 fontSize: AMOUNT_SIZE,
@@ -153,6 +155,7 @@ const CurrencyAmount: React.FunctionComponent<CurrencyAmountProps> = ({
           ) : (
             <Text
               maxFontSizeMultiplier={fontScaleBody}
+              textBreakStrategy="simple"
               style={{
                 color: baseColor,
                 fontSize: AMOUNT_SIZE,

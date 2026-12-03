@@ -6,7 +6,12 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import {
+  GestureResponderEvent,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 /** What a tooltip asks its host to draw, and how to tell it the bubble closed. */
 export type TooltipSpec = {
@@ -25,6 +30,9 @@ type TooltipHostValue = {
   /** Takes the bubble of `owner` away, if it is the one showing. */
   hide: (owner: object) => void;
 };
+
+/** How far a finger travels before the touch counts as a drag. */
+const DRAG_SLOP = 10;
 
 export const TooltipHostContext = createContext<TooltipHostValue | null>(null);
 
@@ -63,6 +71,18 @@ export default function TooltipHost({
     current?.onClose();
   }, [apply]);
 
+  const touchAt = useRef({ x: 0, y: 0 });
+  const touchStarted = (e: GestureResponderEvent) => {
+    touchAt.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+  };
+  const touchMoved = (e: GestureResponderEvent) => {
+    const dx = e.nativeEvent.pageX - touchAt.current.x;
+    const dy = e.nativeEvent.pageY - touchAt.current.y;
+    if (Math.hypot(dx, dy) > DRAG_SLOP) {
+      dismiss();
+    }
+  };
+
   const value = useMemo<TooltipHostValue>(
     () => ({
       hostRef,
@@ -92,7 +112,8 @@ export default function TooltipHost({
         style={
           center ? { flexGrow: 1, justifyContent: 'center' } : { flexGrow: 1 }
         }
-        onTouchMove={spec ? dismiss : undefined}
+        onTouchStart={spec ? touchStarted : undefined}
+        onTouchMove={spec ? touchMoved : undefined}
         onLayout={e =>
           setSize({
             width: e.nativeEvent.layout.width,

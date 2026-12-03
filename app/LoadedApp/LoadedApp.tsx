@@ -1056,6 +1056,11 @@ export class LoadedAppClass extends Component<
       },
     );
 
+    /** A return to the foreground before the listener above existed went unseen, so the price is released here, past the start gate. */
+    if (AppState.currentState === AppStateStatusEnum.active) {
+      priceFetcherStore.foregroundReturned();
+    }
+
     this.linkReady = true;
     this.deliverLink();
 
