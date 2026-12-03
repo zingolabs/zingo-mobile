@@ -1,13 +1,13 @@
-import { swapMixnetGet } from '@app/swap/swapHttp';
+import { swapHttpRequest } from '@app/swap/swapHttp';
 import {
   fetchMayaShieldedMemoTarget,
   memoWithRefundAddress,
   shieldedMemoAddressFromSwap,
 } from '@app/swap/mayaShieldedMemo';
 
-jest.mock('@app/swap/swapHttp', () => ({ swapMixnetGet: jest.fn() }));
+jest.mock('@app/swap/swapHttp', () => ({ swapHttpRequest: jest.fn() }));
 
-const http = swapMixnetGet as jest.MockedFunction<typeof swapMixnetGet>;
+const http = swapHttpRequest as jest.MockedFunction<typeof swapHttpRequest>;
 
 const VAULT = 't1bRYLAuvtUspdxYJmYSHtoHVYbzDNHpy6r';
 const UA =

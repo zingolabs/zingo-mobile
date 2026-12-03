@@ -1,8 +1,8 @@
 import { MidgardClient } from '@app/swap/MidgardClient';
 import { SwapKitProviderEnum } from '@app/swap/enums/SwapKitProviderEnum';
-import { swapMixnetGet } from '@app/swap/swapHttp';
+import { swapHttpRequest } from '@app/swap/swapHttp';
 
-jest.mock('@app/swap/swapHttp', () => ({ swapMixnetGet: jest.fn() }));
+jest.mock('@app/swap/swapHttp', () => ({ swapHttpRequest: jest.fn() }));
 
 const DESTINATION = 't1UZUBfxEMJ23fXTiaUoi7xLbbHaZX4Gz2b';
 const MEMO = `=:z:${DESTINATION}:1432872/1/0:-_/zio:15/50`;
@@ -10,7 +10,7 @@ const IN = 'F46AF7C2DF153D979DEA69CC28E890C9699FE3FA625B2B7364F708D914FA0187';
 const OUT = 'EFA1CD580ADA5656E7AEB0829E3ADA3BDAC80498E700C6825A7C3C63FE6641FB';
 
 const answer = (action: Record<string, unknown>) =>
-  (swapMixnetGet as jest.Mock).mockResolvedValue({
+  (swapHttpRequest as jest.Mock).mockResolvedValue({
     ok: true,
     status: 200,
     text: JSON.stringify({

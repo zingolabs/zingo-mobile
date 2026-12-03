@@ -1,4 +1,4 @@
-import { swapMixnetGet } from './swapHttp';
+import { swapHttpRequest } from './swapHttp';
 import { SwapResponseType } from './types/SwapResponseType';
 
 /**
@@ -20,8 +20,7 @@ export type ShieldedMemoTarget = {
 
 const MAYANODE_INBOUND_URL =
   'https://mayanode.mayachain.info/mayachain/inbound_addresses';
-/** Each mixnet fetch spends about ten seconds building its client. */
-const MAYANODE_TIMEOUT_MS = 30 * 1000;
+const MAYANODE_TIMEOUT_MS = 10 * 1000;
 
 /** An Orchard memo holds 512 bytes. */
 export const SHIELDED_MEMO_MAX_BYTES = 512;
@@ -44,7 +43,8 @@ type InboundAddress = {
  */
 export async function fetchMayaShieldedMemoTarget(): Promise<ShieldedMemoTarget | null> {
   try {
-    const response = await swapMixnetGet({
+    const response = await swapHttpRequest({
+      method: 'GET',
       url: MAYANODE_INBOUND_URL,
       timeoutMs: MAYANODE_TIMEOUT_MS,
     });
