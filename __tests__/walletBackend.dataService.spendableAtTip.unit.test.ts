@@ -84,3 +84,18 @@ test('Tests that the spendable balance read at the tip stays while zingolib stil
 
   expect(lastSpendable(onBalanceChanged)).toBe(0.5);
 });
+
+test('Tests that a spendable balance zingolib gives during a first sync holds through a 0 read while blocks are still left to scan. pepper-sync scans the tip first, so tip notes are spendable before the historic scan ends.', async () => {
+  const { service, onBalanceChanged } = serviceAt(900, 1000);
+  bridge.statusSyncInfo.mockResolvedValue(
+    JSON.stringify({
+      scan_ranges: [{ priority: 'Historic', start_block: 1, end_block: 899 }],
+    }),
+  );
+  spendable(20_000_000);
+  await service.fetchTotalBalance();
+  spendable(0);
+  await service.fetchTotalBalance();
+
+  expect(lastSpendable(onBalanceChanged)).toBe(0.2);
+});

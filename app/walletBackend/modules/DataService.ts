@@ -64,7 +64,7 @@ export class DataService {
   lastServerBlockHeight: number = 0;
   /** The tip the published lists counted their confirmations at. */
   listTip: { kind: 'none' } | { kind: 'at'; tip: number } = { kind: 'none' };
-  /** The spendable balance read at the tip, kept while a newer block is scanned. */
+  /** The last spendable balance zingolib gave above 0, or with nothing left to scan. */
   spendableAtTip: { kind: 'none' } | { kind: 'read'; zats: number } = {
     kind: 'none',
   };
@@ -281,22 +281,20 @@ export class DataService {
   }
 
   /**
-   * The spendable balance to show: the one just read at the tip, or the last
-   * tip reading while zingolib still has blocks to scan, whose notes count as
-   * possibly spent until the scan ends.
+   * The spendable balance to show: the one just read, unless it is a 0 read
+   * while zingolib still has blocks to scan, whose notes count as possibly spent
+   * until the scan ends; that 0 shows the last reading instead.
    */
   private spendableShown(zats: number, pending: boolean): number {
     const scanning =
       pending ||
       (this.lastWalletBlockHeight > 0 &&
         this.lastServerBlockHeight > this.lastWalletBlockHeight);
-    if (scanning && this.spendableAtTip.kind === 'read') {
-      return this.spendableAtTip.zats;
-    }
-    if (!scanning) {
+    if (zats > 0 || !scanning) {
       this.spendableAtTip = { kind: 'read', zats };
+      return zats;
     }
-    return zats;
+    return this.spendableAtTip.kind === 'read' ? this.spendableAtTip.zats : 0;
   }
 
   /** Counts the lists again once the known tip moved from the one they were counted at. */
