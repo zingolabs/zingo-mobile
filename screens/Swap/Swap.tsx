@@ -673,10 +673,10 @@ const Swap: React.FunctionComponent<SwapProps> = ({
                     usdMode
                       ? fiatFigure(
                           rate.currency,
-                          toFiatText(String(form.maxSpendableForSwap), price) ||
+                          toFiatText(String(spendable), price) ||
                             Utils.parseNumberFloatToStringLocale(0, 2),
                         )
-                      : `${formatAmountForDisplay(String(form.maxSpendableForSwap))} ${info.currencyName}`
+                      : `${formatAmountForDisplay(String(spendable))} ${info.currencyName}`
                   }
                   onUseMax={() =>
                     onChangeAmountText(
