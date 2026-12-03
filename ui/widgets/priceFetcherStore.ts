@@ -134,7 +134,6 @@ async function timed<T extends { kind: string }>(
 }
 
 /** Asks zingolib for the USD price and, for another currency, the mixnet sources for that one too. */
-
 async function quoteIn(currency: FiatCode): Promise<Quote> {
   if (currency === 'USD') {
     const usd = await timed('USD', getZecPrice());
