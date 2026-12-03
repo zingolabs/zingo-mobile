@@ -26,7 +26,10 @@ import {
   noteHeights,
   resetFreshness,
 } from '@app/walletBackend/utils/syncFreshness';
-import { scanPending } from '@app/walletBackend/utils/scanPending';
+import {
+  describeRanges,
+  pendingRanges,
+} from '@app/walletBackend/utils/scanPending';
 import RPCModule from '@app/RPCModule';
 import { RPCUnifiedAddressType } from '@app/walletBackend/types/RPCUnifiedAddressType';
 import { RPCBalancesType } from '@app/walletBackend/types/RPCBalancesType';
@@ -110,7 +113,7 @@ export class DataService {
       const start = Date.now();
       const spendableStr: string =
         await RPCModule.getSpendableBalanceTotalInfo();
-      const pending = await scanPending();
+      const pending = await pendingRanges();
       if (Date.now() - start > 4000) {
         console.log(
           '=========================================== > spendable balance - ',
@@ -138,6 +141,17 @@ export class DataService {
         return;
       }
       const balanceJSON: RPCBalancesType = await JSON.parse(balanceStr);
+      const readZats: number = spendableJSON.spendable_balance || 0;
+      const shownZats: number = this.spendableShown(
+        readZats,
+        pending.length > 0,
+      );
+      console.log(
+        'SPENDABLE',
+        `wallet ${this.lastWalletBlockHeight} server ${this.lastServerBlockHeight}`,
+        `left ${describeRanges(pending)}`,
+        readZats > 0 ? 'read above 0' : shownZats > 0 ? '0 held' : '0 shown',
+      );
 
       const balance: TotalBalanceClass = {
         totalOrchardBalance: (balanceJSON.total_orchard_balance || 0) / 10 ** 8,
@@ -154,9 +168,7 @@ export class DataService {
           (balanceJSON.confirmed_sapling_balance || 0) / 10 ** 8,
         confirmedTransparentBalance:
           (balanceJSON.confirmed_transparent_balance || 0) / 10 ** 8,
-        totalSpendableBalance:
-          this.spendableShown(spendableJSON.spendable_balance || 0, pending) /
-          10 ** 8,
+        totalSpendableBalance: shownZats / 10 ** 8,
       };
       this.config.onBalanceChanged(balance);
     } catch (error) {
