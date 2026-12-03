@@ -121,17 +121,30 @@ function scheduleAuto(): void {
   emit();
 }
 
+/** Times one price call over the mixnet and logs how long it took and whether it answered. */
+async function timed<T extends { kind: string }>(
+  label: string,
+  call: Promise<T>,
+): Promise<T> {
+  const start = Date.now();
+  console.log('PRICE', label, 'asked');
+  const outcome = await call;
+  console.log('PRICE', label, outcome.kind, `${Date.now() - start} ms`);
+  return outcome;
+}
+
 /** Asks zingolib for the USD price and, for another currency, the mixnet sources for that one too. */
+
 async function quoteIn(currency: FiatCode): Promise<Quote> {
   if (currency === 'USD') {
-    const usd = await getZecPrice();
+    const usd = await timed('USD', getZecPrice());
     return usd.kind === 'zecPrice'
       ? { kind: 'quote', price: usd.usd, usd: usd.usd }
       : usd;
   }
   const [fiat, usd] = await Promise.all([
-    fetchFiatPrice(currency),
-    getZecPrice(),
+    timed(currency, fetchFiatPrice(currency)),
+    timed('USD', getZecPrice()),
   ]);
   return fiat.kind === 'fiatPrice'
     ? {
