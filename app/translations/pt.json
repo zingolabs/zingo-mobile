@@ -639,7 +639,8 @@
     "back-to-zingo": "Voltar ao Zingo",
     "done": "Concluído",
     "view-transaction": "Ver transação",
-    "view-transactions": "Ver transações"
+    "view-transactions": "Ver transações",
+    "save-tag": "Salvar etiqueta"
   },
   "receive": {
     "u-title": "Blindadas",

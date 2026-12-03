@@ -60,6 +60,8 @@ type RecipientFieldProps = {
   onScan: () => void;
   scanRef: React.RefObject<View | null>;
   onSaveContact: () => void;
+  /** The address is one of this wallet's: saving it tags it instead of making a contact. */
+  own: boolean;
   /** The book button is off while the field is being replaced. */
   busy: boolean;
 };
@@ -89,6 +91,7 @@ export default function RecipientField({
   onScan,
   scanRef,
   onSaveContact,
+  own,
   busy,
 }: RecipientFieldProps) {
   const { translate, addressBook } = useContext(ContextAppLoaded);
@@ -145,7 +148,7 @@ export default function RecipientField({
         variant="text"
         size="small"
         inline
-        title={t('swap.save-contact')}
+        title={own ? t('send.save-tag') : t('swap.save-contact')}
         onPress={onSaveContact}
       />
     </View>

@@ -639,7 +639,8 @@
     "back-to-zingo": "Вернуться в Zingo",
     "done": "Готово",
     "view-transaction": "Открыть транзакцию",
-    "view-transactions": "Открыть транзакции"
+    "view-transactions": "Открыть транзакции",
+    "save-tag": "Сохранить тег"
   },
   "receive": {
     "u-title": "Защищёный",

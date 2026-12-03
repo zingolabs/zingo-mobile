@@ -60,6 +60,7 @@ import { hasUnconfirmedFunds } from '@app/wallet/classes';
 import { isZnsAlias, resolveZnsName } from '@app/uris/resolveZnsName';
 import {
   getSpendableBalanceWithAddress,
+  isWalletAddress,
   sendAllPreview,
   sendPreview,
 } from '@app/walletBackend';
@@ -156,6 +157,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
 
   const [memoEnabled, setMemoEnabled] = useState<boolean>(false);
   const [validAddress, setValidAddress] = useState<number>(0); // 1 - OK, 0 - Empty, -1 - KO
+  const [ownAddress, setOwnAddress] = useState<boolean>(false);
   // A ZNS alias the indexer does not know. Reported in place of the
   // invalid-address text, which would be wrong: the address is not malformed,
   // the name simply is not registered.
@@ -626,6 +628,22 @@ const Send: React.FunctionComponent<SendProps> = () => {
       calculateSpendableBalance(addressText);
     }
   }, [calculateSpendableBalance, addressText]);
+
+  useEffect(() => {
+    if (validAddress !== 1) {
+      setOwnAddress(false);
+      return;
+    }
+    let current = true;
+    isWalletAddress(addressText).then(own => {
+      if (current) {
+        setOwnAddress(own);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [addressText, validAddress]);
 
   // Zcash Name Service: a name in the recipient field ("maria" or
   // "maria.zec") is looked up after a pause and shown in the results box
@@ -1122,6 +1140,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
                   onOpenBook={openBook}
                   onScan={setQrcodeModalShow}
                   scanRef={scanButton}
+                  own={ownAddress}
                   onSaveContact={() =>
                     launchAddTagModal(
                       addressText,

@@ -639,7 +639,8 @@
     "back-to-zingo": "Back to Zingo",
     "done": "Done",
     "view-transaction": "View transaction",
-    "view-transactions": "View transactions"
+    "view-transactions": "View transactions",
+    "save-tag": "Save tag"
   },
   "receive": {
     "u-title": "Shielded",
