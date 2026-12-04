@@ -47,6 +47,10 @@ A release line is a branch `release/zingo-X.Y.Z`, created from a tag, that
 holds fixes for that version and nothing else. It merges back into `dev`
 after each candidate and is deleted once its release is tagged.
 
+`zingo-beta-X.Y.Z-B` and `zingo-X.Y.Z-P` are tags, each on the commit its
+build was made from. The beta a tester has installed is the beta of its
+tag. The branches are `dev` and the release lines.
+
 The mobile lead chooses `X.Y.Z`: a patch for a hotfix, a minor for a
 release from `dev`, and a major when the app changes as a whole, as 3.0.0
 did.
