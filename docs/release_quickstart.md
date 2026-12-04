@@ -1,7 +1,9 @@
 # Release Quickstart
 
 This document covers shipping new versions of Zingo to both stores, on both
-production and beta channels.
+production and beta channels. [SOP001](sop/SOP001-release.md) says which
+commit each release runs on: a prod release is a beta that testers passed,
+and a hotfix runs on a release line.
 
 ## Channel architecture
 
