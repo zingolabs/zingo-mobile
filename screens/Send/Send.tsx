@@ -6,8 +6,14 @@ import React, {
   useCallback,
   useRef,
   useMemo,
+  useSyncExternalStore,
 } from 'react';
 import TitleBar from '@ui/widgets/TitleBar';
+import { scanPending } from '@app/walletBackend/utils/scanPending';
+import {
+  getFreshness,
+  subscribeFreshness,
+} from '@app/walletBackend/utils/syncFreshness';
 import {
   View,
   Keyboard,
@@ -54,6 +60,7 @@ import { hasUnconfirmedFunds } from '@app/wallet/classes';
 import { isZnsAlias, resolveZnsName } from '@app/uris/resolveZnsName';
 import {
   getSpendableBalanceWithAddress,
+  isWalletAddress,
   sendAllPreview,
   sendPreview,
 } from '@app/walletBackend';
@@ -150,6 +157,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
 
   const [memoEnabled, setMemoEnabled] = useState<boolean>(false);
   const [validAddress, setValidAddress] = useState<number>(0); // 1 - OK, 0 - Empty, -1 - KO
+  const [ownAddress, setOwnAddress] = useState<boolean>(false);
   // A ZNS alias the indexer does not know. Reported in place of the
   // invalid-address text, which would be wrong: the address is not malformed,
   // the name simply is not registered.
@@ -240,6 +248,11 @@ const Send: React.FunctionComponent<SendProps> = () => {
   /** Each calculation takes a number; a reply that is no longer the latest is dropped. */
   const feeCalculationGenRef = useRef<number>(0);
   const spendableGenRef = useRef<number>(0);
+  /** The last spendable read for an address while zingolib had nothing left to scan. */
+  const spendableAtTipRef = useRef<{ address: string; zec: number }>({
+    address: '',
+    zec: 0,
+  });
   const { decimalSeparator } = getNumberFormatSettings();
   useDismissSheetsOnBlur();
   const sheetSlideStyle = useOptionsPanelSheetSlide();
@@ -263,6 +276,11 @@ const Send: React.FunctionComponent<SendProps> = () => {
   // spendable query — a proposal, and since send-all sizing landed a costly
   // one — from running again for a balance that did not move.
   const spendableTotal = totalBalance ? totalBalance.totalSpendableBalance : 0;
+  /** The height the wallet has scanned to: the fee is asked again once a new block is scanned, not as soon as it appears. */
+  const walletHeight = useSyncExternalStore(
+    subscribeFreshness,
+    () => getFreshness().walletHeight,
+  );
 
   const defaultValuesSpendableMaxAmount = useCallback((): void => {
     setSpendable(spendableTotal);
@@ -360,14 +378,25 @@ const Send: React.FunctionComponent<SendProps> = () => {
       }
 
       if (!runPropose.ok) {
-        // snack with error
+        if (
+          (await scanPending()) ||
+          feeCalculationGenRef.current !== generation
+        ) {
+          return;
+        }
         setProposeSendLastError(runPropose.error.message);
       } else {
         try {
           let runProposeJson: RPCSendProposeType;
           runProposeJson = await JSON.parse(runPropose.value);
           if (runProposeJson.error) {
-            // snack with error — the error message already reaches the UI via
+            if (
+              (await scanPending()) ||
+              feeCalculationGenRef.current !== generation
+            ) {
+              return;
+            }
+            // The error message already reaches the UI via
             // setProposeSendLastError; do not mirror to console (Audit Issue K).
             setProposeSendLastError(runProposeJson.error);
           } else {
@@ -411,14 +440,14 @@ const Send: React.FunctionComponent<SendProps> = () => {
       maxAmount,
       somePending,
       stillConfirming,
-      info.latestBlock,
+      walletHeight,
     ],
     // The App have to re-calculate de fee if some of these data changed:
     // - spendable
     // - maxAmount
     // - somePending
     // - stillConfirming
-    // - info.latestBlock
+    // - walletHeight
   );
 
   const calculateSpendableBalance = useCallback(
@@ -444,9 +473,9 @@ const Send: React.FunctionComponent<SendProps> = () => {
       if (spendableGenRef.current !== generation) {
         return;
       }
+      let readError = '';
       if (!runSpendableBalance.ok) {
-        // snack with error
-        setSpendableBalanceLastError(runSpendableBalance.error.message);
+        readError = runSpendableBalance.error.message;
       } else {
         try {
           const runSpendableBalanceJson: RPCSpendablebalanceType =
@@ -455,16 +484,35 @@ const Send: React.FunctionComponent<SendProps> = () => {
             // Audit Issue K — do not log the spendable balance value.
             spendableBalance =
               runSpendableBalanceJson.spendable_balance / 10 ** 8;
-            setSpendableBalanceLastError('');
           }
         } catch (e) {
-          // snack with error
-          setSpendableBalanceLastError(
+          readError =
             runSpendableBalance.value +
-              ' ' +
-              (e instanceof Error ? e.message : String(e)),
-          );
+            ' ' +
+            (e instanceof Error ? e.message : String(e));
         }
+      }
+
+      const held = spendableAtTipRef.current;
+      const settled =
+        (!readError && spendableBalance > 0) || !(await scanPending());
+      if (spendableGenRef.current !== generation) {
+        return;
+      }
+      if (settled) {
+        setSpendableBalanceLastError(readError);
+        if (!readError) {
+          spendableAtTipRef.current = {
+            address: addressPar,
+            zec: spendableBalance,
+          };
+        }
+      } else {
+        setSpendableBalanceLastError('');
+        spendableBalance =
+          held.address === addressPar && held.zec > 0
+            ? held.zec
+            : spendableTotal;
       }
 
       setSpendable(spendableBalance);
@@ -580,6 +628,22 @@ const Send: React.FunctionComponent<SendProps> = () => {
       calculateSpendableBalance(addressText);
     }
   }, [calculateSpendableBalance, addressText]);
+
+  useEffect(() => {
+    if (validAddress !== 1) {
+      setOwnAddress(false);
+      return;
+    }
+    let current = true;
+    isWalletAddress(addressText).then(own => {
+      if (current) {
+        setOwnAddress(own);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [addressText, validAddress]);
 
   // Zcash Name Service: a name in the recipient field ("maria" or
   // "maria.zec") is looked up after a pause and shown in the results box
@@ -1076,6 +1140,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
                   onOpenBook={openBook}
                   onScan={setQrcodeModalShow}
                   scanRef={scanButton}
+                  own={ownAddress}
                   onSaveContact={() =>
                     launchAddTagModal(
                       addressText,

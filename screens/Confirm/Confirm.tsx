@@ -217,8 +217,14 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
           tone="muted"
           style={{ marginTop: 4, textAlign: 'center' }}
         >
-          <Text variant="address">{Utils.trimToSmall(to.to, 6)}</Text>
-          {` · ${t(kindKey(to.to))}`}
+          {who ? (
+            <>
+              <Text variant="address">{Utils.trimToSmall(to.to, 6)}</Text>
+              {` · ${t(kindKey(to.to))}`}
+            </>
+          ) : (
+            t(kindKey(to.to))
+          )}
         </Text>
         <Text
           testID="send.confirm.amount"

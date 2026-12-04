@@ -108,7 +108,7 @@ const AddressItem: React.FunctionComponent<AddressItemProps> = ({
   };
   const alias = (
     <Lines
-      view={textView(aliasField, privacy, aliasReveal.revealed)}
+      view={textView(aliasField, privacy, aliasReveal.revealed, true)}
       prefix={ZNS_PREFIX}
       style={{ color: colors.fgAccent, fontWeight: '600' }}
     />
@@ -134,7 +134,12 @@ const AddressItem: React.FunctionComponent<AddressItemProps> = ({
           <Pressable kind="link" onPress={contactReveal.reveal}>
             <View style={column}>
               <Lines
-                view={textView(contactField, privacy, contactReveal.revealed)}
+                view={textView(
+                  contactField,
+                  privacy,
+                  contactReveal.revealed,
+                  true,
+                )}
               />
             </View>
           </Pressable>
