@@ -79,13 +79,13 @@ zingodisclosure@proton.me
   | Every payment: sends, shielding, the Ironwood migration and swap deposits | Wallet sync with the `lightwalletd` server (a system VPN such as NymVPN can cover it)           |
   | The ZEC price in USD (zingolib)                                           | Server checks: the latency and tip of each server, the server health and the custom server test |
   | The ZEC price in any other currency (CoinGecko and Coinbase)              | SwapKit: quotes, orders and tracking for every provider                                         |
-  | Midgard and Mayanode, for Maya and THORChain swaps                        | Zcash Names lookups                                                                             |
-  | The server list from hosh.zec.rocks, with a wallet open                   | Explorer links, which open in the browser                                                       |
+  | The server list from hosh.zec.rocks, with a wallet open                   | Midgard and Mayanode, for Maya and THORChain swaps                                              |
+  |                                                                           | Zcash Names lookups                                                                             |
+  |                                                                           | Explorer links, which open in the browser                                                       |
   |                                                                           | The server list from hosh.zec.rocks in onboarding, once the user opens it                       |
 
 - A request that needs the mixnet waits for it and never falls back to a direct connection: while the
-  mixnet starts or after it fails, the price is missing, Midgard is asked again on the next round, a
-  Maya sale pays its memo in an OP_RETURN, and the server list is the built-in one
+  mixnet starts or after it fails, the price is missing and the server list is the built-in one
 - Mixnet Doctor: diagnoses the transport and the server through the tunnel, with a redacted report to copy
 - Hide sensitive values from the header: amounts, addresses and contact names (only their first letter
   shows) are masked across History, Messages, Insight and the transaction detail until a tap reveals them
@@ -124,8 +124,8 @@ zingodisclosure@proton.me
 - When the swap service is busy (it rate-limits the app's key), quotes pause with a countdown and resume
   by themselves
 - Swap records are kept per wallet and cleared with it
-- SwapKit traffic goes over a direct connection, not the mixnet. Midgard and Mayanode go over the
-  mixnet, and the ZEC deposit itself is a payment and goes through it
+- SwapKit, Midgard and Mayanode go over a direct connection. The ZEC deposit itself is a payment and
+  goes through the mixnet
 - Live values (the amount typed, routes, fees, the review) show in the chosen fiat currency; a finished
   swap keeps the USD values it was recorded with, shown only when the currency is USD
 
