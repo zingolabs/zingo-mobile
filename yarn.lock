@@ -8526,10 +8526,10 @@ react-native-modal-datetime-picker@^18.0.0:
   dependencies:
     prop-types "^15.7.2"
 
-react-native-qrcode-svg@^6.3.56:
-  version "6.3.56"
-  resolved "https://registry.yarnpkg.com/react-native-qrcode-svg/-/react-native-qrcode-svg-6.3.56.tgz#9e01a8f6e0f47af0b293cbc011627aa2a08969f5"
-  integrity sha512-5SZo4HrL7qGYgyzd8d9ieqZe1XyUPiaMHkIicyDEWOMy3YrCd2oPoOUgBfM4+jPwxOO8osaIFdF1Zc+BcJ4uIQ==
+react-native-qrcode-svg@^6.3.57:
+  version "6.3.57"
+  resolved "https://registry.yarnpkg.com/react-native-qrcode-svg/-/react-native-qrcode-svg-6.3.57.tgz#fda116e6f1465f085a71a0240b068de6aafd19ce"
+  integrity sha512-ECrlQNPddS3Pdv0MdYou+J+B2Uvmt+0HyKNfX28kbfxQnUnKWSonMIBS5lVofTxShYzB4U10snFaNfnZWstCOw==
   dependencies:
     prop-types "^15.8.0"
     qrcode "^1.5.4"
