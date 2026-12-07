@@ -105,7 +105,7 @@
     "@react-native/typescript-config": "0.81.6",
     "@storybook/addon-ondevice-actions": "^9.1.4",
     "@storybook/addon-ondevice-backgrounds": "^9.1.4",
-    "@storybook/addon-ondevice-controls": "^9.1.4",
+    "@storybook/addon-ondevice-controls": "^11.0.1",
     "@storybook/react-native": "^9.1.4",
     "@storybook/react-native-web-vite": "^9.1.4",
     "@testing-library/react-native": "^13.2.0",
