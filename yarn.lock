@@ -8497,10 +8497,10 @@ react-native-is-edge-to-edge@^1.2.1:
   resolved "https://registry.yarnpkg.com/react-native-is-edge-to-edge/-/react-native-is-edge-to-edge-1.3.1.tgz#feb9a6a8faf0874298947edd556e5af22044e139"
   integrity sha512-NIXU/iT5+ORyCc7p0z2nnlkouYKX425vuU1OEm6bMMtWWR9yvb+Xg5AZmImTKoF9abxCPqrKC3rOZsKzUYgYZA==
 
-react-native-keyboard-controller@^1.24.0:
-  version "1.24.0"
-  resolved "https://registry.yarnpkg.com/react-native-keyboard-controller/-/react-native-keyboard-controller-1.24.0.tgz#f1d31735df1cb2320b616adcbe445f0cdf14885d"
-  integrity sha512-/dx4YoImvDQxXM+8akMOC3+J8tHNmk3M1pfrNMVRLJE1nzsANNmOzlUFmoeVvge2ra8R+ZM/H90Q574mfNIfSA==
+react-native-keyboard-controller@^1.25.0:
+  version "1.25.0"
+  resolved "https://registry.yarnpkg.com/react-native-keyboard-controller/-/react-native-keyboard-controller-1.25.0.tgz#b7fbb0a2495d74d27d4a7666d3613209be87ad9f"
+  integrity sha512-ZMBtxsYG9zR/yj3JTyHXPzhxd3keVNFJ6xSlBJl/JW1wXDKQxwiv5vrLhl6NcFzTsphvwD3h0bhCioG1IlIbOg==
   dependencies:
     react-native-is-edge-to-edge "^1.2.1"
 
