@@ -167,6 +167,24 @@ export default class AddressBookFileImpl {
     return await this.writeAddressBook(sorted);
   }
 
+  /**
+   * Marks as own the entries that hold an address of the open wallet, and keeps
+   * the marks of the other wallets that share the book.
+   */
+  static async markWalletAddresses(): Promise<AddressBookFileClass[]> {
+    const book = await this.readAddressBook();
+    const marked = await Promise.all(
+      book.map(async entry =>
+        !entry.own && !!entry.address && (await isWalletAddress(entry.address))
+          ? { ...entry, own: true }
+          : entry,
+      ),
+    );
+    return marked.some((entry, i) => entry !== book[i])
+      ? await this.writeAddressBook(marked)
+      : book;
+  }
+
   // Read the entire address book
   static async readAddressBook(): Promise<AddressBookFileClass[]> {
     try {

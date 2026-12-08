@@ -557,25 +557,9 @@ export default function LoadedApp(props: LoadedAppProps) {
         sort = true;
         console.log('Address Book -> UPDATED', ab.length);
       }
-      // if new wallet or restore from seed/ufvk
-      // the App needs to calculate if the Addresses
-      // in the Address Book belong to this new/restored wallet.
       if (newWallet) {
-        toUpdate = ab.filter((a: AddressBookFileClass) => !!a.address);
-        if (toUpdate.length > 0) {
-          for (let i = 0; i < toUpdate.length; i++) {
-            const a = toUpdate[i];
-            // verify this address as own or not
-            const own = await isWalletAddress(a.address);
-            ab = await AddressBookFileImpl.updateColorAndOwnItem(
-              a.label,
-              a.address,
-              a.color ? a.color : '',
-              own,
-            );
-          }
-          sort = true;
-        }
+        ab = await AddressBookFileImpl.markWalletAddresses();
+        sort = true;
       }
       // Multi-chain migration (first boot with the feature): stamp `swapChain`
       // and `chain` on any entry that predates them. Existing contacts are all
