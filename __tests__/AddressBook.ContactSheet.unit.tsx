@@ -89,7 +89,7 @@ describe('ContactSheet', () => {
     });
     expect(screen.getByTestId('addressbook.note.ok')).toBeTruthy();
     fireEvent.press(screen.getByTestId('addressbook.save'));
-    expect(onSave).toHaveBeenCalledWith('Bob', 'u1bob', 'ZEC');
+    expect(onSave).toHaveBeenCalledWith('Bob', 'u1bob', 'ZEC', undefined);
   });
 
   test('Tests that the kind line marks the address public when it is transparent.', async () => {
@@ -175,7 +175,7 @@ describe('ContactSheet chain', () => {
     });
     expect(screen.getByTestId('chainselect.ticker')).toHaveTextContent('BTC');
     fireEvent.press(screen.getByTestId('addressbook.save'));
-    expect(onSave).toHaveBeenCalledWith('Bob', BTC_ADDRESS, 'BTC');
+    expect(onSave).toHaveBeenCalledWith('Bob', BTC_ADDRESS, 'BTC', undefined);
   });
 
   test('Tests that the chain stays fixed when the caller knows it', async () => {

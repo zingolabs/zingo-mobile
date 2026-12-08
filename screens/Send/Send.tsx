@@ -52,12 +52,15 @@ import {
   GlobalConst,
   Route,
   ProposalPoolsType,
+  SnackbarDurationEnum,
 } from '@app/AppState';
 import { hasUnconfirmedFunds } from '@app/wallet/classes';
 // Imported straight from the module rather than through the `uris` barrel, so
 // the ZNS SDK stays out of the module graph of everything else that barrel
 // serves (the wallet backend among them).
 import { isZnsAlias, resolveZnsName } from '@app/uris/resolveZnsName';
+import { recheckZnsContact, ZnsCheck } from '@app/uris/recheckZnsContact';
+import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
 import {
   getSpendableBalanceWithAddress,
   isWalletAddress,
@@ -143,6 +146,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
     addLastSnackbar,
     somePending,
     addressBook,
+    setAddressBook,
     launchAddTagModal,
     defaultUnifiedAddress,
     shieldingAmount,
@@ -169,6 +173,8 @@ const Send: React.FunctionComponent<SendProps> = () => {
   const [zns, setZns] = useState<{ alias: string; address: string } | null>(
     null,
   );
+  /** The recipient's name is being asked again before the review opens. */
+  const [checkingName, setCheckingName] = useState<boolean>(false);
   const [validAmount, setValidAmount] = useState<number>(0); // 1 - OK, 0 - Empty, -1 - Invalid number, -2 - Invalid Amount
   /** The field that has focus, for its blue edge. */
   const [focusedField, setFocusedField] = useState<
@@ -668,7 +674,9 @@ const Send: React.FunctionComponent<SendProps> = () => {
       setNameLookup(
         resolution.ok
           ? { kind: 'found', name: nameQuery, address: resolution.address }
-          : { kind: 'missing', name: nameQuery },
+          : resolution.reason === 'network'
+            ? { kind: 'failed', name: nameQuery }
+            : { kind: 'missing', name: nameQuery },
       );
     }, NAME_LOOKUP_MS);
     return () => {
@@ -909,6 +917,16 @@ const Send: React.FunctionComponent<SendProps> = () => {
     );
 
     if (settlement.kind === 'sent') {
+      const check = confirmedCheck.current;
+      if (check.kind === 'changed') {
+        setAddressBook(
+          await AddressBookFileImpl.followZnsAlias(
+            server.chainName,
+            check.alias,
+            check.address,
+          ),
+        );
+      }
       clearState();
       setScrollToTop(true);
       setScrollToNewest(true);
@@ -960,6 +978,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
   );
   // The state Confirm was opened with, so the send matches what it shows.
   const confirmedState = useRef<SendPageStateClass | undefined>(undefined);
+  const confirmedCheck = useRef<ZnsCheck>({ kind: 'none' });
   useResult('send.confirm', () => {
     if (confirmedState.current) {
       confirmSend(confirmedState.current);
@@ -989,14 +1008,45 @@ const Send: React.FunctionComponent<SendProps> = () => {
     }
   };
 
+  /**
+   * A contact saved from a ZNS name holds where the name pointed then. The
+   * name is asked again here: the payment follows the owner to a new address
+   * and the review says it did, and a name nobody holds stops it.
+   */
   const setConfirmModalShow = async () => {
     const shown = buildSendState();
+    setCheckingName(true);
+    const check = await recheckZnsContact(
+      shown.toaddr.to,
+      shown.toaddr.znsAlias,
+      addressBook,
+      server.chainName,
+    );
+    setCheckingName(false);
+    if (check.kind === 'gone') {
+      addLastSnackbar(
+        (translate('send.zns-gone') as string).replace('{name}', check.alias),
+        SnackbarDurationEnum.longer,
+      );
+      return;
+    }
+    if (
+      (check.kind === 'changed' || check.kind === 'current') &&
+      check.address !== shown.toaddr.to
+    ) {
+      shown.toaddr.to = check.address;
+      shown.toaddr.znsAlias = check.alias;
+      setZns({ alias: check.alias, address: check.address });
+      setAddressText(check.address);
+    }
     confirmedState.current = shown;
+    confirmedCheck.current = check;
     navigation.navigate(Route.Confirm, {
       calculatedFee: fee,
       proposalPools: proposalPools,
       sendAllAmount: isSendAllAmount(amountText),
       sendPageState: shown,
+      znsCheck: check,
     });
   };
 
@@ -1420,8 +1470,12 @@ const Send: React.FunctionComponent<SendProps> = () => {
                           : 'send.button-disabled'
                       }
                       variant="primary"
-                      title={translate('send.review') as string}
-                      disabled={!sendButtonEnabled}
+                      title={
+                        translate(
+                          checkingName ? 'send.zns-checking' : 'send.review',
+                        ) as string
+                      }
+                      disabled={!sendButtonEnabled || checkingName}
                       onPress={async () => {
                         setSendButtonEnabled(false);
                         updateToField(null, null, null, memoText, null);
@@ -1445,8 +1499,8 @@ const Send: React.FunctionComponent<SendProps> = () => {
                           setMemoText('');
                           updateToField(null, null, null, '', false);
                         }
-                        setConfirmModalShow();
                         Keyboard.dismiss();
+                        await setConfirmModalShow();
                         setSendButtonEnabled(true);
                       }}
                     />
