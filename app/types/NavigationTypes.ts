@@ -23,6 +23,7 @@ import {
 import type { ComputingParams } from '@app/walletBackend/transforms/sendSettlement';
 import { RPCDrainTxType } from '@app/walletBackend/types/RPCDrainPlanType';
 import type { SwapReview } from '@screens/Swap/useSwapForm';
+import type { ZnsCheck } from '@app/uris/recheckZnsContact';
 import type { SwapDirectionEnum } from '@app/swap/enums/SwapDirectionEnum';
 
 // The root stack: one section, chosen by the session, plus the scanner,
@@ -210,6 +211,8 @@ export type ConfirmNavigationState = {
   proposalPools: ProposalPoolsType;
   sendAllAmount: boolean;
   sendPageState: SendPageStateClass;
+  /** What the lookup of the recipient's name found right before the review. */
+  znsCheck?: ZnsCheck;
 };
 
 // What the swap form agreed to, copied when Continue was pressed so a

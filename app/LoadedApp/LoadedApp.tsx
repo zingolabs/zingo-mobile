@@ -194,6 +194,7 @@ import type {
 import { forgetWallet } from '@app/services/WalletLocalData';
 import type { FfiResult } from '@app/walletBackend';
 import { writeSavedBalance } from '@app/services/savedBalance';
+import { isZnsAlias } from '@app/uris/znsName';
 import {
   leaveHandoff,
   PendingHandoff,
@@ -2575,7 +2576,14 @@ export class LoadedAppClass extends Component<
     initialLabel?: string,
   ) => {
     const own = await isWalletAddress(address);
-    showAddTag({ address, own, swapChain, initialLabel });
+    showAddTag({
+      address,
+      own,
+      swapChain,
+      initialLabel,
+      znsAlias:
+        initialLabel && isZnsAlias(initialLabel) ? initialLabel : undefined,
+    });
   };
 
   setScrollToTop = (value: boolean) => {
