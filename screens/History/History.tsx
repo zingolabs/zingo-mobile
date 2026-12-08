@@ -88,6 +88,7 @@ import { ScrollEvent } from 'recyclerlistview/dist/reactnative/core/scrollcompon
 import { RecyclerListViewState } from 'recyclerlistview/dist/reactnative/core/RecyclerListView';
 import { Swipeable } from 'react-native-gesture-handler';
 import { RPCValueTransfersStatusEnum } from '@app/walletBackend/enums/RPCValueTransfersStatusEnum';
+import { scanCaughtUp } from '@app/walletBackend/utils/syncProgress';
 import BottomSheet, { BottomSheetModal } from '@gorhom/bottom-sheet';
 import Filters, { HISTORY_FILTERS, filterOf } from './components/Filters';
 import Text from '@ui/primitives/Text';
@@ -142,6 +143,7 @@ const History: React.FunctionComponent<HistoryProps> = () => {
     sendPermitNow,
     setScrollToNewest,
     addressBook,
+    syncingStatus,
   } = context;
   const shieldSheetRef = useRef<BottomSheetModal>(null);
   const { showShieldButton, shieldingFee, shieldNow } = useShieldFunds({
@@ -316,7 +318,7 @@ const History: React.FunctionComponent<HistoryProps> = () => {
       </TourTarget>
     ),
   }));
-  useTourHome(focused, showShieldButton);
+  useTourHome(focused, showShieldButton && scanCaughtUp(syncingStatus));
 
   const bottomSheetRef = useRef<BottomSheetModal>(null);
   const historySheetRef = useRef<BottomSheet>(null);

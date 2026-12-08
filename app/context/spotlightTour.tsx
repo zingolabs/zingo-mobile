@@ -273,11 +273,15 @@ export function SpotlightTourProvider({
     });
   }, [run.kind, home.focused, home.transparent, want, readOnly]);
 
+  const tourKind = run.kind === 'running' ? run.tour : 'none';
   useEffect(() => {
-    if (run.kind === 'running' && !home.focused) {
+    if (
+      tourKind !== 'none' &&
+      (!home.focused || (tourKind === 'transparent' && !home.transparent))
+    ) {
       finish();
     }
-  }, [run.kind, home.focused, finish]);
+  }, [tourKind, home.focused, home.transparent, finish]);
 
   const step: TourTargetId | 'none' =
     run.kind === 'running' ? run.steps[run.index] : 'none';

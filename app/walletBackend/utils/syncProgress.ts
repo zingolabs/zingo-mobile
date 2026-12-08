@@ -14,6 +14,15 @@ export function scanInProgress(ss: RPCSyncStatusType): boolean {
   );
 }
 
+/** Whether the scan reached the chain tip. */
+export function scanCaughtUp(ss: RPCSyncStatusType): boolean {
+  return (
+    (ss.percentage_total_outputs_scanned ??
+      ss.percentage_total_blocks_scanned ??
+      0) >= 100
+  );
+}
+
 export type RescanState = 'none' | 'started' | 'scanning';
 
 /**
