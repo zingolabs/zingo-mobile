@@ -83,6 +83,16 @@ describe('RecipientField', () => {
     expect(view.queryByTestId('send.addressplaceholder.error')).toBeNull();
   });
 
+  test('Tests that a lookup the resolver did not answer says it failed instead of nobody', () => {
+    const { view } = field({
+      text: 'down',
+      lookup: { kind: 'failed', name: 'down.zec' },
+    });
+    expect(view.getByTestId('send.results')).toHaveTextContent(
+      /send.name-failed/,
+    );
+  });
+
   test('Tests that a found name not in the book is picked with its address', () => {
     const { view, handlers } = field({
       text: 'maria',

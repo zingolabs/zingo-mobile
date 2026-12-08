@@ -575,6 +575,7 @@
     "results-name": "Zcash Name",
     "name-looking": "Looking it up…",
     "name-nobody": "No one has this name yet. Check the spelling.",
+    "name-failed": "Could not look the name up right now. Try again in a moment.",
     "name-your-contact": "Your contact {name}",
     "name-not-contact": "Not in your contacts",
     "available": "Available",

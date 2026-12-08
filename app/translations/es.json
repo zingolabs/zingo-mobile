@@ -575,6 +575,7 @@
     "results-name": "Nombre de Zcash",
     "name-looking": "Buscando…",
     "name-nobody": "Nadie tiene este nombre todavía. Revisa cómo está escrito.",
+    "name-failed": "No se ha podido buscar el nombre ahora. Prueba de nuevo en un momento.",
     "name-your-contact": "Tu contacto {name}",
     "name-not-contact": "No está en tus contactos",
     "available": "Disponible",

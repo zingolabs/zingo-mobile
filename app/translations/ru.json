@@ -575,6 +575,7 @@
     "results-name": "Имя Zcash",
     "name-looking": "Ищем…",
     "name-nobody": "Такого имени пока ни у кого нет. Проверьте написание.",
+    "name-failed": "Сейчас не удалось найти имя. Попробуйте чуть позже.",
     "name-your-contact": "Ваш контакт {name}",
     "name-not-contact": "Нет в ваших контактах",
     "available": "Доступно",

@@ -142,7 +142,8 @@ zingodisclosure@proton.me
 - Zcash Names: type `alice`, `alice.zcash` or `alice.zec` in Send, or a full name in a contact, and it
   resolves to the address. A contact saved from a name follows it: right before the review the name is
   asked again, a payment goes to the address the owner points it to now and the review says so, and a
-  name nobody holds stops the payment. Answers are kept for five minutes, and a lookup waits at most 5 s
+  name nobody holds stops the payment. Answers are kept for five minutes, a lookup waits at most 5 s,
+  and a lookup that fails says so apart from a name nobody holds
 
 **Settings**
 

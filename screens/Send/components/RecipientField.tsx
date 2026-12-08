@@ -26,7 +26,8 @@ export type NameLookup =
   | { kind: 'none' }
   | { kind: 'loading'; name: string }
   | { kind: 'found'; name: string; address: string }
-  | { kind: 'missing'; name: string };
+  | { kind: 'missing'; name: string }
+  | { kind: 'failed'; name: string };
 
 /** The catalog key naming a Zcash address kind, from its prefix. */
 export const kindKey = (address: string): string =>
@@ -234,7 +235,7 @@ export default function RecipientField({
           trailing={<ActivityIndicator size="small" color={colors.fgMuted} />}
         />,
       );
-    } else if (lookup.kind === 'missing') {
+    } else if (lookup.kind === 'missing' || lookup.kind === 'failed') {
       rows.push(
         <ListRow
           key="name"
@@ -242,7 +243,9 @@ export default function RecipientField({
           divider={rows.length > 0}
           leading={searchAvatar}
           title={lookup.name}
-          subtitle={t('send.name-nobody')}
+          subtitle={t(
+            lookup.kind === 'missing' ? 'send.name-nobody' : 'send.name-failed',
+          )}
         />,
       );
     } else if (lookup.kind === 'found') {

@@ -674,7 +674,9 @@ const Send: React.FunctionComponent<SendProps> = () => {
       setNameLookup(
         resolution.ok
           ? { kind: 'found', name: nameQuery, address: resolution.address }
-          : { kind: 'missing', name: nameQuery },
+          : resolution.reason === 'network'
+            ? { kind: 'failed', name: nameQuery }
+            : { kind: 'missing', name: nameQuery },
       );
     }, NAME_LOOKUP_MS);
     return () => {
