@@ -136,7 +136,10 @@ zingodisclosure@proton.me
 
 **Address book**
 
-- Contacts per network, searchable
+- Contacts per network, searchable, shared by every wallet on the device. A contact that holds an
+  address of the open wallet is marked This wallet
+- Tags name addresses of one wallet (yours from Receive, and the address a swap makes). They live with
+  that wallet and leave with it
 - Contacts on other chains too, with Swap To / Swap From
 - Scan a QR into a contact, or save one from Send, Swap or a transaction's detail
 - Zcash Names: type `alice`, `alice.zcash` or `alice.zec` in Send, or a full name in a contact, and it

@@ -48,6 +48,7 @@ const row = (
         sendable={sendable}
         swappable={false}
         editable
+        thisWallet={false}
         flash={false}
         leaving={false}
         onToggle={noop}

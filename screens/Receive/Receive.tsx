@@ -60,7 +60,6 @@ const Receive: React.FunctionComponent<ReceiveProps> = () => {
   const navigation = useNavigation<WalletNavigation>();
   const context = useContext(ContextAppLoaded);
   const {
-    setAddressBook,
     translate,
     addresses,
     addressBook,
@@ -108,8 +107,8 @@ const Receive: React.FunctionComponent<ReceiveProps> = () => {
 
   const current = all.find(a => a.address === selected) ?? all[0];
   const tag = current
-    ? (addressBook.find(entry => entry.address === current.address)?.label ??
-      '')
+    ? (addressBook.find(entry => entry.own && entry.address === current.address)
+        ?.label ?? '')
     : '';
 
   const show = useCallback((type: SheetType) => {
@@ -258,15 +257,9 @@ const Receive: React.FunctionComponent<ReceiveProps> = () => {
         onDismiss={() => setSheetType(null)}
         header={xHeader}
       >
-        {sheetType === 'NA' && (
-          <NewAddress closeSheet={hide} setAddressBook={setAddressBook} />
-        )}
+        {sheetType === 'NA' && <NewAddress closeSheet={hide} />}
         {sheetType === 'NAT' && (
-          <NewAddressTag
-            address={current?.address ?? ''}
-            closeSheet={hide}
-            setAddressBook={setAddressBook}
-          />
+          <NewAddressTag address={current?.address ?? ''} closeSheet={hide} />
         )}
         {sheetType === 'VA' && <VerifyAddress />}
       </AppSheetModal>

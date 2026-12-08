@@ -14,7 +14,6 @@ import {
 } from './addressItemText';
 import { useTimedReveal } from '@app/hooks/useTimedReveal';
 import {
-  AddressBookFileClass,
   SendPageStateClass,
   ToAddrClass,
   SnackbarDurationEnum,
@@ -89,10 +88,10 @@ const AddressItem: React.FunctionComponent<AddressItemProps> = ({
 
   const contact: string = useMemo(
     () =>
-      addressBook
-        .filter((ab: AddressBookFileClass) => ab.address === address)
-        .map((ab: AddressBookFileClass) => ab.label)
-        .join(' '),
+      (
+        addressBook.find(ab => !ab.own && ab.address === address) ??
+        addressBook.find(ab => ab.address === address)
+      )?.label ?? '',
     [address, addressBook],
   );
   const contactField: Field = {

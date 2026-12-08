@@ -54,7 +54,7 @@ const AddressList: React.FunctionComponent<AddressListProps> = ({
   navigation,
   route,
 }) => {
-  const { translate, addressBook, setAddressBook, addLastSnackbar } =
+  const { translate, addressBook, addLastSnackbar } =
     useContext(ContextAppLoaded);
   const { colors } = useTheme();
   const t = (key: string) => translate(key) as string;
@@ -74,7 +74,7 @@ const AddressList: React.FunctionComponent<AddressListProps> = ({
   const tagSheetRef = useRef<BottomSheetModal>(null);
 
   const tagOf = (address: string) =>
-    addressBook.find(entry => entry.address === address);
+    addressBook.find(entry => entry.own && entry.address === address);
 
   const close = () => {
     if (navigation.canGoBack()) {
@@ -243,7 +243,6 @@ const AddressList: React.FunctionComponent<AddressListProps> = ({
             address={tagging}
             current={tagOf(tagging)}
             closeSheet={closeTag}
-            setAddressBook={setAddressBook}
           />
         )}
       </AppSheetModal>

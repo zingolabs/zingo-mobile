@@ -24,7 +24,7 @@ const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 export type RowAvatar =
   { kind: 'initial'; color: string; ticker: string } | { kind: 'wallet' };
 
-export type RowTag = 'none' | 'public' | 'current';
+export type RowTag = 'none' | 'public' | 'current' | 'thisWallet';
 
 type AddressRowHeadProps = {
   testID: string;
@@ -54,7 +54,9 @@ const AddressRowHead: React.FunctionComponent<AddressRowHeadProps> = ({
   const tagLook =
     tag === 'public'
       ? { ink: PUBLIC_INK, bg: PUBLIC_BG, key: 'addressbook.public' }
-      : { ink: CURRENT_INK, bg: CURRENT_BG, key: 'addressbook.in-use' };
+      : tag === 'thisWallet'
+        ? { ink: CURRENT_INK, bg: CURRENT_BG, key: 'addressbook.this-wallet' }
+        : { ink: CURRENT_INK, bg: CURRENT_BG, key: 'addressbook.in-use' };
 
   return (
     <Pressable

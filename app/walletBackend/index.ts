@@ -79,6 +79,8 @@ export {
 } from './utils/walletStore';
 export type {
   ActiveWallet,
+  AddressTag,
+  AddressTags,
   DiskSpace,
   WalletEntry,
   WalletKind,

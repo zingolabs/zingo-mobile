@@ -1,4 +1,3 @@
-import { isWalletAddress } from '@app/walletBackend';
 import { readAppFile, writeAppFile } from '@app/services/appFiles';
 import Utils from '@app/utils';
 import { canonicalChainAddress } from '@app/swap';
@@ -134,7 +133,7 @@ export default class AddressBookFileImpl {
 
   /**
    * Saves a contact on its chain, replacing the one it edits, and returns the
-   * book in name order. Only a Zcash address can be one of the wallet's own.
+   * book in name order. A contact is never one of the wallet's own, whatever its address.
    */
   static async saveContact(
     previous: AddressBookFileClass | undefined,
@@ -148,12 +147,11 @@ export default class AddressBookFileImpl {
       await this.removeAddressBookItem(previous.label, previous.address);
     }
     const zcash = swapChain === GlobalConst.zecSwapChain;
-    const own = zcash && (await isWalletAddress(address));
     const book = await this.writeAddressBookItem(
       label,
       address,
       previous ? previous.color : Utils.generateColorList(1)[0],
-      own,
+      false,
       zcash ? chain : ChainNameEnum.mainChainName,
       swapChain,
       zcash ? znsAlias : undefined,

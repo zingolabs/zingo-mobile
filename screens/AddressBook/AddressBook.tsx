@@ -197,6 +197,7 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
   const canSend = !readOnly && server.kind !== 'offline';
   /** The same test as the Swap tab, which the sheet's choices land on. */
   const canSwap = !readOnly && server.kind === 'remote' && !!swapService;
+  const ownAddresses = new Set((addresses ?? []).map(a => a.address));
   const contacts = listedContacts(addressBook, walletChain, query).filter(
     contact =>
       !pick || contact.swapChain.toUpperCase() === pickChain.toUpperCase(),
@@ -571,6 +572,7 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
                     sendable={!pick && canSend && zcash}
                     swappable={!pick && canSwap && !zcash}
                     editable
+                    thisWallet={ownAddresses.has(contact.address)}
                     flash={flashAddress === contact.address}
                     leaving={leavingAddress === contact.address}
                     onToggle={() =>

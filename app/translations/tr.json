@@ -119,6 +119,7 @@
     "no-zcash": "Henüz Zcash kişisi yok.",
     "mine-note": "Kendi adreslerinize göndermek yalnızca ağ ücretine mal olur. Fonları havuzlar arasında taşımak için kullanın.",
     "in-use": "Kullanımda",
+    "this-wallet": "Bu cüzdan",
     "mine-unified": "Birleşik",
     "mine-transparent": "Şeffaf",
     "no-chain": "Henüz {chain} kişisi yok."

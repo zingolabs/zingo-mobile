@@ -8,6 +8,11 @@ import { callFfi, FfiResult } from '@app/walletBackend/ffi';
 
 export type WalletKind = 'seed' | 'ufvk';
 
+/** A name the user gave to one of the wallet's own addresses. */
+export type AddressTag = { label: string; color: string };
+
+export type AddressTags = Record<string, AddressTag>;
+
 /** A meta's stored server, in the settings.json wire form the background sync reads. */
 export type WalletServerWire = { uri: string; chainName?: ChainNameEnum };
 
@@ -32,6 +37,8 @@ export type WalletMeta = {
   openFailed?: boolean;
   /** Imported from what a previous install left in the Keychain. */
   fromPrevious?: boolean;
+  /** The names the user gave to addresses of this wallet, by address. */
+  addressTags?: AddressTags;
 };
 
 /** The meta fields a patch may set; the store owns the rest. */
