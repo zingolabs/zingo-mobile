@@ -236,7 +236,12 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
     await AddressBookFileImpl.writeAddressBook(sorted);
   };
 
-  const save = async (name: string, address: string, chain: string) => {
+  const save = async (
+    name: string,
+    address: string,
+    chain: string,
+    znsAlias?: string,
+  ) => {
     setAddressBook(
       await AddressBookFileImpl.saveContact(
         edit.kind === 'edit' ? edit.contact : undefined,
@@ -244,6 +249,7 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
         address,
         walletChain,
         chain,
+        znsAlias,
       ),
     );
     contactSheet.current?.dismiss();

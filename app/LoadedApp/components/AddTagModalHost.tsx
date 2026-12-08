@@ -47,7 +47,12 @@ const AddTagModalHost: React.FunctionComponent = () => {
 
   const dismiss = useCallback(() => ref.current?.dismiss(), []);
 
-  const save = async (name: string, address: string, chain: string) => {
+  const save = async (
+    name: string,
+    address: string,
+    chain: string,
+    znsAlias?: string,
+  ) => {
     setAddressBook(
       await AddressBookFileImpl.saveContact(
         undefined,
@@ -55,6 +60,7 @@ const AddTagModalHost: React.FunctionComponent = () => {
         address,
         walletChain,
         chain,
+        znsAlias,
       ),
     );
     dismiss();
@@ -98,6 +104,7 @@ const AddTagModalHost: React.FunctionComponent = () => {
             kind: 'new',
             preset: target.address,
             label: target.initialLabel ?? '',
+            znsAlias: target.znsAlias,
           }}
           book={addressBook}
           walletChain={walletChain}
