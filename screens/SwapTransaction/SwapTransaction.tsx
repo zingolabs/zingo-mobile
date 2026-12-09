@@ -40,6 +40,7 @@ import DetailRows from '@screens/Swap/components/DetailRows';
 import type { DetailRow } from '@screens/Swap/components/DetailRows';
 import { useSwapRecord } from '@screens/Swap/useSwapRecord';
 import { legName, legRole, legsOf } from '@screens/Swap/swapLegs';
+import { poolTitleKey } from '@screens/Pools/poolTitleKey';
 
 type SwapTransactionProps = NativeStackScreenProps<
   AppDrawerParamList,
@@ -124,7 +125,7 @@ const SwapTransaction: React.FunctionComponent<SwapTransactionProps> = ({
         ]
       : []),
     ...(leg.poolType
-      ? [{ label: t('history.pool'), value: leg.poolType }]
+      ? [{ label: t('history.pool'), value: t(poolTitleKey(leg.poolType)) }]
       : []),
     ...(leg.fee && leg.fee > 0
       ? [

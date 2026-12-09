@@ -35,15 +35,15 @@ const KINDS: {
 }[] = [
   {
     kind: 'orchard',
-    title: 'receive.shielded-orchard',
-    sub: 'receive.new-orchard-sub',
+    title: 'receive.shielded-ironwood',
+    sub: 'receive.new-ironwood-sub',
     receivers: ReceiverEnum.o,
     pill: 'best',
   },
   {
     kind: 'orchardSapling',
-    title: 'receive.shielded-orchard-sapling',
-    sub: 'receive.new-orchard-sapling-sub',
+    title: 'receive.shielded-ironwood-sapling',
+    sub: 'receive.new-ironwood-sapling-sub',
     receivers: ReceiverEnum.o + ReceiverEnum.z,
   },
   {
