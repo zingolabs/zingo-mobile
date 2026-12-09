@@ -123,7 +123,7 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
   const [address, setAddress] = useState(
     edit.kind === 'edit' ? edit.contact.address : edit.preset,
   );
-  /** A contact may hold an address of this wallet, so editing it keeps that address. */
+  /** The address the edited contact already holds, which may belong to this wallet. */
   const editedAddress = edit.kind === 'edit' ? edit.contact.address : '';
   const [check, setCheck] = useState<Check>({ kind: 'empty' });
   const [zns, setZns] = useState<Zns>({ kind: 'none' });
