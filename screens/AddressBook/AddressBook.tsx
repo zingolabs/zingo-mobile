@@ -127,7 +127,9 @@ export const mineEntries = (
     isTransparent: boolean,
   ): MineEntry[] =>
     list.map((a, i) => {
-      const tag = book.find(entry => entry.address === a.address)?.label;
+      const tag = book.find(
+        entry => entry.own && entry.address === a.address,
+      )?.label;
       const number = list.length > 1 ? ` ${i + 1}` : '';
       return {
         address: a.address,

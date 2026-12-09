@@ -86,6 +86,24 @@ describe('mineEntries', () => {
     );
     expect(found.map(m => m.name)).toEqual(['Unified 1 · Savings']);
   });
+
+  test('Tests that an own address shows its tag, not a contact on the same address, when it has both.', () => {
+    const contact = new AddressBookFileClass(
+      'Mom',
+      'u1first',
+      '#000000',
+      false,
+      ChainNameEnum.mainChainName,
+      'ZEC',
+    );
+    const found = mineEntries(
+      addresses,
+      [contact, tag('Savings', 'u1first')],
+      NAMES,
+      '',
+    );
+    expect(found[0].name).toBe('Unified 1 · Savings');
+  });
 });
 
 describe('AddressBook as a picker', () => {
