@@ -64,8 +64,6 @@ type ContactRowProps = {
   swappable: boolean;
   /** Only Zcash contacts take an edit; the chain is fixed to Zcash. */
   editable: boolean;
-  /** The address belongs to the open wallet. */
-  thisWallet: boolean;
   flash: boolean;
   leaving: boolean;
   onToggle: () => void;
@@ -126,7 +124,6 @@ const ContactRow: React.FunctionComponent<ContactRowProps> = ({
   sendable,
   swappable,
   editable,
-  thisWallet,
   flash,
   leaving,
   onToggle,
@@ -372,7 +369,7 @@ const ContactRow: React.FunctionComponent<ContactRowProps> = ({
             ticker={ticker}
             address={contact.address}
             avatar={{ kind: 'initial', color: contact.color, ticker }}
-            tag={thisWallet ? 'thisWallet' : isPublic ? 'public' : 'none'}
+            tag={isPublic ? 'public' : 'none'}
             expanded={open ? 'open' : 'closed'}
             onPress={onToggle}
           />

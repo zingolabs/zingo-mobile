@@ -77,3 +77,16 @@ export const bookWithTags = (
   tags: AddressTags,
   chain: ChainNameEnum,
 ): AddressBookFileClass[] => [...contacts, ...tagEntries(tags, chain)];
+
+/** The name of an address: its tag and its contact joined by " / " when it has both. */
+export const addressName = (
+  book: AddressBookFileClass[],
+  address: string,
+): string =>
+  [
+    book.find(entry => entry.own && entry.address === address),
+    book.find(entry => !entry.own && entry.address === address),
+  ]
+    .map(entry => entry?.label ?? '')
+    .filter(label => label.length > 0)
+    .join(' / ');

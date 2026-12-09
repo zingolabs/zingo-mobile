@@ -146,6 +146,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
     addLastSnackbar,
     somePending,
     addressBook,
+    addresses,
     setAddressBook,
     launchAddTagModal,
     defaultUnifiedAddress,
@@ -1080,6 +1081,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
       .filter(
         entry =>
           !entry.own &&
+          !(addresses ?? []).some(a => a.address === entry.address) &&
           entry.swapChain === GlobalConst.zecSwapChain &&
           entry.label.toLowerCase().startsWith(query),
       )

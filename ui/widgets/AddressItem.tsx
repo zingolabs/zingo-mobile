@@ -25,6 +25,7 @@ import { useTheme, slopFor, iconSize, iconSizeMd } from '@app/theme';
 import Pressable from '@ui/primitives/Pressable';
 import { UserPlusIcon } from '@ui/primitives/Icons/UserPlusIcon';
 import { PlaneIcon } from '@ui/primitives/Icons/PlaneIcon';
+import { addressName } from '@app/services/addressTags';
 
 type AddressItemProps = {
   address: string;
@@ -87,11 +88,7 @@ const AddressItem: React.FunctionComponent<AddressItemProps> = ({
   const addressReveal = useTimedReveal(privacy);
 
   const contact: string = useMemo(
-    () =>
-      (
-        addressBook.find(ab => !ab.own && ab.address === address) ??
-        addressBook.find(ab => ab.address === address)
-      )?.label ?? '',
+    () => addressName(addressBook, address),
     [address, addressBook],
   );
   const contactField: Field = {

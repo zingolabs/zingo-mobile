@@ -14,6 +14,7 @@ import {
   touchTarget,
 } from '@app/theme';
 import { AddressKindEnum, Route, SnackbarDurationEnum } from '@app/AppState';
+import { addressName } from '@app/services/addressTags';
 import { AppDrawerParamList } from '@app/types';
 import { ContextAppLoaded } from '@app/context';
 import { deliver } from '@app/navigation/results';
@@ -109,7 +110,9 @@ const AddressList: React.FunctionComponent<AddressListProps> = ({
   };
 
   const row = (address: OwnAddress, index: number) => {
-    const tag = tagOf(address.address)?.label ?? '';
+    const tag = tagOf(address.address)
+      ? addressName(addressBook, address.address)
+      : '';
     const kind = t(addressKindKey(address));
     const isT = address.addressKind === AddressKindEnum.t;
     return (

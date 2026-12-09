@@ -119,7 +119,6 @@
     "no-zcash": "Aún no hay contactos de Zcash.",
     "mine-note": "Enviar a tus propias direcciones solo cuesta la comisión de red. Úsalo para mover fondos entre pools.",
     "in-use": "En uso",
-    "this-wallet": "Esta billetera",
     "mine-unified": "Unificada",
     "mine-transparent": "Transparente",
     "no-chain": "Aún no hay contactos de {chain}."

@@ -3,7 +3,11 @@ jest.mock('@app/RPCModule', () =>
 );
 
 import { AddressBookFileClass, ChainNameEnum } from '@app/AppState';
-import { bookWithTags, claimOwnEntries } from '@app/services/addressTags';
+import {
+  addressName,
+  bookWithTags,
+  claimOwnEntries,
+} from '@app/services/addressTags';
 
 const MAIN = ChainNameEnum.mainChainName;
 
@@ -67,4 +71,15 @@ test('Tests that a contact holding an address of the wallet comes before its tag
 
   expect(book.find(e => e.address === 'u1mine')?.label).toBe('Savings');
   expect(book.find(e => e.own && e.address === 'u1mine')?.label).toBe('Swap');
+});
+
+test('Tests that an address is named by its tag and its contact joined by a slash when it has both', () => {
+  const book = [
+    entry('Mom', 'u1mine', false),
+    entry('Savings', 'u1mine', true),
+  ];
+
+  expect(addressName(book, 'u1mine')).toBe('Savings / Mom');
+  expect(addressName(book.slice(0, 1), 'u1mine')).toBe('Mom');
+  expect(addressName(book, 'u1other')).toBe('');
 });
