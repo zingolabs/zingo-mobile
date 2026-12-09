@@ -214,8 +214,12 @@ test('Tests that a sent transfer is titled by its address and signed negative', 
 });
 
 test('Tests that a shield names the pool its funds went to when the transfer carries one', () => {
-  const shieldT = (key: string) =>
-    key === 'history.shield-line' ? 'Transparent → {pool}' : key;
+  const names: Record<string, string> = {
+    'history.shield-line': 'Transparent → {pool}',
+    'pools.ironwood-title': 'Ironwood',
+    'pools.orchard-title': 'Orchard (legacy)',
+  };
+  const shieldT = (key: string) => names[key] ?? key;
   const lineOf = (poolType?: PoolEnum) =>
     transferRowText({
       vt: vt('e'.repeat(64), 1, ValueTransferKindEnum.Shield, { poolType }),
@@ -226,7 +230,9 @@ test('Tests that a shield names the pool its funds went to when the transfer car
     }).line;
 
   expect(lineOf(PoolEnum.IronwoodPool)).toBe('Transparent → Ironwood · Oct 24');
-  expect(lineOf(PoolEnum.OrchardPool)).toBe('Transparent → Orchard · Oct 24');
+  expect(lineOf(PoolEnum.OrchardPool)).toBe(
+    'Transparent → Orchard (legacy) · Oct 24',
+  );
   expect(lineOf(undefined)).toBe('Oct 24');
 });
 
