@@ -12,6 +12,7 @@ import type { SwapRecordType } from '@app/swap';
 import { formatAmount } from '@app/utils/formatAmount';
 import { isMemoLeg } from '@screens/Swap/swapLegs';
 import { transferStatus } from '@app/utils/transferStatus';
+import { poolTitleKey } from '@screens/Pools/poolTitleKey';
 
 type Translate = (key: string) => string;
 
@@ -134,7 +135,7 @@ function transferRowTextOf(args: {
         title: t('history.shield'),
         /** The pool the funds went to, as the detail shows it: Ironwood now, Orchard before NU6.3. */
         line: vt.poolType
-          ? `${t('history.shield-line').replace('{pool}', vt.poolType)} · ${when}`
+          ? `${t('history.shield-line').replace('{pool}', t(poolTitleKey(vt.poolType)))} · ${when}`
           : when,
         top: amount,
         topTone: failed ? 'muted' : 'default',

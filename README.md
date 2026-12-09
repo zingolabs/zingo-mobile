@@ -40,7 +40,7 @@ zingodisclosure@proton.me
 
 - Unified, Sapling, Transparent and TEX addresses; a TEX send goes out as two transactions through a
   temporary transparent address
-- Shielded by default: new addresses are Orchard (Ironwood) unless another type is chosen
+- Shielded by default: new addresses are Ironwood unless another type is chosen
 - Encrypted memos, with a byte counter
 - Shield the transparent balance from History or Pools
 - Any amount can be typed in the chosen fiat currency instead of ZEC (mainnet); what is sent is always
@@ -52,7 +52,7 @@ zingodisclosure@proton.me
 - History with filters (received, sent, shielded, failed, memos, swaps), and Messages for transfers
   carrying memos, each with its amount
 - Receive: every address grouped by pool, with tags, pins, ownership check and new addresses by type
-- Pools: the balance per pool (Ironwood, Orchard, Sapling, Transparent)
+- Pools: the balance per pool (Ironwood, Orchard (legacy), Sapling, Transparent)
 - Financial Insight: activity over time and amounts per recipient
 
 **Servers**

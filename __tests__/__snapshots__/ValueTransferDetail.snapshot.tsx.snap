@@ -593,7 +593,7 @@ exports[`ValueTransferDetail - snapshots ValueTransferDetail received transactio
                     }
                   }
                 >
-                  Orchard
+                  text translated
                 </Text>
               </View>
             </View>
