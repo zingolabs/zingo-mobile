@@ -123,6 +123,8 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
   const [address, setAddress] = useState(
     edit.kind === 'edit' ? edit.contact.address : edit.preset,
   );
+  /** The address the edited contact already holds, which may belong to this wallet. */
+  const editedAddress = edit.kind === 'edit' ? edit.contact.address : '';
   const [check, setCheck] = useState<Check>({ kind: 'empty' });
   const [zns, setZns] = useState<Zns>({ kind: 'none' });
   const [saving, setSaving] = useState(false);
@@ -222,7 +224,8 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
         });
         return;
       }
-      const own = zec && (await isWalletAddress(plain));
+      const own =
+        zec && plain !== editedAddress && (await isWalletAddress(plain));
       if (!cancelled) {
         setCheck({ kind: own ? 'own' : zec ? 'valid' : 'invalid' });
       }
@@ -231,7 +234,7 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [address, alias, walletChain, plain, zcash, chain]);
+  }, [address, alias, walletChain, plain, zcash, chain, editedAddress]);
 
   const trimmedName = name.trim();
   const trimmedAddress = canonicalChainAddress(chain, plain);

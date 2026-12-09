@@ -14,7 +14,6 @@ import {
 } from './addressItemText';
 import { useTimedReveal } from '@app/hooks/useTimedReveal';
 import {
-  AddressBookFileClass,
   SendPageStateClass,
   ToAddrClass,
   SnackbarDurationEnum,
@@ -26,6 +25,7 @@ import { useTheme, slopFor, iconSize, iconSizeMd } from '@app/theme';
 import Pressable from '@ui/primitives/Pressable';
 import { UserPlusIcon } from '@ui/primitives/Icons/UserPlusIcon';
 import { PlaneIcon } from '@ui/primitives/Icons/PlaneIcon';
+import { addressName } from '@app/services/addressTags';
 
 type AddressItemProps = {
   address: string;
@@ -88,11 +88,7 @@ const AddressItem: React.FunctionComponent<AddressItemProps> = ({
   const addressReveal = useTimedReveal(privacy);
 
   const contact: string = useMemo(
-    () =>
-      addressBook
-        .filter((ab: AddressBookFileClass) => ab.address === address)
-        .map((ab: AddressBookFileClass) => ab.label)
-        .join(' '),
+    () => addressName(addressBook, address),
     [address, addressBook],
   );
   const contactField: Field = {

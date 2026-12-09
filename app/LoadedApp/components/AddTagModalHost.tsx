@@ -94,7 +94,6 @@ const AddTagModalHost: React.FunctionComponent = () => {
           key={`${nonce}:${target.address}`}
           address={target.address}
           closeSheet={dismiss}
-          setAddressBook={setAddressBook}
         />
       )}
       {target && !target.own && (
