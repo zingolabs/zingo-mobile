@@ -53,7 +53,7 @@ zingodisclosure@proton.me
   carrying memos, each with its amount
 - Receive: every address grouped by pool, with tags, pins, ownership check and new addresses by type
 - Pools: the balance per pool (Ironwood, Orchard (legacy), Sapling, Transparent)
-- Financial Insight: activity over time and amounts per recipient
+- Financial Insight: activity over time and amounts per recipient; failed sends, which never left the wallet, are not counted
 
 **Servers**
 

@@ -1,5 +1,6 @@
 import { AddressBookFileClass, ValueTransferKindEnum } from '@app/AppState';
 import { ValueTransferType } from '@app/wallet/types';
+import { RPCValueTransfersStatusEnum } from '@app/walletBackend/enums/RPCValueTransfersStatusEnum';
 import { themeTokens } from '@app/theme';
 
 export const TOP = 5;
@@ -41,10 +42,17 @@ const encoder = new TextEncoder();
 
 const empty = (): Cell => ({ amount: 0, sends: 0, bytes: 0 });
 
-/** Payments the wallet sent to an address, each recipient line on its own. */
+/**
+ * Payments the wallet sent to an address, each recipient line on its own. A
+ * failed one never reached a block, so nothing left the wallet: counting it
+ * would show money that went nowhere, and twice once the user sends it again.
+ */
 const sendsOf = (transfers: ValueTransferType[]): ValueTransferType[] =>
   transfers.filter(
-    vt => vt.kind === ValueTransferKindEnum.Sent && !!vt.address,
+    vt =>
+      vt.kind === ValueTransferKindEnum.Sent &&
+      !!vt.address &&
+      vt.status !== RPCValueTransfersStatusEnum.failed,
   );
 
 /** Weekly sends per recipient: the five largest by amount, then the rest together. */
