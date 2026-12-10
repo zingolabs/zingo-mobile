@@ -53,7 +53,7 @@ sealed class FfiOutcome {
             failure.name.split('_').joinToString("") { it.lowercase().replaceFirstChar(Char::uppercase) }
 
         /** The detail of a Failed or Transmission error, otherwise the exception message. */
-        fun messageOf(error: Exception): String? = when (error) {
+        fun messageOf(error: Throwable): String? = when (error) {
             is ZingolibException.Failed -> error.detail
             is ZingolibException.Transmission -> error.detail
             is ZingolibException -> null

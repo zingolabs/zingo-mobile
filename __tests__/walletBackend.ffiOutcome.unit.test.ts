@@ -21,7 +21,7 @@ jest.mock('@app/RPCModule', () => {
 });
 
 import RPCModule from '@app/RPCModule';
-import { FfiResult } from '@app/walletBackend/ffi';
+import { FfiResult, toFfiError } from '@app/walletBackend/ffi';
 import {
   createNewWallet,
   loadExistingWallet,
@@ -247,5 +247,17 @@ describe('read getter rejections are contained and reported, never sniffed', () 
 
     expect(onError).not.toHaveBeenCalled();
     expect(config.onZingolibVersionChanged).toHaveBeenCalledWith('error-1.2.3');
+  });
+});
+
+describe('a failed transmission rejects under its own code', () => {
+  it('Tests that a Transmission rejection keeps its code when the bridge rejects a failed transmission.', () => {
+    const rejection = Object.assign(new Error('Transmission error. refused'), {
+      code: 'Transmission',
+    });
+    expect(toFfiError(rejection)).toEqual({
+      code: 'Transmission',
+      message: 'Transmission error. refused',
+    });
   });
 });
