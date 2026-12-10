@@ -70,12 +70,12 @@ describe('init family wrappers pass resolutions through and type rejections', ()
     // A rejection carrying a ZingolibError variant name surfaces typed.
     bridge[bridgeMethod].mockRejectedValueOnce(
       Object.assign(new Error('Error: could not initialize'), {
-        code: 'Init',
+        code: 'Initialization',
       }),
     );
     await expect(call()).resolves.toEqual({
       ok: false,
-      error: { code: 'Init', message: 'Error: could not initialize' },
+      error: { code: 'Initialization', message: 'Error: could not initialize' },
     });
 
     // A rejection without a recognized code maps to 'Unknown'.

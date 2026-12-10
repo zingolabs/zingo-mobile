@@ -1,27 +1,29 @@
 /**
  * The typed FFI error contract at the TS boundary (ADRs 0001/0002): every
  * native method resolves only success payloads, and every failure is a
- * rejected promise whose `.code` is a ZingolibError variant name. callFfi is
- * the one place a native promise becomes a discriminated FfiResult; wrappers
- * stay pure — one native call, one mapped return, no side effects.
+ * rejected promise whose `.code` is a FailureKind or ZingolibError variant
+ * name. callFfi is the one place a native promise becomes a discriminated
+ * FfiResult; wrappers stay pure — one native call, one mapped return, no
+ * side effects.
  */
 
-// The stable rejection codes: the ZingolibError variant names the native
-// bridges emit, plus their own DiskFull for a save the storage refused.
-// Anything unrecognized maps to 'Unknown'.
+// The stable rejection codes: the FailureKind and ZingolibError variant
+// names the native bridges emit, plus their own DiskFull for a save the
+// storage refused. Anything unrecognized maps to 'Unknown'.
 const FFI_ERROR_CODES = [
   'DiskFull',
   'LightclientNotInitialized',
   'LightclientLockPoisoned',
   'Panic',
   'Save',
-  'Init',
+  'Initialization',
   'Sync',
   'Rescan',
   'Read',
   'Send',
   'Shield',
   'SendAfterDeshield',
+  'Transmission',
   'InvalidInput',
   'Wallet',
   'Indexer',
