@@ -10,7 +10,7 @@ import {
 import { useTheme } from '@app/theme';
 import { I18n } from 'i18n-js';
 import * as RNLocalize from 'react-native-localize';
-import { defaultTo, isEqual } from 'lodash';
+import { defaultTo, isEqual, omit } from 'lodash';
 import { LoadingSession, useSession } from '@app/navigation/session';
 import {
   isOnTop,
@@ -115,6 +115,12 @@ import { RPCSeedType } from '@app/walletBackend/types/RPCSeedType';
 import Launching from '@screens/Launching';
 import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
 import {
+  bookWithTags,
+  claimOwnEntries,
+  readAddressTags,
+  writeAddressTags,
+} from '@app/services/addressTags';
+import {
   GateAnswer,
   enactGateAnswer,
   resolveTriggerGate,
@@ -194,6 +200,7 @@ import type {
 import { forgetWallet } from '@app/services/WalletLocalData';
 import type { FfiResult } from '@app/walletBackend';
 import { writeSavedBalance } from '@app/services/savedBalance';
+import { isZnsAlias } from '@app/uris/znsName';
 import {
   leaveHandoff,
   PendingHandoff,
@@ -201,7 +208,7 @@ import {
   WalletHandoff,
 } from '@app/services/walletHandoff';
 import { avatarCategoryOf } from '@ui/widgets/Avatar';
-import type { WalletEntry } from '@app/walletBackend';
+import type { AddressTags, WalletEntry } from '@app/walletBackend';
 
 const en = require('@app/translations/en.json');
 const es = require('@app/translations/es.json');
@@ -291,6 +298,11 @@ export default function LoadedApp(props: LoadedAppProps) {
   const [addressBook, setAddressBook] = useState<AddressBookFileClass[]>(() =>
     carried(c => c.addressBook, []),
   );
+  const [addressTags, setAddressTags] = useState<AddressTags>(() =>
+    handoff.kind === 'handoff'
+      ? (handoff.handoff.opening.meta.addressTags ?? {})
+      : {},
+  );
   const [loading, setLoading] = useState<boolean>(handoff.kind === 'none');
   const [biometrics, setBiometrics] = useState<boolean>(() =>
     carried(c => c.biometrics, true),
@@ -359,7 +371,6 @@ export default function LoadedApp(props: LoadedAppProps) {
     orchardPool,
     saplingPool,
     transparentPool,
-    newWallet,
     firstLaunchingMessage,
     // The opened wallet's own chain, resolved by LoadingApp at open time
     // (reliable even Offline).
@@ -557,25 +568,15 @@ export default function LoadedApp(props: LoadedAppProps) {
         sort = true;
         console.log('Address Book -> UPDATED', ab.length);
       }
-      // if new wallet or restore from seed/ufvk
-      // the App needs to calculate if the Addresses
-      // in the Address Book belong to this new/restored wallet.
-      if (newWallet) {
-        toUpdate = ab.filter((a: AddressBookFileClass) => !!a.address);
-        if (toUpdate.length > 0) {
-          for (let i = 0; i < toUpdate.length; i++) {
-            const a = toUpdate[i];
-            // verify this address as own or not
-            const own = await isWalletAddress(a.address);
-            ab = await AddressBookFileImpl.updateColorAndOwnItem(
-              a.label,
-              a.address,
-              a.color ? a.color : '',
-              own,
-            );
-          }
-          sort = true;
-        }
+      const storedTags = await readAddressTags(props.wallet.walletId);
+      const claimed = await claimOwnEntries(ab, storedTags, isWalletAddress);
+      if (claimed.tags !== storedTags) {
+        setAddressTags(
+          await writeAddressTags(props.wallet.walletId, claimed.tags),
+        );
+        ab = claimed.book;
+      } else {
+        setAddressTags(storedTags);
       }
       // Multi-chain migration (first boot with the feature): stamp `swapChain`
       // and `chain` on any entry that predates them. Existing contacts are all
@@ -682,6 +683,7 @@ export default function LoadedApp(props: LoadedAppProps) {
         saplingPool={saplingPool}
         transparentPool={transparentPool}
         addressBook={addressBook}
+        addressTags={addressTags}
         biometrics={biometrics}
         seedBackedUp={seedBackedUp}
         seedBackedUpAt={seedBackedUpAt}
@@ -726,6 +728,7 @@ type LoadedAppClassProps = {
   saplingPool: boolean;
   transparentPool: boolean;
   addressBook: AddressBookFileClass[];
+  addressTags: AddressTags;
   biometrics: boolean;
   seedBackedUp: boolean;
   seedBackedUpAt: number;
@@ -750,8 +753,11 @@ export class LoadedAppClass extends Component<
   health: ServerHealthMonitor;
   appstate: NativeEventSubscription;
   unsubscribeNetInfo: NetInfoSubscription;
+  /** The shared book as on file, which the screens read joined to the open wallet's tags. */
+  contacts: AddressBookFileClass[];
   constructor(props: LoadedAppClassProps) {
     super(props);
+    this.contacts = props.addressBook;
     const shown: WalletHandoff['figures'] =
       props.handoff.kind === 'handoff'
         ? props.handoff.handoff.figures
@@ -828,7 +834,14 @@ export class LoadedAppClass extends Component<
       importFound: this.importFound,
       refreshWallets: this.refreshWallets,
       somePending: false,
-      addressBook: props.addressBook,
+      addressBook: bookWithTags(
+        props.addressBook,
+        props.addressTags,
+        props.walletChainName,
+      ),
+      addressTags: props.addressTags,
+      saveAddressTag: this.saveAddressTag,
+      removeAddressTags: this.removeAddressTags,
       launchAddTagModal: this.launchAddTagModal,
       shieldingAmount: 0,
       showSwipeableIcons: true,
@@ -1056,6 +1069,11 @@ export class LoadedAppClass extends Component<
       },
     );
 
+    /** A return to the foreground before the listener above existed went unseen, so the price is released here, past the start gate. */
+    if (AppState.currentState === AppStateStatusEnum.active) {
+      priceFetcherStore.foregroundReturned();
+    }
+
     this.linkReady = true;
     this.deliverLink();
 
@@ -1104,6 +1122,12 @@ export class LoadedAppClass extends Component<
     }
     if (this.props.pendingLink !== prevProps.pendingLink) {
       this.deliverLink();
+    }
+    if (this.props.addressTags !== prevProps.addressTags) {
+      this.setAddressTags(this.props.addressTags);
+    }
+    if (this.props.addressBook !== prevProps.addressBook) {
+      this.setAddressBook(this.props.addressBook);
     }
     this.health.setConditions({
       online: !!this.state.netInfo.isConnected,
@@ -2428,7 +2452,7 @@ export class LoadedAppClass extends Component<
         biometrics: this.state.biometrics,
         blockExplorer: this.state.blockExplorer,
         fiatCurrency: this.state.fiatCurrency,
-        addressBook: this.state.addressBook,
+        addressBook: this.contacts,
         backgroundSyncInfo: this.state.backgroundSyncInfo,
         server: settings.server,
         selectServer: settings.selectServer,
@@ -2508,8 +2532,42 @@ export class LoadedAppClass extends Component<
     this.setState({ backgroundError: { title, error } });
   };
 
-  setAddressBook = (addressBook: AddressBookFileClass[]) => {
-    this.setState({ addressBook });
+  setAddressBook = (contacts: AddressBookFileClass[]) => {
+    this.contacts = contacts;
+    this.setState(state => ({
+      addressBook: bookWithTags(
+        contacts,
+        state.addressTags,
+        this.props.walletChainName,
+      ),
+    }));
+  };
+
+  setAddressTags = (addressTags: AddressTags) => {
+    this.setState({
+      addressTags,
+      addressBook: bookWithTags(
+        this.contacts,
+        addressTags,
+        this.props.walletChainName,
+      ),
+    });
+  };
+
+  saveAddressTag = async (address: string, label: string, color: string) => {
+    this.setAddressTags(
+      await writeAddressTags(this.props.walletId, {
+        ...this.state.addressTags,
+        [address]: { label, color },
+      }),
+    );
+  };
+
+  removeAddressTags = async (addresses: string[]) => {
+    const kept = omit(this.state.addressTags, addresses);
+    if (Object.keys(kept).length < Object.keys(this.state.addressTags).length) {
+      this.setAddressTags(await writeAddressTags(this.props.walletId, kept));
+    }
   };
 
   addLastSnackbar = (message: string, duration?: SnackbarDurationEnum) => {
@@ -2570,7 +2628,14 @@ export class LoadedAppClass extends Component<
     initialLabel?: string,
   ) => {
     const own = await isWalletAddress(address);
-    showAddTag({ address, own, swapChain, initialLabel });
+    showAddTag({
+      address,
+      own,
+      swapChain,
+      initialLabel,
+      znsAlias:
+        initialLabel && isZnsAlias(initialLabel) ? initialLabel : undefined,
+    });
   };
 
   setScrollToTop = (value: boolean) => {
@@ -2616,6 +2681,9 @@ export class LoadedAppClass extends Component<
       addLastSnackbar: this.addLastSnackbar,
       addActionSnackbar: this.addActionSnackbar,
       addressBook: this.state.addressBook,
+      addressTags: this.state.addressTags,
+      saveAddressTag: this.saveAddressTag,
+      removeAddressTags: this.removeAddressTags,
       launchAddTagModal: this.state.launchAddTagModal,
       shieldingAmount: this.state.shieldingAmount,
       restartApp: this.state.restartApp,

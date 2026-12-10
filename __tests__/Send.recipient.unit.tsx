@@ -52,6 +52,7 @@ const field = (props: Partial<React.ComponentProps<typeof RecipientField>>) => {
         onScan={jest.fn()}
         scanRef={React.createRef()}
         busy={false}
+        own={false}
         {...handlers}
         {...props}
       />
@@ -82,6 +83,16 @@ describe('RecipientField', () => {
     expect(view.queryByTestId('send.addressplaceholder.error')).toBeNull();
   });
 
+  test('Tests that a lookup the resolver did not answer says it failed instead of nobody', () => {
+    const { view } = field({
+      text: 'down',
+      lookup: { kind: 'failed', name: 'down.zec' },
+    });
+    expect(view.getByTestId('send.results')).toHaveTextContent(
+      /send.name-failed/,
+    );
+  });
+
   test('Tests that a found name not in the book is picked with its address', () => {
     const { view, handlers } = field({
       text: 'maria',
@@ -103,6 +114,20 @@ describe('RecipientField', () => {
       valid: 1,
     });
     expect(view.getByText('send.to-public')).toBeTruthy();
+  });
+
+  test('Tests that the save button offers a tag when the address belongs to the wallet', () => {
+    const { view } = field({ text: 'u1walletaddress', valid: 1, own: true });
+    expect(view.getByTestId('send.add-address')).toHaveTextContent(
+      'send.save-tag',
+    );
+  });
+
+  test('Tests that the save button offers a contact when the address belongs to someone else', () => {
+    const { view } = field({ text: 'u1someoneelse', valid: 1 });
+    expect(view.getByTestId('send.add-address')).toHaveTextContent(
+      'swap.save-contact',
+    );
   });
 
   test('Tests that text that is no address, contact or name says what is wrong', () => {

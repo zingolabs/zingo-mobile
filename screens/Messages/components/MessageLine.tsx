@@ -16,7 +16,8 @@ import {
 import Clipboard from '@react-native-clipboard/clipboard';
 
 import Text from '@ui/primitives/Text';
-import PrivateAmount from '@ui/widgets/PrivateAmount';
+import PrivateAmount, { useAmountReveal } from '@ui/widgets/PrivateAmount';
+import { maskName } from '@app/utils/reveal';
 import {
   ValueTransferType,
   ValueTransferKindEnum,
@@ -65,11 +66,12 @@ const MessageLine: React.FunctionComponent<MessageLineProps> = ({
   const contact = vt.address
     ? addressBook.find(ab => ab.address === vt.address)
     : undefined;
+  const amounts = useAmountReveal();
   const who = received
     ? t('history.received')
     : sent
       ? contact
-        ? `${t('history.tx-to')}: ${contact.label}`
+        ? `${t('history.tx-to')}: ${amounts.hidden ? maskName(contact.label) : contact.label}`
         : t('history.sent')
       : t('history.tx-self');
   const whoColor = received ? colors.fgAccent : colors.fgDefault;

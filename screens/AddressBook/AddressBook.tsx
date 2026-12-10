@@ -27,6 +27,7 @@ import { tokenToSwapAsset } from '@screens/Swap/swapAssets';
 import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
 import { chainDisplayName } from '@ui/widgets/chainDisplayName';
 import { showConfirm } from '@app/services/showConfirm';
+import { addressName } from '@app/services/addressTags';
 import { deliver } from '@app/navigation/results';
 import AppSheetModal from '@ui/primitives/AppSheetModal';
 import Button from '@ui/primitives/Button';
@@ -127,7 +128,7 @@ export const mineEntries = (
     isTransparent: boolean,
   ): MineEntry[] =>
     list.map((a, i) => {
-      const tag = book.find(entry => entry.address === a.address)?.label;
+      const tag = addressName(book, a.address);
       const number = list.length > 1 ? ` ${i + 1}` : '';
       return {
         address: a.address,
@@ -197,9 +198,11 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
   const canSend = !readOnly && server.kind !== 'offline';
   /** The same test as the Swap tab, which the sheet's choices land on. */
   const canSwap = !readOnly && server.kind === 'remote' && !!swapService;
+  const ownAddresses = new Set((addresses ?? []).map(a => a.address));
   const contacts = listedContacts(addressBook, walletChain, query).filter(
     contact =>
-      !pick || contact.swapChain.toUpperCase() === pickChain.toUpperCase(),
+      !ownAddresses.has(contact.address) &&
+      (!pick || contact.swapChain.toUpperCase() === pickChain.toUpperCase()),
   );
   const mine =
     pick && pickZcash && tab === 'wallet'
@@ -236,7 +239,12 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
     await AddressBookFileImpl.writeAddressBook(sorted);
   };
 
-  const save = async (name: string, address: string, chain: string) => {
+  const save = async (
+    name: string,
+    address: string,
+    chain: string,
+    znsAlias?: string,
+  ) => {
     setAddressBook(
       await AddressBookFileImpl.saveContact(
         edit.kind === 'edit' ? edit.contact : undefined,
@@ -244,6 +252,7 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
         address,
         walletChain,
         chain,
+        znsAlias,
       ),
     );
     contactSheet.current?.dismiss();

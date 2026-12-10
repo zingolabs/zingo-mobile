@@ -22,7 +22,7 @@ export async function deleteSwapAndTag(record: SwapRecordType) {
  * swaps that can be deleted). `onDone` runs once it is gone.
  */
 export function useRemoveSwap(onDone: () => void) {
-  const { translate, addLastSnackbar, setAddressBook } =
+  const { translate, addLastSnackbar, setAddressBook, removeAddressTags } =
     useContext(ContextAppLoaded);
   return useCallback(
     (record: SwapRecordType) => {
@@ -44,22 +44,23 @@ export function useRemoveSwap(onDone: () => void) {
             text: t('swap.delete'),
             style: 'destructive',
             onPress: () => {
-              deleteSwapAndTag(record).then(
-                book => {
+              deleteSwapAndTag(record)
+                .then(async book => {
+                  const made = swapAddressOf(record);
+                  await removeAddressTags(made ? [made] : []);
                   setAddressBook(book);
                   addLastSnackbar(
                     t('swap.deleted'),
                     SnackbarDurationEnum.short,
                   );
                   onDone();
-                },
-                () => addLastSnackbar(t('swap.delete-error')),
-              );
+                })
+                .catch(() => addLastSnackbar(t('swap.delete-error')));
             },
           },
         ],
       });
     },
-    [translate, addLastSnackbar, setAddressBook, onDone],
+    [translate, addLastSnackbar, setAddressBook, removeAddressTags, onDone],
   );
 }

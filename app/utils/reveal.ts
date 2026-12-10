@@ -31,6 +31,10 @@ export const chunks = (text: string, count: number): string[] => {
   ];
 };
 
+/** A name's first letter followed by dots, which is all privacy leaves of a contact. */
+export const maskName = (name: string): string =>
+  `${Array.from(name)[0] ?? ''}${MASK_DOTS}`;
+
 /** The first characters of a text, with at least one character hidden, followed by dots. */
 export const mask = (text: string): string => {
   const chars: string[] = Array.from(text);

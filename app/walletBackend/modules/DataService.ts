@@ -26,6 +26,10 @@ import {
   noteHeights,
   resetFreshness,
 } from '@app/walletBackend/utils/syncFreshness';
+import {
+  describeRanges,
+  pendingRanges,
+} from '@app/walletBackend/utils/scanPending';
 import RPCModule from '@app/RPCModule';
 import { RPCUnifiedAddressType } from '@app/walletBackend/types/RPCUnifiedAddressType';
 import { RPCBalancesType } from '@app/walletBackend/types/RPCBalancesType';
@@ -63,6 +67,10 @@ export class DataService {
   lastServerBlockHeight: number = 0;
   /** The tip the published lists counted their confirmations at. */
   listTip: { kind: 'none' } | { kind: 'at'; tip: number } = { kind: 'none' };
+  /** The last spendable balance zingolib gave above 0, or with nothing left to scan. */
+  spendableAtTip: { kind: 'none' } | { kind: 'read'; zats: number } = {
+    kind: 'none',
+  };
   walletBirthday: number = 0;
 
   // Block-spacing observation: the last (height, wall-clock) pair a server
@@ -105,6 +113,7 @@ export class DataService {
       const start = Date.now();
       const spendableStr: string =
         await RPCModule.getSpendableBalanceTotalInfo();
+      const pending = await pendingRanges();
       if (Date.now() - start > 4000) {
         console.log(
           '=========================================== > spendable balance - ',
@@ -132,6 +141,17 @@ export class DataService {
         return;
       }
       const balanceJSON: RPCBalancesType = await JSON.parse(balanceStr);
+      const readZats: number = spendableJSON.spendable_balance || 0;
+      const shownZats: number = this.spendableShown(
+        readZats,
+        pending.length > 0,
+      );
+      console.log(
+        'SPENDABLE',
+        `wallet ${this.lastWalletBlockHeight} server ${this.lastServerBlockHeight}`,
+        `left ${describeRanges(pending)}`,
+        readZats > 0 ? 'read above 0' : shownZats > 0 ? '0 held' : '0 shown',
+      );
 
       const balance: TotalBalanceClass = {
         totalOrchardBalance: (balanceJSON.total_orchard_balance || 0) / 10 ** 8,
@@ -148,7 +168,7 @@ export class DataService {
           (balanceJSON.confirmed_sapling_balance || 0) / 10 ** 8,
         confirmedTransparentBalance:
           (balanceJSON.confirmed_transparent_balance || 0) / 10 ** 8,
-        totalSpendableBalance: (spendableJSON.spendable_balance || 0) / 10 ** 8,
+        totalSpendableBalance: shownZats / 10 ** 8,
       };
       this.config.onBalanceChanged(balance);
     } catch (error) {
@@ -270,6 +290,23 @@ export class DataService {
       this.fetchWalletHeightLock = false;
     }
     await this.followTip();
+  }
+
+  /**
+   * The spendable balance to show: the one just read, unless it is a 0 read
+   * while zingolib still has blocks to scan, whose notes count as possibly spent
+   * until the scan ends; that 0 shows the last reading instead.
+   */
+  private spendableShown(zats: number, pending: boolean): number {
+    const scanning =
+      pending ||
+      (this.lastWalletBlockHeight > 0 &&
+        this.lastServerBlockHeight > this.lastWalletBlockHeight);
+    if (zats > 0 || !scanning) {
+      this.spendableAtTip = { kind: 'read', zats };
+      return zats;
+    }
+    return this.spendableAtTip.kind === 'read' ? this.spendableAtTip.zats : 0;
   }
 
   /** Counts the lists again once the known tip moved from the one they were counted at. */

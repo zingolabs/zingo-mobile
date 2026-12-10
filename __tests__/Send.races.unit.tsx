@@ -121,3 +121,45 @@ test('Tests that the address check is the current address one when an earlier ad
 
   expect(spendableMock).not.toHaveBeenCalledWith('bad-second-address');
 });
+
+test('Tests that the maximum keeps the spendable balance when zingolib reads 0 while it still has a block to scan', async () => {
+  jest
+    .spyOn(Utils, 'isValidAddress')
+    .mockResolvedValue({ isValid: true, shieldedOnlyUA: '' });
+  spendableMock.mockResolvedValue(JSON.stringify({ spendable_balance: 0 }));
+  (RPCModule.statusSyncInfo as jest.Mock).mockResolvedValue(
+    JSON.stringify({
+      scan_ranges: [{ priority: 'ChainTip', start_block: 1, end_block: 1 }],
+    }),
+  );
+
+  render(sendUi('UA-first-address-0000000000'));
+  layoutSend();
+  await act(async () => {});
+
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('send.max'));
+  });
+  expect(screen.getByTestId('send.amount').props.value).toBe('1.12345678');
+});
+
+test('Tests that the maximum reads 0 when zingolib reads 0 with nothing left to scan', async () => {
+  jest
+    .spyOn(Utils, 'isValidAddress')
+    .mockResolvedValue({ isValid: true, shieldedOnlyUA: '' });
+  spendableMock.mockResolvedValue(JSON.stringify({ spendable_balance: 0 }));
+  (RPCModule.statusSyncInfo as jest.Mock).mockResolvedValue(
+    JSON.stringify({
+      scan_ranges: [{ priority: 'Scanned', start_block: 1, end_block: 1 }],
+    }),
+  );
+
+  render(sendUi('UA-first-address-0000000000'));
+  layoutSend();
+  await act(async () => {});
+
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('send.max'));
+  });
+  expect(screen.getByTestId('send.amount').props.value).toBe('');
+});

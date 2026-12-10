@@ -1,8 +1,5 @@
 import 'react-native';
 import React from 'react';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import {
   cleanup,
   fireEvent,
@@ -16,120 +13,45 @@ import {
 } from '@app/context';
 import {
   AppContextLoaded,
-  AddressBookFileClass,
   AddressKindEnum,
   ChainNameEnum,
-  offlineServer,
   remoteServer,
 } from '@app/AppState';
 import RPCModule from '@app/RPCModule';
 import { RPCAddressScopeEnum } from '@app/walletBackend/enums/RPCAddressScopeEnum';
-import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
 import NewAddress from '@screens/Receive/components/NewAddress';
 import { mockInfo } from '../__mocks__/dataMocks/mockInfo';
 import { mockTotalBalance } from '../__mocks__/dataMocks/mockTotalBalance';
-
-let mockDirectory = '';
 
 jest.mock('@app/RPCModule', () =>
   require('../__mocks__/rpcModuleProxy').rpcModuleProxyMock(),
 );
 
-jest.mock('@app/services/appFiles', () => {
-  const fs =
-    jest.requireActual<typeof import('node:fs/promises')>('node:fs/promises');
-  const path = (name: string) => `${mockDirectory}/${name}`;
-  return {
-    readAppFile: async (name: string) => {
-      try {
-        return { kind: 'text', text: await fs.readFile(path(name), 'utf8') };
-      } catch (error) {
-        if (
-          error instanceof Error &&
-          'code' in error &&
-          error.code === 'ENOENT'
-        ) {
-          return { kind: 'missing' };
-        }
-        throw error;
-      }
-    },
-    writeAppFile: (name: string, contents: string) =>
-      fs.writeFile(path(name), contents, 'utf8'),
-  };
-});
+const UNIFIED =
+  'u1gsqvqxx6lmmqg05uvx57gjdg5j3a54nxw09z4vq4z0yp7dfdcjrqk5wq64quwzrufmujd5e8xu5jn7cyewjaptxc8lsqwa2lk559u4cd';
+const TRANSPARENT = 't1dUDJ62ANtmebE8drFg7g2MWYwXHQ6Xu3F';
 
-const networks = [
-  {
-    chain: ChainNameEnum.mainChainName,
-    generated:
-      'u1gsqvqxx6lmmqg05uvx57gjdg5j3a54nxw09z4vq4z0yp7dfdcjrqk5wq64quwzrufmujd5e8xu5jn7cyewjaptxc8lsqwa2lk559u4cd',
-    existing: 't1dUDJ62ANtmebE8drFg7g2MWYwXHQ6Xu3F',
-    transparent: 't1dUDJ62ANtmebE8drFg7g2MWYwXHQ6Xu3F',
-  },
-  {
-    chain: ChainNameEnum.testChainName,
-    generated:
-      'utest1f7hprvzygjeq6gtyh2splf0qq3ug70krvq44z40d7lg590u2dwg59l8we9v2mdpk72llg5wd9cat68ur0pdrmyx8fs54x6asy5z86elr',
-    existing: 'tmBsTi2xWTjUdEXnuTceL7fecEQKeWaPDJd',
-    transparent: 'tmBsTi2xWTjUdEXnuTceL7fecEQKeWaPDJd',
-  },
-  {
-    chain: ChainNameEnum.regtestChainName,
-    generated:
-      'uregtest1az7w9w3tdegf0srnsgqyqfhyfrpx2h6u4pkc2yq3ja552vzhwkjqgy4fu6a6kcu9280ppajamj2gcq9lx9x0zxdrsns94ml3e443a7t2dm50382mhtkleydrq74q5xlh6sel5u0qlrvflf20qgljzszd2ht9jmerwwahct9rtuc3nqdk',
-    existing:
-      'uregtest1ue949txhf9t2z6ldg8wc6s5t439t2hu55yh9l58gc23cmxthths836nxtpyvhpkrftsp2jnnp9eadtqy2nefxn04eyxeu8l0x5kk8ct9',
-    transparent: 'tmFLszfkjgim4zoUMAXpuohnFBAKy99rr2i',
-  },
-];
-
-beforeEach(async () => {
-  mockDirectory = await mkdtemp(join(tmpdir(), 'zingo-network-tags-'));
+afterEach(() => {
+  cleanup();
   jest.clearAllMocks();
 });
 
-afterEach(async () => {
-  cleanup();
-  await rm(mockDirectory, { recursive: true, force: true });
-});
-
-function walletContext(
-  chain: ChainNameEnum,
-  addressBook: AddressBookFileClass[] = [],
-): AppContextLoaded {
+function walletContext(saveAddressTag: jest.Mock): AppContextLoaded {
   return {
     ...defaultAppContextLoaded,
     translate: (key: string) => key,
-    walletChainName: chain,
-    server: remoteServer('https://native-fixture.invalid', chain),
-    info: { ...mockInfo, chainName: chain },
+    walletChainName: ChainNameEnum.mainChainName,
+    server: remoteServer(
+      'https://native-fixture.invalid',
+      ChainNameEnum.mainChainName,
+    ),
+    info: mockInfo,
     totalBalance: mockTotalBalance,
-    addressBook,
+    saveAddressTag,
   };
 }
 
-async function saveTag(
-  network: (typeof networks)[number],
-  kind: AddressKindEnum,
-  context = walletContext(network.chain),
-) {
-  const { chain } = network;
-  const generated =
-    kind === AddressKindEnum.u ? network.generated : network.transparent;
-  const existing =
-    kind === AddressKindEnum.u ? network.existing : network.generated;
-  const previous = [
-    {
-      label: 'Wallet tag',
-      address: existing,
-      color: 'green',
-      own: true,
-      chain,
-      swapChain: 'ZEC',
-    },
-  ];
-  await AddressBookFileImpl.writeAddressBook(previous);
+async function create(kind: AddressKindEnum, tag: string) {
   if (kind === AddressKindEnum.u) {
     jest.mocked(RPCModule.createNewUnifiedAddressProcess).mockResolvedValue(
       JSON.stringify({
@@ -138,7 +60,7 @@ async function saveTag(
         has_orchard: true,
         has_sapling: false,
         has_transparent: false,
-        encoded_address: generated,
+        encoded_address: UNIFIED,
       }),
     );
   } else {
@@ -147,80 +69,42 @@ async function saveTag(
         account: 0,
         address_index: 1,
         scope: RPCAddressScopeEnum.external,
-        encoded_address: generated,
+        encoded_address: TRANSPARENT,
       }),
     );
   }
-  const setAddressBook = jest.fn();
+  const saveAddressTag = jest.fn().mockResolvedValue(undefined);
   const closeSheet = jest.fn();
-  const form = render(
-    <ContextAppLoadedProvider value={context}>
-      <NewAddress setAddressBook={setAddressBook} closeSheet={closeSheet} />
+  render(
+    <ContextAppLoadedProvider value={walletContext(saveAddressTag)}>
+      <NewAddress closeSheet={closeSheet} />
     </ContextAppLoadedProvider>,
   );
   if (kind === AddressKindEnum.t) {
     fireEvent.press(screen.getByTestId('receive.new-kind.transparent'));
   }
-  fireEvent.changeText(screen.getByTestId('receive.new-tag'), 'New tag');
+  fireEvent.changeText(screen.getByTestId('receive.new-tag'), tag);
   fireEvent.press(screen.getByTestId('receive.new-create'));
   await waitFor(() => expect(closeSheet).toHaveBeenCalled());
-  form.unmount();
-
-  const reopened = await AddressBookFileImpl.readAddressBook();
-  const persisted: AddressBookFileClass[] = JSON.parse(
-    await readFile(join(mockDirectory, 'addressbook.json'), 'utf8'),
-  );
-  expect(reopened).toEqual(persisted);
-  expect(setAddressBook).toHaveBeenCalledWith(persisted);
-  expect(reopened.find(entry => entry.label === 'New tag')).toMatchObject({
-    address: generated,
-    own: true,
-    swapChain: 'ZEC',
-  });
-  expect(reopened.find(entry => entry.label === 'Wallet tag')).toBeTruthy();
-  expect(reopened.find(entry => entry.label === 'New tag')?.chain).toBe(chain);
+  return saveAddressTag;
 }
 
-const generationCases = networks.flatMap(network =>
-  [AddressKindEnum.u, AddressKindEnum.t].map(kind => ({ ...network, kind })),
-);
-
-test.each(generationCases)(
-  'Tests that the generated $kind tag remains in the book when the $chain address book reopens.',
-  async network => saveTag(network, network.kind),
-);
-
-test.each([AddressKindEnum.u, AddressKindEnum.t])(
-  'Tests that the generated %s tag remains in the book when the testnet wallet opens offline.',
-  async kind => {
-    const context = walletContext(ChainNameEnum.testChainName);
-    context.server = offlineServer(ChainNameEnum.noneChainName);
-    await saveTag(networks[1], kind, context);
+test.each([
+  [AddressKindEnum.u, UNIFIED],
+  [AddressKindEnum.t, TRANSPARENT],
+])(
+  'Tests that the new %s address is tagged in the open wallet when the user types a tag',
+  async (kind, address) => {
+    const saveAddressTag = await create(kind, '  New tag ');
+    expect(saveAddressTag).toHaveBeenCalledWith(
+      address,
+      'New tag',
+      expect.any(String),
+    );
   },
 );
 
-test.each(generationCases)(
-  'Tests that the generated $kind tag uses the $chain server network when the wallet network is empty.',
-  async network => {
-    const context = walletContext(network.chain);
-    context.walletChainName = ChainNameEnum.noneChainName;
-    await saveTag(network, network.kind, context);
-  },
-);
-
-test('Tests that an existing tag remains in the book when the wallet opens offline.', async () => {
-  const context = walletContext(ChainNameEnum.testChainName);
-  context.server = offlineServer(ChainNameEnum.noneChainName);
-  const book = [
-    {
-      label: 'Offline tag',
-      address: networks[1].existing,
-      color: 'green',
-      own: true,
-      chain: ChainNameEnum.testChainName,
-      swapChain: 'ZEC',
-    },
-  ];
-  await AddressBookFileImpl.writeAddressBook(book);
-  expect(await AddressBookFileImpl.readAddressBook()).toEqual(book);
+test('Tests that no tag is saved when the user leaves the tag empty', async () => {
+  const saveAddressTag = await create(AddressKindEnum.u, '');
+  expect(saveAddressTag).not.toHaveBeenCalled();
 });

@@ -10,6 +10,7 @@ import Tag from '@ui/widgets/Tag';
 import { showsPastFiat } from '@app/price/fiatQuote';
 import { Linking, View } from 'react-native';
 import { useAmountReveal } from '@ui/widgets/PrivateAmount';
+import { maskName } from '@app/utils/reveal';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -45,6 +46,7 @@ import DetailRows from '@screens/Swap/components/DetailRows';
 import type { DetailRow } from '@screens/Swap/components/DetailRows';
 import { transferIcon } from '@screens/History/transferIcon';
 import Avatar, { avatarCategoryOf } from '@ui/widgets/Avatar';
+import { poolTitleKey } from '@screens/Pools/poolTitleKey';
 
 type ValueTransferDetailProps = NativeStackScreenProps<
   AppDrawerParamList,
@@ -117,7 +119,10 @@ const ValueTransferDetail: React.FunctionComponent<
         return t('history.rejection');
       default:
         return contact
-          ? t('history.sent-to').replace('{name}', contact.label)
+          ? t('history.sent-to').replace(
+              '{name}',
+              amounts.hidden ? maskName(contact.label) : contact.label,
+            )
           : t('history.sent');
     }
   })();
@@ -173,7 +178,9 @@ const ValueTransferDetail: React.FunctionComponent<
           },
         ]
       : []),
-    ...(vt.poolType ? [{ label: t('history.pool'), value: vt.poolType }] : []),
+    ...(vt.poolType
+      ? [{ label: t('history.pool'), value: t(poolTitleKey(vt.poolType)) }]
+      : []),
     ...(!received && !!vt.fee && vt.fee > 0
       ? [
           {
