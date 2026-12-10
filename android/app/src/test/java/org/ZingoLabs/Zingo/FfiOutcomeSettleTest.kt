@@ -83,7 +83,7 @@ class FfiOutcomeSettleTest {
     @Test
     fun rejectedSettlesCodeMessageAndThrowable() {
         val promise = RecordingPromise()
-        val failure = ZingolibException.Failed(FailureKind.MIGRATION_CONSENT_STALE, )
+        val failure = ZingolibException.Failed(FailureKind.MIGRATION_CONSENT_STALE, "plan hash moved")
         FfiOutcome.of("start_ironwood_migration") { throw failure }.settle(promise)
         val (code, message, throwable) = promise.rejections.single()
         assertEquals("MigrationConsentStale", code)

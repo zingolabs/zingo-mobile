@@ -62,9 +62,9 @@ class FfiOutcomeTest {
         "change_server" to (ZingolibException.Failed(FailureKind.INDEXER, "boom") to "Indexer"),
         "zec_price" to (ZingolibException.Failed(FailureKind.INDEXER, "boom") to "Indexer"),
         // Argument-validation failures are the InvalidInput variant.
-        "parse_address" to (ZingolibException.Failed(FailureKind.INVALID_INPUT, ) to "InvalidInput"),
-        "parse_ufvk" to (ZingolibException.Failed(FailureKind.INVALID_INPUT, ) to "InvalidInput"),
-        "check_my_address" to (ZingolibException.Failed(FailureKind.INVALID_INPUT, ) to "InvalidInput"),
+        "parse_address" to (ZingolibException.Failed(FailureKind.INVALID_INPUT, "boom") to "InvalidInput"),
+        "parse_ufvk" to (ZingolibException.Failed(FailureKind.INVALID_INPUT, "boom") to "InvalidInput"),
+        "check_my_address" to (ZingolibException.Failed(FailureKind.INVALID_INPUT, "boom") to "InvalidInput"),
         "remove_transaction" to (ZingolibException.Failed(FailureKind.WALLET, "boom") to "Wallet"),
         "set_option_wallet" to (ZingolibException.Failed(FailureKind.WALLET, "boom") to "Wallet"),
         "create_new_unified_address" to (ZingolibException.Failed(FailureKind.WALLET, "boom") to "Wallet"),
@@ -81,9 +81,9 @@ class FfiOutcomeTest {
         "execute_due_parts_status" to (ZingolibException.SideChannelPoisoned() to "SideChannelPoisoned"),
         // The ZIP-318 migration family, one variant per call.
         "plan_ironwood_migration" to (ZingolibException.Failed(FailureKind.MIGRATION, "boom") to "Migration"),
-        "start_ironwood_migration" to (ZingolibException.Failed(FailureKind.MIGRATION_CONSENT_STALE, ) to "MigrationConsentStale"),
-        "continue_note_splitting" to (ZingolibException.Failed(FailureKind.MIGRATION_SPLIT, ) to "MigrationSplit"),
-        "reschedule_parts" to (ZingolibException.Failed(FailureKind.MIGRATION_CADENCE_FIXED, ) to "MigrationCadenceFixed"),
+        "start_ironwood_migration" to (ZingolibException.Failed(FailureKind.MIGRATION_CONSENT_STALE, "boom") to "MigrationConsentStale"),
+        "continue_note_splitting" to (ZingolibException.Failed(FailureKind.MIGRATION_SPLIT, "boom") to "MigrationSplit"),
+        "reschedule_parts" to (ZingolibException.Failed(FailureKind.MIGRATION_CADENCE_FIXED, "boom") to "MigrationCadenceFixed"),
         "migration_status" to (ZingolibException.MigrationNotInProgress() to "MigrationNotInProgress"),
         "reconcile_migration" to (ZingolibException.MigrationAlreadyInProgress() to "MigrationAlreadyInProgress"),
         "execute_due_parts" to (ZingolibException.Offline() to "Offline"),
@@ -119,7 +119,7 @@ class FfiOutcomeTest {
 
     @Test
     fun migrationVariantRejectsUnderItsVariantName() {
-        val failure = ZingolibException.Failed(FailureKind.MIGRATION_CONSENT_STALE, )
+        val failure = ZingolibException.Failed(FailureKind.MIGRATION_CONSENT_STALE, "boom")
         assertEquals(
             FfiOutcome.Rejected("MigrationConsentStale", "start_ironwood_migration", failure),
             FfiOutcome.of("start_ironwood_migration") { throw failure },
