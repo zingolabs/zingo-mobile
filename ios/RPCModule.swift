@@ -13,46 +13,36 @@ import ZingoBindings
 /// The outcome of an FFI call, classified by channel alone
 /// (zingo-mobile#1151): the value a call returns is resolved verbatim —
 /// never inspected for an error sentinel — and a thrown ZingolibError is
-/// rejected under its variant's name, the stable rejection code shared by
-/// every bridge (Kotlin, Swift, TS). Any other thrown error rejects as
-/// "Unknown". Classification (`of`) is pure — no I/O, no logging, no
-/// platform dependencies — so it runs under plain XCTest unit tests.
+/// rejected under its FailureKind or variant name, the stable rejection
+/// code shared by every bridge (Kotlin, Swift, TS). Any other thrown error
+/// rejects as "Unknown". Classification (`of`) is pure — no I/O, no
+/// logging, no platform dependencies — so it runs under plain XCTest unit
+/// tests.
 /// Settling touches only the promise blocks.
 enum FfiOutcome {
   case resolved(String)
   case rejected(code: String, message: String, error: Error)
 
-  /// The one variant→(code, message) mapping. Exhaustive on purpose —
-  /// no default — so when the generated ZingolibError gains a variant
-  /// this switch fails compilation instead of silently degrading the
-  /// new variant to "Unknown".
+  /// The one variant→(code, message) mapping, exhaustive with no default:
+  /// a Failed error rejects under its FailureKind name, every other
+  /// variant under its own name.
   static func classify(_ error: ZingolibError) -> (code: String, message: String) {
     switch error {
-    case .LightclientNotInitialized(let message): return ("LightclientNotInitialized", message)
-    case .LightclientLockPoisoned(let message): return ("LightclientLockPoisoned", message)
-    case .Panic(let message): return ("Panic", message)
-    case .Save(let message): return ("Save", message)
-    case .Init(let message): return ("Init", message)
-    case .Sync(let message): return ("Sync", message)
-    case .Rescan(let message): return ("Rescan", message)
-    case .Read(let message): return ("Read", message)
-    case .Send(let message): return ("Send", message)
-    case .Shield(let message): return ("Shield", message)
-    case .SendAfterDeshield(let message): return ("SendAfterDeshield", message)
-    case .InvalidInput(let message): return ("InvalidInput", message)
-    case .Wallet(let message): return ("Wallet", message)
-    case .Indexer(let message): return ("Indexer", message)
-    case .Offline(let message): return ("Offline", message)
-    case .SideChannelPoisoned(let message): return ("SideChannelPoisoned", message)
-    case .MigrationNotInProgress(let message): return ("MigrationNotInProgress", message)
-    case .MigrationAlreadyInProgress(let message): return ("MigrationAlreadyInProgress", message)
-    case .MigrationConsentStale(let message): return ("MigrationConsentStale", message)
-    case .MigrationCadenceFixed(let message): return ("MigrationCadenceFixed", message)
-    case .MigrationSplit(let message): return ("MigrationSplit", message)
-    case .Migration(let message): return ("Migration", message)
-    case .Mixnet(let message): return ("Mixnet", message)
-    case .WalletChainMismatch(let message): return ("WalletChainMismatch", message)
+    case .Failed(let failure, let detail): return (code(of: failure), detail)
+    case .Transmission(let detail, _): return ("Transmission", detail)
+    case .LightclientNotInitialized: return ("LightclientNotInitialized", "LightclientNotInitialized")
+    case .LightclientLockPoisoned: return ("LightclientLockPoisoned", "LightclientLockPoisoned")
+    case .Offline: return ("Offline", "Offline")
+    case .SideChannelPoisoned: return ("SideChannelPoisoned", "SideChannelPoisoned")
+    case .MigrationNotInProgress: return ("MigrationNotInProgress", "MigrationNotInProgress")
+    case .MigrationAlreadyInProgress: return ("MigrationAlreadyInProgress", "MigrationAlreadyInProgress")
     }
+  }
+
+  /// The PascalCase name of a FailureKind, the spelling of the Rust variant.
+  static func code(of failure: FailureKind) -> String {
+    let name = String(describing: failure)
+    return name.prefix(1).uppercased() + name.dropFirst()
   }
 
   static func of(_ call: () throws -> String) -> FfiOutcome {
@@ -91,7 +81,7 @@ enum FfiOutcome {
 enum FfiArgs {
   static func requiredU32(_ raw: String, name: String) throws -> UInt32 {
     guard let parsed = UInt32(raw) else {
-      throw ZingolibError.InvalidInput(message: "\(name) must be a u32: \"\(raw)\"")
+      throw ZingolibError.Failed(failure: .invalidInput, detail: "\(name) must be a u32: \"\(raw)\"")
     }
     return parsed
   }
@@ -103,7 +93,7 @@ enum FfiArgs {
 
   static func requiredU64(_ raw: String, name: String) throws -> UInt64 {
     guard let parsed = UInt64(raw) else {
-      throw ZingolibError.InvalidInput(message: "\(name) must be a u64: \"\(raw)\"")
+      throw ZingolibError.Failed(failure: .invalidInput, detail: "\(name) must be a u64: \"\(raw)\"")
     }
     return parsed
   }
@@ -1215,7 +1205,7 @@ class RPCModule: NSObject {
           ? stored
           : WalletFileFormat.decodeLegacyText(stored)
         guard let walletBytes else {
-          throw ZingolibError.Read(message: "the wallet file is not a wallet this build can read")
+          throw ZingolibError.Failed(failure: .read, detail: "the wallet file is not a wallet this build can read")
         }
         let salvaged = try readWalletRecoveryInfo(walletBytes: walletBytes)
         let fm = FileManager.default
@@ -1277,7 +1267,7 @@ class RPCModule: NSObject {
       FfiOutcome.of {
         let json = try JSONSerialization.data(withJSONObject: ["files": self.walletFileDiagnosis()])
         guard let text = String(data: json, encoding: .utf8) else {
-          throw ZingolibError.Read(message: "the wallet diagnosis does not encode as JSON text")
+          throw ZingolibError.Failed(failure: .read, detail: "the wallet diagnosis does not encode as JSON text")
         }
         return text
       }.settle(resolve: resolve, reject: reject)

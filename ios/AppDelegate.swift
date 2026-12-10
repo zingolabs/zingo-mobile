@@ -480,7 +480,7 @@ extension AppDelegate {
             NSLog("BGTask syncWallet - sync LAUNCH \(id) \(String(syncing))")
         } catch let reclaimed as Reclaimed {
             throw reclaimed
-        } catch ZingolibError.Offline(_) {
+        } catch ZingolibError.Offline {
             return .offline
         } catch {
             NSLog("BGTask syncWallet - run Sync \(id) error: \(error.localizedDescription)")

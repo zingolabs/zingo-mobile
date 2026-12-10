@@ -9,6 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import uniffi.zingo.FailureKind
 import uniffi.zingo.ZingolibException
 
 /**
@@ -82,7 +83,7 @@ class FfiOutcomeSettleTest {
     @Test
     fun rejectedSettlesCodeMessageAndThrowable() {
         val promise = RecordingPromise()
-        val failure = ZingolibException.MigrationConsentStale("plan hash moved")
+        val failure = ZingolibException.Failed(FailureKind.MIGRATION_CONSENT_STALE, )
         FfiOutcome.of("start_ironwood_migration") { throw failure }.settle(promise)
         val (code, message, throwable) = promise.rejections.single()
         assertEquals("MigrationConsentStale", code)

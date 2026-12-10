@@ -1,5 +1,6 @@
 package org.ZingoLabs.Zingo
 
+import uniffi.zingo.FailureKind
 import uniffi.zingo.ZingolibException
 
 /**
@@ -15,7 +16,7 @@ import uniffi.zingo.ZingolibException
 object FfiArgs {
     fun requiredU32(raw: String, name: String): UInt =
         raw.toUIntOrNull()
-            ?: throw ZingolibException.InvalidInput("$name must be a u32: \"$raw\"")
+            ?: throw ZingolibException.Failed(FailureKind.INVALID_INPUT, "$name must be a u32: \"$raw\"")
 
     /** Empty means absent — the module's "keep the default" convention. */
     fun optionalU32(raw: String, name: String): UInt? =
@@ -23,5 +24,5 @@ object FfiArgs {
 
     fun requiredU64(raw: String, name: String): ULong =
         raw.toULongOrNull()
-            ?: throw ZingolibException.InvalidInput("$name must be a u64: \"$raw\"")
+            ?: throw ZingolibException.Failed(FailureKind.INVALID_INPUT, "$name must be a u64: \"$raw\"")
 }

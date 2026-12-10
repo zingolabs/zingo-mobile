@@ -51,8 +51,9 @@ fun <T> refusedWithoutMixnet(what: String, attempt: () -> T): String? =
     try {
         val answered = attempt()
         throw AssertionError("the $what answered without a mixnet: $answered")
-    } catch (e: uniffi.zingo.ZingolibException.Mixnet) {
-        e.message
+    } catch (e: uniffi.zingo.ZingolibException.Failed) {
+        if (e.failure != uniffi.zingo.FailureKind.MIXNET) throw e
+        e.detail
     }
 
 object Seeds {
@@ -519,8 +520,9 @@ class ConfirmRefusesWithoutMixnet {
         val retry: String? = try {
             val txid = uniffi.zingo.confirm()
             throw AssertionError("a consumed proposal confirmed on retry: $txid")
-        } catch (e: uniffi.zingo.ZingolibException.Send) {
-            e.message
+        } catch (e: uniffi.zingo.ZingolibException.Failed) {
+            if (e.failure != uniffi.zingo.FailureKind.SEND) throw e
+            e.detail
         }
         println("\nRetry after the refusal:")
         println(retry)
