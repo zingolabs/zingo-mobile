@@ -1,7 +1,3 @@
-jest.mock('@app/walletBackend/utils/mixnetFetch', () => ({
-  mixnetFetch: jest.fn(),
-}));
-
 import { SwapService } from '@app/swap/SwapService';
 import { BroadcastStatusEnum } from '@app/swap/enums/BroadcastStatusEnum';
 import { SwapDirectionEnum } from '@app/swap/enums/SwapDirectionEnum';

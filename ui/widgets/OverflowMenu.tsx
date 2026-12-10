@@ -15,7 +15,6 @@ import Pressable from '@ui/primitives/Pressable';
 import Text from '@ui/primitives/Text';
 import { EllipsisIcon } from '@ui/primitives/Icons/EllipsisIcon';
 import { TooltipHostContext } from './TooltipHost';
-import { opensBelow } from './InfoTooltip';
 
 /** One choice in an overflow menu. */
 export type OverflowAction = {
@@ -38,8 +37,9 @@ const menuEnter = (rise: number) =>
     .reduceMotion(ReduceMotion.System);
 
 /**
- * A "⋯" button whose menu opens in the TooltipHost of its panel or sheet,
- * under the button, or over it when there is no room below.
+ * A "⋯" button whose menu opens over it in the TooltipHost of its panel or
+ * sheet, as high as the host's top edge lets it, so it never covers what
+ * follows the row.
  */
 export default function OverflowMenu({
   label,
@@ -68,28 +68,21 @@ export default function OverflowMenu({
     action.onPress();
   };
 
-  const show = (x: number, y: number, w: number, h: number) => {
+  const show = (x: number, y: number, w: number) => {
     if (!host) {
       return;
     }
-    const under = opensBelow({
-      iconY: y,
-      iconH: h,
-      bubbleH: menuH,
-      areaH: host.hostHeight,
-      below: true,
-    });
     host.show({
       owner,
       onClose: () => setOpen(false),
       node: (
         <Animated.View
-          entering={menuEnter(under ? -4 : 4)}
+          entering={menuEnter(4)}
           style={[
             styles.menu,
             {
               left: Math.max(space16, x + w - MENU_W),
-              top: under ? y + h + GAP : y - GAP - menuH,
+              top: Math.max(GAP, y - GAP - menuH),
               backgroundColor: colors.bgSurface,
               borderColor: colors.bottomSheetBorder,
             },

@@ -236,7 +236,7 @@ const SwapAddresses: React.FunctionComponent<SwapAddressesProps> = ({
                 },
                 {
                   label: t('receive.new-type'),
-                  value: t('receive.shielded-orchard-sapling'),
+                  value: t('receive.shielded-ironwood-sapling'),
                 },
                 {
                   label: t('addressbook.address'),

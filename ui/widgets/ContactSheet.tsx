@@ -12,6 +12,7 @@ import { ContextAppLoaded } from '@app/context';
 import { openScanner } from '@app/navigation/navigate';
 import { useResult } from '@app/navigation/results';
 import { isZnsAlias, resolveZnsName } from '@app/uris/resolveZnsName';
+import { isSameZnsAlias } from '@app/uris/znsName';
 import Utils from '@app/utils';
 import { isWalletAddress } from '@app/walletBackend';
 import {
@@ -49,6 +50,8 @@ export type ContactEdit =
       label: string;
       /** The chain when the caller knows it (a swap); the field is then fixed. */
       chain?: string;
+      /** The ZNS name `preset` was resolved from. */
+      znsAlias?: string;
     }
   | { kind: 'edit'; contact: AddressBookFileClass };
 
@@ -70,7 +73,12 @@ type ContactSheetProps = {
   book: AddressBookFileClass[];
   walletChain: ChainNameEnum;
   /** `chain` is the SwapKit code the contact is filed under ('ZEC', 'BTC'…). */
-  onSave: (name: string, address: string, chain: string) => Promise<void>;
+  onSave: (
+    name: string,
+    address: string,
+    chain: string,
+    znsAlias?: string,
+  ) => Promise<void>;
 };
 
 /** The title of the sheet it opens in, which the host puts in its bar with the X. */
@@ -115,6 +123,8 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
   const [address, setAddress] = useState(
     edit.kind === 'edit' ? edit.contact.address : edit.preset,
   );
+  /** The address the edited contact already holds, which may belong to this wallet. */
+  const editedAddress = edit.kind === 'edit' ? edit.contact.address : '';
   const [check, setCheck] = useState<Check>({ kind: 'empty' });
   const [zns, setZns] = useState<Zns>({ kind: 'none' });
   const [saving, setSaving] = useState(false);
@@ -214,7 +224,8 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
         });
         return;
       }
-      const own = zec && (await isWalletAddress(plain));
+      const own =
+        zec && plain !== editedAddress && (await isWalletAddress(plain));
       if (!cancelled) {
         setCheck({ kind: own ? 'own' : zec ? 'valid' : 'invalid' });
       }
@@ -223,7 +234,7 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [address, alias, walletChain, plain, zcash, chain]);
+  }, [address, alias, walletChain, plain, zcash, chain, editedAddress]);
 
   const trimmedName = name.trim();
   const trimmedAddress = canonicalChainAddress(chain, plain);
@@ -244,7 +255,23 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
             entry.swapChain.toUpperCase() === chain.toUpperCase(),
         )
       : undefined;
-  const dupAddress = !!sameAddress;
+  /** The ZNS name the contact follows, while the address is still the one it gave. */
+  const savedAlias = !zcash
+    ? undefined
+    : zns.kind === 'resolved' && zns.address === trimmedAddress
+      ? zns.alias
+      : edit.kind === 'edit' && edit.contact.address === trimmedAddress
+        ? edit.contact.znsAlias
+        : edit.kind === 'new' && edit.preset.trim() === trimmedAddress
+          ? edit.znsAlias
+          : undefined;
+  const sameName = savedAlias
+    ? others.find(
+        entry => !!entry.znsAlias && isSameZnsAlias(entry.znsAlias, savedAlias),
+      )
+    : undefined;
+  const sameContact = sameAddress ?? sameName;
+  const dupAddress = !!sameContact;
   const ready =
     trimmedName.length > 0 && !dupName && check.kind === 'valid' && !dupAddress;
 
@@ -257,10 +284,10 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
   const addressError =
     zns.kind === 'missing'
       ? (translate('send.znsnamenotfound') as string)
-      : sameAddress
+      : sameContact
         ? (translate('addressbook.dup-address') as string).replace(
             '{name}',
-            sameAddress.label,
+            sameContact.label,
           )
         : check.kind === 'own'
           ? (translate('addressbook.own-address') as string)
@@ -304,7 +331,7 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
   const save = async () => {
     Keyboard.dismiss();
     setSaving(true);
-    await onSave(trimmedName, trimmedAddress, chain);
+    await onSave(trimmedName, trimmedAddress, chain, savedAlias);
   };
 
   useResult('addressbook.address', scanned => setAddress(scanned.trim()));

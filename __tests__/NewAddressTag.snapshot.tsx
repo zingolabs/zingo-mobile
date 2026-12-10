@@ -25,7 +25,6 @@ describe('NewAddressTag - snapshot', () => {
           <NewAddressTag
             address="u1abc123def456abc123def456abc123def456abc123"
             closeSheet={onFn}
-            setAddressBook={onFn}
           />
         </ContextAppLoadedProvider>,
       ).toJSON(),

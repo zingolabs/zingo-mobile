@@ -89,7 +89,7 @@ describe('ContactSheet', () => {
     });
     expect(screen.getByTestId('addressbook.note.ok')).toBeTruthy();
     fireEvent.press(screen.getByTestId('addressbook.save'));
-    expect(onSave).toHaveBeenCalledWith('Bob', 'u1bob', 'ZEC');
+    expect(onSave).toHaveBeenCalledWith('Bob', 'u1bob', 'ZEC', undefined);
   });
 
   test('Tests that the kind line marks the address public when it is transparent.', async () => {
@@ -136,6 +136,38 @@ describe('ContactSheet', () => {
     fireEvent.press(screen.getByTestId('addressbook.save'));
     expect(onSave).not.toHaveBeenCalled();
   });
+  test('Tests that Save renames a contact when its address belongs to the wallet.', async () => {
+    const onSave = jest.fn(async () => {});
+    const mine = new AddressBookFileClass(
+      'Mine',
+      'u1mine',
+      '#e35f36',
+      false,
+      ChainNameEnum.mainChainName,
+      'ZEC',
+    );
+    const screen = render(
+      <ContextAppLoadedProvider
+        value={{ ...defaultAppContextLoaded, translate: mockTranslate }}
+      >
+        <ContactSheet
+          edit={{ kind: 'edit', contact: mine }}
+          book={[alice, mine]}
+          walletChain={ChainNameEnum.mainChainName}
+          onSave={onSave}
+        />
+      </ContextAppLoadedProvider>,
+    );
+    fireEvent.changeText(
+      screen.getByTestId('addressbook.name-field'),
+      'Savings',
+    );
+    await act(async () => {
+      jest.advanceTimersByTime(300);
+    });
+    fireEvent.press(screen.getByTestId('addressbook.save'));
+    expect(onSave).toHaveBeenCalledWith('Savings', 'u1mine', 'ZEC', undefined);
+  });
 });
 
 describe('ContactSheet chain', () => {
@@ -175,7 +207,7 @@ describe('ContactSheet chain', () => {
     });
     expect(screen.getByTestId('chainselect.ticker')).toHaveTextContent('BTC');
     fireEvent.press(screen.getByTestId('addressbook.save'));
-    expect(onSave).toHaveBeenCalledWith('Bob', BTC_ADDRESS, 'BTC');
+    expect(onSave).toHaveBeenCalledWith('Bob', BTC_ADDRESS, 'BTC', undefined);
   });
 
   test('Tests that the chain stays fixed when the caller knows it', async () => {

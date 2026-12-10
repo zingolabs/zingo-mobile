@@ -25,7 +25,7 @@ describe('NewAddress - snapshots', () => {
     expect(
       render(
         <ContextAppLoadedProvider value={state}>
-          <NewAddress closeSheet={onFn} setAddressBook={onFn} />
+          <NewAddress closeSheet={onFn} />
         </ContextAppLoadedProvider>,
       ).toJSON(),
     ).toMatchSnapshot();

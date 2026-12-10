@@ -5,6 +5,7 @@ import Text from '@ui/primitives/Text';
 import { MessagesIcon } from '@ui/primitives/Icons/MessagesIcon';
 import type { RowText } from '@screens/History/historyRowText';
 import PrivateAmount, { useAmountReveal } from '@ui/widgets/PrivateAmount';
+import { mask, maskName } from '@app/utils/reveal';
 import { AVATAR_SIZE } from './HistoryAvatar';
 
 /** Where a row's text starts, which is also where its hairline starts. */
@@ -34,6 +35,12 @@ export default function HistoryRowBody({
   const { colors } = useTheme();
   /** A tap on either figure shows all of the row's amounts. */
   const amounts = useAmountReveal();
+  const title =
+    !amounts.hidden || !text.titleHides
+      ? text.title
+      : text.titleHides === 'name'
+        ? maskName(text.title)
+        : mask(text.title);
   const topColor =
     text.topTone === 'positive'
       ? colors.fgAccent
@@ -95,7 +102,7 @@ export default function HistoryRowBody({
           ellipsizeMode={text.titleMono ? 'middle' : 'tail'}
           style={compact && !text.titleMono ? { fontWeight: '600' } : undefined}
         >
-          {text.title}
+          {title}
         </Text>
         <View
           style={{

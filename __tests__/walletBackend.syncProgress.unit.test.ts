@@ -1,5 +1,6 @@
 import {
   rescanStep,
+  scanCaughtUp,
   scanInProgress,
 } from '@app/walletBackend/utils/syncProgress';
 import { RPCSyncStatusType } from '@app/walletBackend/types/RPCSyncStatusType';
@@ -90,5 +91,23 @@ describe('rescanStep', () => {
 
   test('Tests that no rescan stays none when a sync runs', () => {
     expect(rescanStep('none', running)).toBe('none');
+  });
+});
+
+describe('scanCaughtUp', () => {
+  test('Tests that the scan reads as caught up when the outputs reach 100 %', () => {
+    expect(
+      scanCaughtUp(status({ percentage_total_outputs_scanned: 100 })),
+    ).toBe(true);
+  });
+
+  test('Tests that the scan reads as short of the tip when a long sync is under way. The transparent tour waits for it.', () => {
+    expect(scanCaughtUp(status({ percentage_total_outputs_scanned: 37 }))).toBe(
+      false,
+    );
+  });
+
+  test('Tests that the scan reads as short of the tip when the first status has not come yet', () => {
+    expect(scanCaughtUp(status({}))).toBe(false);
   });
 });

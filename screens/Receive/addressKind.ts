@@ -12,9 +12,9 @@ export function addressKindKey(
     return 'receive.kind-transparent';
   }
   if (address.has_orchard && address.has_sapling) {
-    return 'receive.shielded-orchard-sapling';
+    return 'receive.shielded-ironwood-sapling';
   }
   return address.has_orchard
-    ? 'receive.shielded-orchard'
+    ? 'receive.shielded-ironwood'
     : 'receive.shielded-sapling';
 }
