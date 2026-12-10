@@ -1520,7 +1520,8 @@ export class LoadedAppClass extends Component<
                     : '');
                 title = this.state.translate('loadedapp.send-menu') as string;
               } else if (
-                vtNew[0].kind === ValueTransferKindEnum.SendToSelf &&
+                (vtNew[0].kind === ValueTransferKindEnum.SendToSelf ||
+                  vtNew[0].kind === ValueTransferKindEnum.TexDeshield) &&
                 vtNew[0].fee &&
                 vtNew[0].fee > 0
               ) {
@@ -1528,7 +1529,11 @@ export class LoadedAppClass extends Component<
                   (this.state.translate(
                     'loadedapp.valuetransfer-confirmed',
                   ) as string) +
-                  (this.state.translate('history.sendtoself') as string) +
+                  (this.state.translate(
+                    vtNew[0].kind === ValueTransferKindEnum.TexDeshield
+                      ? 'history.texdeshield'
+                      : 'history.sendtoself',
+                  ) as string) +
                   (vtNew[0].fee
                     ? ((' ' + this.state.translate('send.fee')) as string) +
                       ' ' +

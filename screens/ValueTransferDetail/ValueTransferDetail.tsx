@@ -117,6 +117,8 @@ const ValueTransferDetail: React.FunctionComponent<
         return t('history.migration');
       case ValueTransferKindEnum.Rejection:
         return t('history.rejection');
+      case ValueTransferKindEnum.TexDeshield:
+        return t('history.texdeshield');
       default:
         return contact
           ? t('history.sent-to').replace(

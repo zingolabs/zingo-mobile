@@ -510,6 +510,7 @@ const History: React.FunctionComponent<HistoryProps> = () => {
             vt.kind === ValueTransferKindEnum.MemoToSelf ||
             vt.kind === ValueTransferKindEnum.Migration ||
             vt.kind === ValueTransferKindEnum.Rejection ||
+            vt.kind === ValueTransferKindEnum.TexDeshield ||
             (vt.kind === ValueTransferKindEnum.Swap && !vt.swapIsInbound))
         ) {
           selectedKind = true;

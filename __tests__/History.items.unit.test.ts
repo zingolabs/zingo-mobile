@@ -213,6 +213,18 @@ test('Tests that a sent transfer is titled by its address and signed negative', 
   expect(text.bottom).toBe('$924.36');
 });
 
+test('Tests that step one of a TEX send is titled as such when the backend answers tex-deshield', () => {
+  const text = transferRowText({
+    vt: vt('f'.repeat(64), 1, ValueTransferKindEnum.TexDeshield),
+    when: 'Oct 24',
+    currency: 'ZEC',
+    usd: '',
+    t,
+  });
+
+  expect(text.title).toBe('history.texdeshield');
+});
+
 test('Tests that a shield names the pool its funds went to when the transfer carries one', () => {
   const names: Record<string, string> = {
     'history.shield-line': 'Transparent → {pool}',

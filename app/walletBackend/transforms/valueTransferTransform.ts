@@ -38,7 +38,9 @@ export function transformValueTransfer(
                 ? ValueTransferKindEnum.Shield
                 : vt.kind === RPCValueTransfersKindEnum.rejection
                   ? ValueTransferKindEnum.Rejection
-                  : vt.kind;
+                  : vt.kind === RPCValueTransfersKindEnum.texDeshield
+                    ? ValueTransferKindEnum.TexDeshield
+                    : vt.kind;
   result.fee = (!vt.transaction_fee ? 0 : vt.transaction_fee) / 10 ** 8;
   result.zecPrice = !vt.zec_price ? 0 : vt.zec_price;
 

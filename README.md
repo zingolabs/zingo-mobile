@@ -39,7 +39,8 @@ zingodisclosure@proton.me
 **Transactions**
 
 - Unified, Sapling, Transparent and TEX addresses; a TEX send goes out as two transactions through a
-  temporary transparent address
+  temporary transparent address. History shows the first as "TEX first step" and names the
+  `tex1…` address as the recipient of the second
 - Shielded by default: new addresses are Ironwood unless another type is chosen
 - Encrypted memos, with a byte counter
 - Shield the transparent balance from History or Pools

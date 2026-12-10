@@ -21,6 +21,7 @@ function kindIcon(kind: ValueTransferKindEnum): IconComponent {
       return TxMigrationIcon;
     case ValueTransferKindEnum.SendToSelf:
     case ValueTransferKindEnum.MemoToSelf:
+    case ValueTransferKindEnum.TexDeshield:
       return TxSelfIcon;
     default:
       return TxSentIcon;
