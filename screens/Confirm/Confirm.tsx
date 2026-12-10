@@ -23,6 +23,7 @@ import { sendSubject } from '@screens/Send/sendSubject';
 import { fiatQuote } from '@app/price/fiatQuote';
 import { formatAmount, formatFiat } from '@app/utils/formatAmount';
 import { sendPermit } from '@app/walletBackend/transforms/sendPermit';
+import { isSameZnsAlias } from '@app/uris/znsName';
 import { Route, ProposalPoolsType } from '@app/AppState';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -71,8 +72,13 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
   /** One press sends once, however long the device lock takes to answer. */
   const sending = useRef(false);
 
-  const { calculatedFee, proposalPools, sendAllAmount, sendPageState } =
-    route.params;
+  const {
+    calculatedFee,
+    proposalPools,
+    sendAllAmount,
+    sendPageState,
+    znsCheck = { kind: 'none' },
+  } = route.params;
   const to = sendPageState.toaddr;
 
   const memoTotal = Utils.buildMemo(
@@ -84,8 +90,15 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
   const total = amount + calculatedFee;
 
   const contact = useMemo(
-    () => addressBook.find(entry => entry.address === to.to),
-    [addressBook, to.to],
+    () =>
+      addressBook.find(
+        entry =>
+          entry.address === to.to ||
+          (!!to.znsAlias &&
+            !!entry.znsAlias &&
+            isSameZnsAlias(entry.znsAlias, to.znsAlias)),
+      ),
+    [addressBook, to.to, to.znsAlias],
   );
   const transparent = /^t/i.test(to.to);
   const who = contact?.label ?? (to.znsAlias || '');
@@ -160,9 +173,11 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
               testID="send.confirm.button"
               variant="nym"
               title={
-                sendAllAmount
-                  ? t('send.confirm-nym-all')
-                  : t('send.confirm-nym')
+                znsCheck.kind === 'changed'
+                  ? t('send.confirm-nym-new')
+                  : sendAllAmount
+                    ? t('send.confirm-nym-all')
+                    : t('send.confirm-nym')
               }
               onPress={async () => {
                 if (sending.current) {
@@ -217,8 +232,14 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
           tone="muted"
           style={{ marginTop: 4, textAlign: 'center' }}
         >
-          <Text variant="address">{Utils.trimToSmall(to.to, 6)}</Text>
-          {` · ${t(kindKey(to.to))}`}
+          {who ? (
+            <>
+              <Text variant="address">{Utils.trimToSmall(to.to, 6)}</Text>
+              {` · ${t(kindKey(to.to))}`}
+            </>
+          ) : (
+            t(kindKey(to.to))
+          )}
         </Text>
         <Text
           testID="send.confirm.amount"
@@ -242,6 +263,32 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
       <View style={{ marginTop: 24 }}>
         <DetailRows rows={rows} />
       </View>
+      {znsCheck.kind === 'changed' && (
+        <View testID="send.confirm.zns-changed" style={{ marginTop: space16 }}>
+          <Banner
+            tone="warning"
+            title={t('send.zns-changed-title').replace(
+              '{name}',
+              znsCheck.alias,
+            )}
+          >
+            {t('send.zns-changed').replace(
+              '{previous}',
+              Utils.trimToSmall(znsCheck.previous, 6),
+            )}
+          </Banner>
+        </View>
+      )}
+      {znsCheck.kind === 'unchecked' && (
+        <Text
+          testID="send.confirm.zns-unchecked"
+          variant="caption"
+          tone="muted"
+          style={{ marginTop: space16, textAlign: 'center' }}
+        >
+          {t('send.zns-unchecked').replace('{name}', znsCheck.alias)}
+        </Text>
+      )}
       {transparent && (
         <View style={{ marginTop: space16 }}>
           <Banner tone="warning" title={t('send.review-transparent')} />

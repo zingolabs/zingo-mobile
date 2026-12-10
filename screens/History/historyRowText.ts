@@ -12,6 +12,7 @@ import type { SwapRecordType } from '@app/swap';
 import { formatAmount } from '@app/utils/formatAmount';
 import { isMemoLeg } from '@screens/Swap/swapLegs';
 import { transferStatus } from '@app/utils/transferStatus';
+import { poolTitleKey } from '@screens/Pools/poolTitleKey';
 
 type Translate = (key: string) => string;
 
@@ -27,6 +28,8 @@ export type RowText = {
   title: string;
   /** The title is an address, drawn in mono. */
   titleMono: boolean;
+  /** What the title names, which privacy masks: a contact or an address. */
+  titleHides?: 'name' | 'address';
   state?: RowState;
   line: string;
   /** An amount after the line, masked with the figures. */
@@ -113,6 +116,7 @@ function transferRowTextOf(args: {
             ? shortAddress(vt.address)
             : t('history.sent'),
         titleMono: !contactName && !!vt.address,
+        titleHides: contactName ? 'name' : vt.address ? 'address' : undefined,
         line: `${t('history.sent')} · ${when}`,
         top: `−${amount}`,
         topTone: failed ? 'muted' : 'default',
@@ -131,7 +135,7 @@ function transferRowTextOf(args: {
         title: t('history.shield'),
         /** The pool the funds went to, as the detail shows it: Ironwood now, Orchard before NU6.3. */
         line: vt.poolType
-          ? `${t('history.shield-line').replace('{pool}', vt.poolType)} · ${when}`
+          ? `${t('history.shield-line').replace('{pool}', t(poolTitleKey(vt.poolType)))} · ${when}`
           : when,
         top: amount,
         topTone: failed ? 'muted' : 'default',
@@ -195,6 +199,7 @@ export function swapRowText(args: {
         ...(sell && contactName
           ? {
               title: contactName,
+              titleHides: 'name',
               line: `${t('history.swapped-to')} ${other} · ${line}`,
             }
           : {

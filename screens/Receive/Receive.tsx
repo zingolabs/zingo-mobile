@@ -21,6 +21,7 @@ import AppSheet from '@ui/primitives/AppSheet';
 import AppSheetModal from '@ui/primitives/AppSheetModal';
 
 import { Route, SnackbarDurationEnum } from '@app/AppState';
+import { addressName } from '@app/services/addressTags';
 import BottomSheet, { BottomSheetModal } from '@gorhom/bottom-sheet';
 import NewAddress from './components/NewAddress';
 import VerifyAddress from './components/VerifyAddress';
@@ -60,7 +61,6 @@ const Receive: React.FunctionComponent<ReceiveProps> = () => {
   const navigation = useNavigation<WalletNavigation>();
   const context = useContext(ContextAppLoaded);
   const {
-    setAddressBook,
     translate,
     addresses,
     addressBook,
@@ -107,10 +107,10 @@ const Receive: React.FunctionComponent<ReceiveProps> = () => {
   useResult('receive.pick', setSelected);
 
   const current = all.find(a => a.address === selected) ?? all[0];
-  const tag = current
-    ? (addressBook.find(entry => entry.address === current.address)?.label ??
-      '')
-    : '';
+  const tag =
+    current && addressBook.some(e => e.own && e.address === current.address)
+      ? addressName(addressBook, current.address)
+      : '';
 
   const show = useCallback((type: SheetType) => {
     setSheetType(type);
@@ -258,15 +258,9 @@ const Receive: React.FunctionComponent<ReceiveProps> = () => {
         onDismiss={() => setSheetType(null)}
         header={xHeader}
       >
-        {sheetType === 'NA' && (
-          <NewAddress closeSheet={hide} setAddressBook={setAddressBook} />
-        )}
+        {sheetType === 'NA' && <NewAddress closeSheet={hide} />}
         {sheetType === 'NAT' && (
-          <NewAddressTag
-            address={current?.address ?? ''}
-            closeSheet={hide}
-            setAddressBook={setAddressBook}
-          />
+          <NewAddressTag address={current?.address ?? ''} closeSheet={hide} />
         )}
         {sheetType === 'VA' && <VerifyAddress />}
       </AppSheetModal>

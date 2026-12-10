@@ -11,6 +11,8 @@ export default class AddressBookFileClass {
   // SwapKit chain code of the address ('ZEC' / 'BTC' / 'ETH' / ...). 'ZEC' for
   // Zcash contacts. Shown to the user via `chainDisplayName` ('ZEC' → 'Zcash').
   swapChain: string;
+  /** The ZNS name the contact was saved from: the address follows it. */
+  znsAlias?: string;
 
   constructor(
     label: string,
@@ -19,6 +21,7 @@ export default class AddressBookFileClass {
     own: boolean,
     chain: ChainNameEnum,
     swapChain: string,
+    znsAlias?: string,
   ) {
     this.label = label;
     this.address = address;
@@ -26,5 +29,8 @@ export default class AddressBookFileClass {
     this.own = own;
     this.chain = chain;
     this.swapChain = swapChain;
+    if (znsAlias) {
+      this.znsAlias = znsAlias;
+    }
   }
 }

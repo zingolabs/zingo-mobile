@@ -26,7 +26,8 @@ export type NameLookup =
   | { kind: 'none' }
   | { kind: 'loading'; name: string }
   | { kind: 'found'; name: string; address: string }
-  | { kind: 'missing'; name: string };
+  | { kind: 'missing'; name: string }
+  | { kind: 'failed'; name: string };
 
 /** The catalog key naming a Zcash address kind, from its prefix. */
 export const kindKey = (address: string): string =>
@@ -60,6 +61,8 @@ type RecipientFieldProps = {
   onScan: () => void;
   scanRef: React.RefObject<View | null>;
   onSaveContact: () => void;
+  /** The address is one of this wallet's: saving it tags it instead of making a contact. */
+  own: boolean;
   /** The book button is off while the field is being replaced. */
   busy: boolean;
 };
@@ -89,6 +92,7 @@ export default function RecipientField({
   onScan,
   scanRef,
   onSaveContact,
+  own,
   busy,
 }: RecipientFieldProps) {
   const { translate, addressBook } = useContext(ContextAppLoaded);
@@ -145,7 +149,7 @@ export default function RecipientField({
         variant="text"
         size="small"
         inline
-        title={t('swap.save-contact')}
+        title={own ? t('send.save-tag') : t('swap.save-contact')}
         onPress={onSaveContact}
       />
     </View>
@@ -231,7 +235,7 @@ export default function RecipientField({
           trailing={<ActivityIndicator size="small" color={colors.fgMuted} />}
         />,
       );
-    } else if (lookup.kind === 'missing') {
+    } else if (lookup.kind === 'missing' || lookup.kind === 'failed') {
       rows.push(
         <ListRow
           key="name"
@@ -239,7 +243,9 @@ export default function RecipientField({
           divider={rows.length > 0}
           leading={searchAvatar}
           title={lookup.name}
-          subtitle={t('send.name-nobody')}
+          subtitle={t(
+            lookup.kind === 'missing' ? 'send.name-nobody' : 'send.name-failed',
+          )}
         />,
       );
     } else if (lookup.kind === 'found') {

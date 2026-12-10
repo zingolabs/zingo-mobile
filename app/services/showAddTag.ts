@@ -11,6 +11,8 @@ export type AddTagTarget = {
    * knows a name for the address (a ZNS alias, say).
    */
   initialLabel?: string;
+  /** The ZNS name the address was resolved from: the contact follows it. */
+  znsAlias?: string;
 };
 
 type AddTagListener = (target: AddTagTarget) => void;

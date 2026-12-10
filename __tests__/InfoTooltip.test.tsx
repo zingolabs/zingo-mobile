@@ -44,6 +44,34 @@ test('Tests that inside a host the bubble opens in its layer and a tap anywhere 
   });
 });
 
+const touch = (x: number, y: number) => ({
+  nativeEvent: { pageX: x, pageY: y },
+});
+
+test('Tests that the bubble stays open when the finger shakes during a tap on it. Android sends moves inside a tap.', () => {
+  render(
+    <TooltipHost>
+      <Host />
+    </TooltipHost>,
+  );
+  fireEvent.press(screen.getByTestId('info'));
+  fireEvent(screen.getByText(TIP), 'touchStart', touch(100, 200));
+  fireEvent(screen.getByText(TIP), 'touchMove', touch(103, 202));
+  expect(screen.getByText(TIP)).toBeOnTheScreen();
+});
+
+test('Tests that the bubble closes when the finger drags across the host', () => {
+  render(
+    <TooltipHost>
+      <Host />
+    </TooltipHost>,
+  );
+  fireEvent.press(screen.getByTestId('info'));
+  fireEvent(screen.getByText(TIP), 'touchStart', touch(100, 200));
+  fireEvent(screen.getByText(TIP), 'touchMove', touch(100, 240));
+  expect(screen.queryByText(TIP)).toBeNull();
+});
+
 describe('placeBubble', () => {
   test('Tests that the bubble shifts left to stay inside when the icon is at the right edge', () => {
     const p = placeBubble({ iconX: 360, iconW: 16, areaW: 390 });

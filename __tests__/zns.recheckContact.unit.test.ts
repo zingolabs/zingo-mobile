@@ -1,0 +1,141 @@
+jest.mock('@app/RPCModule', () =>
+  require('../__mocks__/rpcModuleProxy').rpcModuleProxyMock(),
+);
+
+import { AddressBookFileClass, ChainNameEnum } from '@app/AppState';
+import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
+import { recheckZnsContact } from '@app/uris/recheckZnsContact';
+
+const MAIN = ChainNameEnum.mainChainName;
+
+const pepe = new AddressBookFileClass(
+  'Pepe',
+  'u1old',
+  '#e35f36',
+  false,
+  MAIN,
+  'ZEC',
+  'pepe.zec',
+);
+const plain = new AddressBookFileClass(
+  'Ana',
+  'u1ana',
+  '#e35f36',
+  false,
+  MAIN,
+  'ZEC',
+);
+
+describe('recheckZnsContact', () => {
+  test('Tests that nothing is asked when the recipient is no contact saved from a name', async () => {
+    const resolve = jest.fn();
+    await expect(
+      recheckZnsContact('u1ana', '', [plain], MAIN, resolve),
+    ).resolves.toEqual({ kind: 'none' });
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
+  test('Tests that the payment keeps its address when the name still points to the saved one', async () => {
+    await expect(
+      recheckZnsContact('u1old', '', [pepe], MAIN, async () => ({
+        ok: true,
+        address: 'u1old',
+      })),
+    ).resolves.toEqual({
+      kind: 'current',
+      alias: 'pepe.zec',
+      address: 'u1old',
+    });
+  });
+
+  test('Tests that the payment moves to the new address when the owner pointed the name elsewhere', async () => {
+    await expect(
+      recheckZnsContact('u1old', '', [pepe], MAIN, async () => ({
+        ok: true,
+        address: 'u1new',
+      })),
+    ).resolves.toEqual({
+      kind: 'changed',
+      alias: 'pepe.zec',
+      previous: 'u1old',
+      address: 'u1new',
+    });
+  });
+
+  test('Tests that the contact is found by its name when the recipient was resolved under the other suffix', async () => {
+    const resolve = jest.fn(async () => ({
+      ok: true as const,
+      address: 'u1old',
+    }));
+    await recheckZnsContact('u1other', 'PEPE.zcash', [pepe], MAIN, resolve);
+    expect(resolve).toHaveBeenCalledWith('pepe.zec');
+  });
+
+  test('Tests that the payment stops when nobody holds the name any more', async () => {
+    await expect(
+      recheckZnsContact('u1old', '', [pepe], MAIN, async () => ({
+        ok: false,
+        reason: 'not-found',
+      })),
+    ).resolves.toEqual({ kind: 'gone', alias: 'pepe.zec' });
+  });
+
+  test('Tests that the saved address is paid unchecked when the resolver does not answer', async () => {
+    await expect(
+      recheckZnsContact('u1old', '', [pepe], MAIN, async () => ({
+        ok: false,
+        reason: 'network',
+      })),
+    ).resolves.toEqual({ kind: 'unchecked', alias: 'pepe.zec' });
+  });
+
+  test('Tests that the saved address is paid unchecked when the resolver takes longer than 8 s', async () => {
+    jest.useFakeTimers();
+    const check = recheckZnsContact(
+      'u1old',
+      '',
+      [pepe],
+      MAIN,
+      () => new Promise(() => {}),
+    );
+    jest.advanceTimersByTime(8000);
+    await expect(check).resolves.toEqual({
+      kind: 'unchecked',
+      alias: 'pepe.zec',
+    });
+    jest.useRealTimers();
+  });
+});
+
+describe('followZnsAlias', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  test('Tests that every contact saved from the name moves to the address the payment went to', async () => {
+    jest
+      .spyOn(AddressBookFileImpl, 'readAddressBook')
+      .mockResolvedValue([pepe, plain]);
+    const write = jest
+      .spyOn(AddressBookFileImpl, 'writeAddressBook')
+      .mockImplementation(async book => book);
+
+    const book = await AddressBookFileImpl.followZnsAlias(
+      MAIN,
+      'Pepe.zcash',
+      'u1new',
+    );
+
+    expect(write).toHaveBeenCalled();
+    expect(book.map(contact => contact.address)).toEqual(['u1new', 'u1ana']);
+  });
+
+  test('Tests that the book is left alone when no contact follows the name', async () => {
+    jest
+      .spyOn(AddressBookFileImpl, 'readAddressBook')
+      .mockResolvedValue([plain]);
+    const write = jest.spyOn(AddressBookFileImpl, 'writeAddressBook');
+
+    await AddressBookFileImpl.followZnsAlias(MAIN, 'pepe.zec', 'u1new');
+
+    expect(write).not.toHaveBeenCalled();
+  });
+});

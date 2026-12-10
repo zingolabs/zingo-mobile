@@ -4,8 +4,7 @@ import { View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { space8, useTheme, iconSizeSm } from '@app/theme';
 import { AppDrawerParamList } from '@app/types';
-import { GlobalConst, Route, SnackbarDurationEnum } from '@app/AppState';
-import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
+import { Route, SnackbarDurationEnum } from '@app/AppState';
 import { ContextAppLoaded, useSwapService } from '@app/context';
 import {
   DepositAfterDeshieldError,
@@ -83,8 +82,7 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
     sendSwapDeposit,
     addressBook,
     addLastSnackbar,
-    setAddressBook,
-    server,
+    saveAddressTag,
     language,
     zecPrice,
   } = context;
@@ -200,16 +198,9 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
       const tag = `${sellAsset.ticker ?? sellAsset.symbol} → ${
         receiveAsset.ticker ?? receiveAsset.symbol
       } · ${Utils.formatDate(createdAtMs, 'MMM d, h:mm aaa', language)}`;
-      AddressBookFileImpl.writeAddressBookItem(
-        tag,
-        madeAddress,
-        Utils.generateColorList(1)[0],
-        true,
-        server.chainName,
-        GlobalConst.zecSwapChain,
-      )
-        .then(setAddressBook)
-        .catch(err => console.log(`SwapReview: could not tag ${err}`));
+      saveAddressTag(madeAddress, tag, Utils.generateColorList(1)[0]).catch(
+        err => console.log(`SwapReview: could not tag ${err}`),
+      );
       addLastSnackbar(
         translate('swap.shielded-created') as string,
         SnackbarDurationEnum.short,
@@ -265,8 +256,7 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
     leave,
     translate,
     addLastSnackbar,
-    setAddressBook,
-    server.chainName,
+    saveAddressTag,
     language,
   ]);
 

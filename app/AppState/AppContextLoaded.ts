@@ -9,6 +9,7 @@ import { FiatCode } from '@app/price/fiatCurrencies';
 import BackgroundType from './types/BackgroundType';
 import { TranslateType } from './types/TranslateType';
 import NetInfoType from './types/NetInfoType';
+import type { AddressTags } from '@app/walletBackend/utils/walletStore';
 import BackgroundErrorType from './types/BackgroundErrorType';
 import ServerType from './types/ServerType';
 
@@ -186,6 +187,14 @@ export default interface AppContextLoaded {
 
   // List of our contacts - Address book
   addressBook: AddressBookFileClass[];
+  /** The names the user gave to addresses of the open wallet. */
+  addressTags: AddressTags;
+  saveAddressTag: (
+    address: string,
+    label: string,
+    color: string,
+  ) => Promise<void>;
+  removeAddressTags: (addresses: string[]) => Promise<void>;
 
   // Opens the shared "Add Tag / Add Contact" BottomSheet modal in-place,
   // pre-filled with the given address. Used from any screen that displays an

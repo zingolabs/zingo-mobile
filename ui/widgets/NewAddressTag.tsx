@@ -5,7 +5,6 @@ import { Keyboard, View } from 'react-native';
 import { space12, space4, space16, space20 } from '@app/theme';
 import { AddressBookFileClass, GlobalConst } from '@app/AppState';
 import { ContextAppLoaded } from '@app/context';
-import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
 import Utils from '@app/utils';
 import Button from '@ui/primitives/Button';
 import Card from '@ui/widgets/Card';
@@ -27,7 +26,6 @@ type NewAddressTagProps = {
   /** The tag being edited, from Your addresses; absent to add one. */
   current?: AddressBookFileClass;
   closeSheet: () => void;
-  setAddressBook: (ab: AddressBookFileClass[]) => void;
 };
 
 // Names one of the wallet's own addresses, in the same shape as the New
@@ -36,9 +34,8 @@ const NewAddressTag: React.FunctionComponent<NewAddressTagProps> = ({
   address,
   current,
   closeSheet,
-  setAddressBook,
 }) => {
-  const { translate, server } = useContext(ContextAppLoaded);
+  const { translate, saveAddressTag } = useContext(ContextAppLoaded);
   const [label, setLabel] = useState(current?.label ?? '');
   const [saving, setSaving] = useState(false);
   const ready = label.trim().length > 0;
@@ -46,15 +43,10 @@ const NewAddressTag: React.FunctionComponent<NewAddressTagProps> = ({
   const save = async () => {
     Keyboard.dismiss();
     setSaving(true);
-    setAddressBook(
-      await AddressBookFileImpl.writeAddressBookItem(
-        label.trim(),
-        address,
-        current?.color ?? Utils.generateColorList(1)[0],
-        true,
-        server.chainName,
-        GlobalConst.zecSwapChain,
-      ),
+    await saveAddressTag(
+      address,
+      label.trim(),
+      current?.color ?? Utils.generateColorList(1)[0],
     );
     closeSheet();
   };

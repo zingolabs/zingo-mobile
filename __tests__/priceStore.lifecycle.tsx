@@ -275,3 +275,22 @@ test('rapid app hops inside the cooldown do not multiply fetches', async () => {
 
   expect(price).toHaveBeenCalledTimes(1);
 });
+
+test('Tests that the price stays unasked when the wallet opens with the app still marked in the background, until the opened wallet releases it', async () => {
+  const RN: typeof import('react-native') = require('react-native');
+  const before = RN.AppState.currentState;
+  RN.AppState.currentState = 'background';
+  price.mockResolvedValue(mockZecQuote);
+  const setZecPrice = jest.fn();
+  seedDeps(setZecPrice);
+
+  render(fetcherUi(makeCtx(), setZecPrice));
+  RN.AppState.currentState = 'active';
+  fireAppState('active');
+  await flush();
+  expect(price).not.toHaveBeenCalled();
+
+  foregroundReturned();
+  await waitFor(() => expect(price).toHaveBeenCalledTimes(1));
+  RN.AppState.currentState = before;
+});

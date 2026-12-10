@@ -2,7 +2,14 @@
  * The pure rules of the privacy mask and of the text helpers that every
  * reveal shares.
  */
-import { Reveal, chunks, mask, trim, visible } from '@app/utils/reveal';
+import {
+  Reveal,
+  chunks,
+  mask,
+  maskName,
+  trim,
+  visible,
+} from '@app/utils/reveal';
 
 const LONE_SURROGATE =
   /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
@@ -59,3 +66,9 @@ test.each<[string, number, string[]]>([
     expect(chunks(text, count).join('')).toBe(text);
   },
 );
+
+test('Tests that a name keeps only its first letter when privacy masks it, an empty name keeping only the dots.', () => {
+  expect(maskName('Luis')).toBe('L.....');
+  expect(maskName('Ángela')).toBe('Á.....');
+  expect(maskName('')).toBe('.....');
+});

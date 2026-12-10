@@ -40,7 +40,7 @@ zingodisclosure@proton.me
 
 - Unified, Sapling, Transparent and TEX addresses; a TEX send goes out as two transactions through a
   temporary transparent address
-- Shielded by default: new addresses are Orchard (Ironwood) unless another type is chosen
+- Shielded by default: new addresses are Ironwood unless another type is chosen
 - Encrypted memos, with a byte counter
 - Shield the transparent balance from History or Pools
 - Any amount can be typed in the chosen fiat currency instead of ZEC (mainnet); what is sent is always
@@ -52,8 +52,8 @@ zingodisclosure@proton.me
 - History with filters (received, sent, shielded, failed, memos, swaps), and Messages for transfers
   carrying memos, each with its amount
 - Receive: every address grouped by pool, with tags, pins, ownership check and new addresses by type
-- Pools: the balance per pool (Ironwood, Orchard, Sapling, Transparent)
-- Financial Insight: activity over time and amounts per recipient
+- Pools: the balance per pool (Ironwood, Orchard (legacy), Sapling, Transparent)
+- Financial Insight: activity over time and amounts per recipient; failed sends, which never left the wallet, are not counted
 
 **Servers**
 
@@ -79,15 +79,16 @@ zingodisclosure@proton.me
   | Every payment: sends, shielding, the Ironwood migration and swap deposits | Wallet sync with the `lightwalletd` server (a system VPN such as NymVPN can cover it)           |
   | The ZEC price in USD (zingolib)                                           | Server checks: the latency and tip of each server, the server health and the custom server test |
   | The ZEC price in any other currency (CoinGecko and Coinbase)              | SwapKit: quotes, orders and tracking for every provider                                         |
-  | Midgard and Mayanode, for Maya and THORChain swaps                        | Zcash Names lookups                                                                             |
-  | The server list from hosh.zec.rocks, with a wallet open                   | Explorer links, which open in the browser                                                       |
+  | The server list from hosh.zec.rocks, with a wallet open                   | Midgard and Mayanode, for Maya and THORChain swaps                                              |
+  |                                                                           | Zcash Names lookups                                                                             |
+  |                                                                           | Explorer links, which open in the browser                                                       |
   |                                                                           | The server list from hosh.zec.rocks in onboarding, once the user opens it                       |
 
 - A request that needs the mixnet waits for it and never falls back to a direct connection: while the
-  mixnet starts or after it fails, the price is missing, Midgard is asked again on the next round, a
-  Maya sale pays its memo in an OP_RETURN, and the server list is the built-in one
+  mixnet starts or after it fails, the price is missing and the server list is the built-in one
 - Mixnet Doctor: diagnoses the transport and the server through the tunnel, with a redacted report to copy
-- Hide sensitive values from the header
+- Hide sensitive values from the header: amounts, addresses and contact names (only their first letter
+  shows) are masked across History, Messages, Insight and the transaction detail until a tap reveals them
 - Flip to hide (Settings, off by default): turning the phone face down and back up within half a second
   hides or shows the amounts
 - Screenshots and screen recording blocked on the seed and key screens (Android `FLAG_SECURE`, capture
@@ -123,8 +124,8 @@ zingodisclosure@proton.me
 - When the swap service is busy (it rate-limits the app's key), quotes pause with a countdown and resume
   by themselves
 - Swap records are kept per wallet and cleared with it
-- SwapKit traffic goes over a direct connection, not the mixnet. Midgard and Mayanode go over the
-  mixnet, and the ZEC deposit itself is a payment and goes through it
+- SwapKit, Midgard and Mayanode go over a direct connection. The ZEC deposit itself is a payment and
+  goes through the mixnet
 - Live values (the amount typed, routes, fees, the review) show in the chosen fiat currency; a finished
   swap keeps the USD values it was recorded with, shown only when the currency is USD
 
@@ -135,10 +136,18 @@ zingodisclosure@proton.me
 
 **Address book**
 
-- Contacts per network, searchable
+- Contacts per network, searchable, shared by every wallet on the device. A contact that holds an
+  address of the open wallet is listed in the other wallets only
+- Tags name addresses of one wallet (yours from Receive, and the address a swap makes). They live with
+  that wallet and leave with it
+- An address of the open wallet with a tag and a contact shows both names, as `tag / contact`
 - Contacts on other chains too, with Swap To / Swap From
 - Scan a QR into a contact, or save one from Send, Swap or a transaction's detail
-- Zcash Names: type `alice.zcash` or `alice.zec` in Send or a contact, and it resolves to the address
+- Zcash Names: type `alice`, `alice.zcash` or `alice.zec` in Send, or a full name in a contact, and it
+  resolves to the address. A contact saved from a name follows it: right before the review the name is
+  asked again, a payment goes to the address the owner points it to now and the review says so, and a
+  name nobody holds stops the payment. Answers are kept for five minutes, a lookup waits at most 5 s,
+  and a lookup that fails says so apart from a name nobody holds
 
 **Settings**
 
