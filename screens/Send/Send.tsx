@@ -6,11 +6,16 @@ import React, {
   useCallback,
   useRef,
   useMemo,
+  useSyncExternalStore,
 } from 'react';
 import TitleBar from '@ui/widgets/TitleBar';
+import { scanPending } from '@app/walletBackend/utils/scanPending';
+import {
+  getFreshness,
+  subscribeFreshness,
+} from '@app/walletBackend/utils/syncFreshness';
 import {
   View,
-  ScrollView,
   Keyboard,
   Platform,
   StyleSheet,
@@ -37,20 +42,28 @@ import {
 import Button from '@ui/primitives/Button';
 import AppSheet from '@ui/primitives/AppSheet';
 import {
+  KeyboardAwareScrollView,
+  KeyboardAwareScrollViewRef,
+  useKeyboardState,
+} from 'react-native-keyboard-controller';
+import {
   SendPageStateClass,
   ToAddrClass,
   GlobalConst,
-  SelectServerEnum,
   Route,
   ProposalPoolsType,
+  SnackbarDurationEnum,
 } from '@app/AppState';
-import { hasUnconfirmedFunds } from '@app/AppState/classes/TotalBalanceClass';
+import { hasUnconfirmedFunds } from '@app/wallet/classes';
 // Imported straight from the module rather than through the `uris` barrel, so
 // the ZNS SDK stays out of the module graph of everything else that barrel
 // serves (the wallet backend among them).
 import { isZnsAlias, resolveZnsName } from '@app/uris/resolveZnsName';
+import { recheckZnsContact, ZnsCheck } from '@app/uris/recheckZnsContact';
+import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
 import {
   getSpendableBalanceWithAddress,
+  isWalletAddress,
   sendAllPreview,
   sendPreview,
 } from '@app/walletBackend';
@@ -63,7 +76,7 @@ import { isOnTop } from '@app/navigation/navigate';
 import Utils from '@app/utils';
 import {
   formatAmount,
-  formatUsd,
+  formatFiat,
   toAmountInput,
 } from '@app/utils/formatAmount';
 /** After utils: the uris barrel and utils import each other, and this order resolves it. */
@@ -91,12 +104,13 @@ import Text from '@ui/primitives/Text';
 import { PlusIcon } from '@ui/primitives/Icons/PlusIcon';
 import SendErrorSheet from './components/SendErrorSheet';
 import { sendEmail } from '@app/services/sendEmail';
-import { retryServer } from '@app/services/retryServer';
 import { RPCSpendablebalanceType } from '@app/walletBackend/types/RPCSpendablebalanceType';
 import { XIcon } from '@ui/primitives/Icons/XIcon';
 import { InfoIcon } from '@ui/primitives/Icons/InfoIcon';
 import { PANEL_TOP } from '@ui/widgets/Header/Header';
 import { onTabScroll } from '@app/navigation/tabBarScroll';
+import { useScrollEdges } from '@ui/widgets/ScrollEdges';
+import { dismissOnDrag } from '@ui/primitives/keyboardDismiss';
 
 type SendProps = HomeTabScreenProps<'Send'>;
 
@@ -109,14 +123,17 @@ const ADDRESS_LIKE =
 const BARE_NAME = /^[a-z0-9]{1,62}$/;
 
 const Send: React.FunctionComponent<SendProps> = () => {
+  const { edges, fades } = useScrollEdges({
+    sides: 'top',
+    surface: 'surface',
+  });
   const navigation = useNavigation<WalletNavigation>();
   const context = useContext(ContextAppLoaded);
   const {
     sendTransaction,
     clearToAddr,
     setScrollToTop,
-    setScrollToBottom,
-    setServerOption,
+    setScrollToNewest,
     setShieldingAmount,
     translate,
     info,
@@ -129,10 +146,11 @@ const Send: React.FunctionComponent<SendProps> = () => {
     addLastSnackbar,
     somePending,
     addressBook,
+    addresses,
+    setAddressBook,
     launchAddTagModal,
     defaultUnifiedAddress,
     shieldingAmount,
-    selectServer,
     zingolibVersion,
     setPrivacyOption,
     mixnetView,
@@ -144,6 +162,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
 
   const [memoEnabled, setMemoEnabled] = useState<boolean>(false);
   const [validAddress, setValidAddress] = useState<number>(0); // 1 - OK, 0 - Empty, -1 - KO
+  const [ownAddress, setOwnAddress] = useState<boolean>(false);
   // A ZNS alias the indexer does not know. Reported in place of the
   // invalid-address text, which would be wrong: the address is not malformed,
   // the name simply is not registered.
@@ -155,6 +174,8 @@ const Send: React.FunctionComponent<SendProps> = () => {
   const [zns, setZns] = useState<{ alias: string; address: string } | null>(
     null,
   );
+  /** The recipient's name is being asked again before the review opens. */
+  const [checkingName, setCheckingName] = useState<boolean>(false);
   const [validAmount, setValidAmount] = useState<number>(0); // 1 - OK, 0 - Empty, -1 - Invalid number, -2 - Invalid Amount
   /** The field that has focus, for its blue edge. */
   const [focusedField, setFocusedField] = useState<
@@ -176,7 +197,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
   const [proposeSendLastError, setProposeSendLastError] = useState<string>('');
   const [spendableBalanceLastError, setSpendableBalanceLastError] =
     useState<string>('');
-  const [keyboardVisible, setKeyboardVisible] = useState<boolean>(false);
+  const keyboardVisible = useKeyboardState(state => state.isVisible);
   const [contentHeight, setContentHeight] = useState<number>(0);
   const [addressText, setAddressText] = useState<string>(
     sendPageState.toaddr.to,
@@ -204,11 +225,9 @@ const Send: React.FunctionComponent<SendProps> = () => {
     }
     return BARE_NAME.test(typed) ? `${typed}.zec` : '';
   })();
-  const [keyboardListenersDone, setKeyboardListenersDone] =
-    useState<boolean>(false);
   const [containerH, setContainerH] = useState<number>(0);
 
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<KeyboardAwareScrollViewRef>(null);
   // A press on the tab while it is open scrolls the form to the top.
   useScrollToTop(scrollViewRef);
   // The user asked for the whole balance: MAX sets it, typing in the amount
@@ -233,7 +252,14 @@ const Send: React.FunctionComponent<SendProps> = () => {
     defaultUnifiedAddress,
   );
   const memoTooLong = memoBytes > GlobalConst.memoMaxLength;
+  /** Each calculation takes a number; a reply that is no longer the latest is dropped. */
   const feeCalculationGenRef = useRef<number>(0);
+  const spendableGenRef = useRef<number>(0);
+  /** The last spendable read for an address while zingolib had nothing left to scan. */
+  const spendableAtTipRef = useRef<{ address: string; zec: number }>({
+    address: '',
+    zec: 0,
+  });
   const { decimalSeparator } = getNumberFormatSettings();
   useDismissSheetsOnBlur();
   const sheetSlideStyle = useOptionsPanelSheetSlide();
@@ -257,6 +283,11 @@ const Send: React.FunctionComponent<SendProps> = () => {
   // spendable query — a proposal, and since send-all sizing landed a costly
   // one — from running again for a balance that did not move.
   const spendableTotal = totalBalance ? totalBalance.totalSpendableBalance : 0;
+  /** The height the wallet has scanned to: the fee is asked again once a new block is scanned, not as soon as it appears. */
+  const walletHeight = useSyncExternalStore(
+    subscribeFreshness,
+    () => getFreshness().walletHeight,
+  );
 
   const defaultValuesSpendableMaxAmount = useCallback((): void => {
     setSpendable(spendableTotal);
@@ -292,7 +323,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
       memoPar: string,
       includeUAMemoPar: boolean,
     ): Promise<void> => {
-      const generation = feeCalculationGenRef.current;
+      const generation = ++feeCalculationGenRef.current;
 
       // if no address -> make no sense to run the propose
       if (!addressPar || validAddress !== 1) {
@@ -354,14 +385,25 @@ const Send: React.FunctionComponent<SendProps> = () => {
       }
 
       if (!runPropose.ok) {
-        // snack with error
+        if (
+          (await scanPending()) ||
+          feeCalculationGenRef.current !== generation
+        ) {
+          return;
+        }
         setProposeSendLastError(runPropose.error.message);
       } else {
         try {
           let runProposeJson: RPCSendProposeType;
           runProposeJson = await JSON.parse(runPropose.value);
           if (runProposeJson.error) {
-            // snack with error — the error message already reaches the UI via
+            if (
+              (await scanPending()) ||
+              feeCalculationGenRef.current !== generation
+            ) {
+              return;
+            }
+            // The error message already reaches the UI via
             // setProposeSendLastError; do not mirror to console (Audit Issue K).
             setProposeSendLastError(runProposeJson.error);
           } else {
@@ -405,18 +447,19 @@ const Send: React.FunctionComponent<SendProps> = () => {
       maxAmount,
       somePending,
       stillConfirming,
-      info.latestBlock,
+      walletHeight,
     ],
     // The App have to re-calculate de fee if some of these data changed:
     // - spendable
     // - maxAmount
     // - somePending
     // - stillConfirming
-    // - info.latestBlock
+    // - walletHeight
   );
 
   const calculateSpendableBalance = useCallback(
     async (addressPar: string): Promise<void> => {
+      const generation = ++spendableGenRef.current;
       // if no address -> make no sense to run the propose
       if (!addressPar || validAddress !== 1) {
         defaultValuesSpendableMaxAmount();
@@ -434,9 +477,12 @@ const Send: React.FunctionComponent<SendProps> = () => {
           Date.now() - start,
         );
       }
+      if (spendableGenRef.current !== generation) {
+        return;
+      }
+      let readError = '';
       if (!runSpendableBalance.ok) {
-        // snack with error
-        setSpendableBalanceLastError(runSpendableBalance.error.message);
+        readError = runSpendableBalance.error.message;
       } else {
         try {
           const runSpendableBalanceJson: RPCSpendablebalanceType =
@@ -445,16 +491,35 @@ const Send: React.FunctionComponent<SendProps> = () => {
             // Audit Issue K — do not log the spendable balance value.
             spendableBalance =
               runSpendableBalanceJson.spendable_balance / 10 ** 8;
-            setSpendableBalanceLastError('');
           }
         } catch (e) {
-          // snack with error
-          setSpendableBalanceLastError(
+          readError =
             runSpendableBalance.value +
-              ' ' +
-              (e instanceof Error ? e.message : String(e)),
-          );
+            ' ' +
+            (e instanceof Error ? e.message : String(e));
         }
+      }
+
+      const held = spendableAtTipRef.current;
+      const settled =
+        (!readError && spendableBalance > 0) || !(await scanPending());
+      if (spendableGenRef.current !== generation) {
+        return;
+      }
+      if (settled) {
+        setSpendableBalanceLastError(readError);
+        if (!readError) {
+          spendableAtTipRef.current = {
+            address: addressPar,
+            zec: spendableBalance,
+          };
+        }
+      } else {
+        setSpendableBalanceLastError('');
+        spendableBalance =
+          held.address === addressPar && held.zec > 0
+            ? held.zec
+            : spendableTotal;
       }
 
       setSpendable(spendableBalance);
@@ -571,6 +636,22 @@ const Send: React.FunctionComponent<SendProps> = () => {
     }
   }, [calculateSpendableBalance, addressText]);
 
+  useEffect(() => {
+    if (validAddress !== 1) {
+      setOwnAddress(false);
+      return;
+    }
+    let current = true;
+    isWalletAddress(addressText).then(own => {
+      if (current) {
+        setOwnAddress(own);
+      }
+    });
+    return () => {
+      current = false;
+    };
+  }, [addressText, validAddress]);
+
   // Zcash Name Service: a name in the recipient field ("maria" or
   // "maria.zec") is looked up after a pause and shown in the results box
   // under the field; it goes into the field only when the user picks it, so
@@ -594,7 +675,9 @@ const Send: React.FunctionComponent<SendProps> = () => {
       setNameLookup(
         resolution.ok
           ? { kind: 'found', name: nameQuery, address: resolution.address }
-          : { kind: 'missing', name: nameQuery },
+          : resolution.reason === 'network'
+            ? { kind: 'failed', name: nameQuery }
+            : { kind: 'missing', name: nameQuery },
       );
     }, NAME_LOOKUP_MS);
     return () => {
@@ -616,8 +699,12 @@ const Send: React.FunctionComponent<SendProps> = () => {
       );
     };
 
+    let cancelled = false;
     if (addressText) {
       getMemoEnabled(addressText, server.chainName).then(r => {
+        if (cancelled) {
+          return;
+        }
         setMemoEnabled(r);
         if (!r) {
           setMemoText('');
@@ -627,13 +714,20 @@ const Send: React.FunctionComponent<SendProps> = () => {
       setMemoEnabled(false);
       setMemoText('');
     }
+    return () => {
+      cancelled = true;
+    };
   }, [server.chainName, addressText]);
 
   useEffect(() => {
+    let cancelled = false;
     if (addressText) {
       // A name is not an address: the lookup above owns what it shows.
       if (!nameQuery) {
         Utils.isValidAddress(addressText, server.chainName).then(r => {
+          if (cancelled) {
+            return;
+          }
           setValidAddress(r.isValid ? 1 : -1);
           if (!r.isValid) {
             setSpendableBalanceLastError('');
@@ -685,6 +779,9 @@ const Send: React.FunctionComponent<SendProps> = () => {
         setValidAmount(0); // empty
       }
     }
+    return () => {
+      cancelled = true;
+    };
   }, [
     decimalSeparator,
     server.chainName,
@@ -739,19 +836,6 @@ const Send: React.FunctionComponent<SendProps> = () => {
     sendPageState.toaddr.to,
   ]);
 
-  const keyboardListeners = (titleViewHeightPar: number) => {
-    if (titleViewHeightPar > 0 && !keyboardListenersDone) {
-      //only the first time if the height is more than 0.
-      setKeyboardListenersDone(true);
-      Keyboard.addListener('keyboardDidShow', () => {
-        setKeyboardVisible(true);
-      });
-      Keyboard.addListener('keyboardDidHide', () => {
-        setKeyboardVisible(false);
-      });
-    }
-  };
-
   /** A contact or own address chosen in the book; replacing a valid address asks first. */
   const pickFromBook = async (itemValue: string) => {
     if (
@@ -782,6 +866,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
 
   const clearState = () => {
     feeCalculationGenRef.current += 1;
+    spendableGenRef.current += 1;
     sendAllRef.current = false;
     setAddressText('');
     setAmountText('');
@@ -828,22 +913,24 @@ const Send: React.FunctionComponent<SendProps> = () => {
     // The MAX send travels the send-all path all the way: quoted and sent by
     // the same proposal, so the amount confirmed is the amount broadcast.
     const sendAllSend = isSendAllAmount(sendPageStatePar.toaddr.amount);
-    const settlement = await settleSend(
-      () => sendTransaction(sendPageStatePar, sendAllSend),
-      async () => {
-        const target = await retryServer(server, translate);
-        if (target !== server) {
-          await setServerOption(target, selectServer, false, true);
-        }
-      },
-      // A `custom` server is the user's own choice, and the retry keeps it.
-      selectServer !== SelectServerEnum.custom && server.kind !== 'offline',
+    const settlement = await settleSend(() =>
+      sendTransaction(sendPageStatePar, sendAllSend),
     );
 
     if (settlement.kind === 'sent') {
+      const check = confirmedCheck.current;
+      if (check.kind === 'changed') {
+        setAddressBook(
+          await AddressBookFileImpl.followZnsAlias(
+            server.chainName,
+            check.alias,
+            check.address,
+          ),
+        );
+      }
       clearState();
       setScrollToTop(true);
-      setScrollToBottom(true);
+      setScrollToNewest(true);
     }
     if (isOnTop(Route.Computing)) {
       navigation.navigate(Route.Computing, {
@@ -892,6 +979,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
   );
   // The state Confirm was opened with, so the send matches what it shows.
   const confirmedState = useRef<SendPageStateClass | undefined>(undefined);
+  const confirmedCheck = useRef<ZnsCheck>({ kind: 'none' });
   useResult('send.confirm', () => {
     if (confirmedState.current) {
       confirmSend(confirmedState.current);
@@ -921,14 +1009,45 @@ const Send: React.FunctionComponent<SendProps> = () => {
     }
   };
 
+  /**
+   * A contact saved from a ZNS name holds where the name pointed then. The
+   * name is asked again here: the payment follows the owner to a new address
+   * and the review says it did, and a name nobody holds stops it.
+   */
   const setConfirmModalShow = async () => {
     const shown = buildSendState();
+    setCheckingName(true);
+    const check = await recheckZnsContact(
+      shown.toaddr.to,
+      shown.toaddr.znsAlias,
+      addressBook,
+      server.chainName,
+    );
+    setCheckingName(false);
+    if (check.kind === 'gone') {
+      addLastSnackbar(
+        (translate('send.zns-gone') as string).replace('{name}', check.alias),
+        SnackbarDurationEnum.longer,
+      );
+      return;
+    }
+    if (
+      (check.kind === 'changed' || check.kind === 'current') &&
+      check.address !== shown.toaddr.to
+    ) {
+      shown.toaddr.to = check.address;
+      shown.toaddr.znsAlias = check.alias;
+      setZns({ alias: check.alias, address: check.address });
+      setAddressText(check.address);
+    }
     confirmedState.current = shown;
+    confirmedCheck.current = check;
     navigation.navigate(Route.Confirm, {
       calculatedFee: fee,
       proposalPools: proposalPools,
       sendAllAmount: isSendAllAmount(amountText),
       sendPageState: shown,
+      znsCheck: check,
     });
   };
 
@@ -962,6 +1081,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
       .filter(
         entry =>
           !entry.own &&
+          !(addresses ?? []).some(a => a.address === entry.address) &&
           entry.swapChain === GlobalConst.zecSwapChain &&
           entry.label.toLowerCase().startsWith(query),
       )
@@ -994,11 +1114,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
           width: '100%',
         }}
       >
-        <View
-          onLayout={e => {
-            keyboardListeners(e.nativeEvent.layout.height);
-          }}
-        >
+        <View>
           <Header
             title={''}
             noBalance={true}
@@ -1008,7 +1124,6 @@ const Send: React.FunctionComponent<SendProps> = () => {
             addLastSnackbar={addLastSnackbar /* context */}
             setShieldingAmount={setShieldingAmount}
             setBackgroundError={setBackgroundError /* context */}
-            showMessagesIcon={true}
           />
         </View>
       </View>
@@ -1024,12 +1139,18 @@ const Send: React.FunctionComponent<SendProps> = () => {
             animateOnMount={false}
             header={sendHeader}
           >
-            <ScrollView
-              onScroll={onTabScroll}
+            <KeyboardAwareScrollView
+              onScroll={e => {
+                onTabScroll(e);
+                edges.onScroll(e);
+              }}
+              onLayout={edges.onLayout}
               scrollEventThrottle={16}
               ref={scrollViewRef}
               onContentSizeChange={(_, height) => setContentHeight(height)}
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode={dismissOnDrag}
+              bottomOffset={space16}
               contentContainerStyle={{}}
               testID="send.scroll-view"
               bounces={false}
@@ -1071,6 +1192,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
                   onOpenBook={openBook}
                   onScan={setQrcodeModalShow}
                   scanRef={scanButton}
+                  own={ownAddress}
                   onSaveContact={() =>
                     launchAddTagModal(
                       addressText,
@@ -1104,7 +1226,9 @@ const Send: React.FunctionComponent<SendProps> = () => {
                       );
                     }
                   }}
-                  unit={inputZec ? info.currencyName : 'USD'}
+                  inFiat={!inputZec}
+                  ticker={info.currencyName}
+                  fiat={zecPrice.currency}
                   onToggleUnit={
                     showFiat && quote.kind !== 'none'
                       ? () => {
@@ -1120,16 +1244,21 @@ const Send: React.FunctionComponent<SendProps> = () => {
                   converted={
                     inputZec
                       ? quote.kind === 'quote'
-                        ? `≈ ${formatUsd(
+                        ? `≈ ${formatFiat(
                             (Utils.parseStringLocaleToNumberFloat(amountText) ||
                               0) * quote.price,
+                            quote.currency,
                           )}`
                         : ''
                       : `≈ ${formatAmount(
                           Utils.parseStringLocaleToNumberFloat(amountText) || 0,
                         )} ${info.currencyName}`
                   }
-                  available={`${formatAmount(maxAmount)} ${info.currencyName}`}
+                  available={
+                    !inputZec && quote.kind === 'quote'
+                      ? formatFiat(maxAmount * quote.price, quote.currency)
+                      : `${formatAmount(maxAmount)} ${info.currencyName}`
+                  }
                   availableError={spendableError}
                   onMax={() => {
                     if (spendableBalanceLastError || proposeSendLastError) {
@@ -1343,8 +1472,12 @@ const Send: React.FunctionComponent<SendProps> = () => {
                           : 'send.button-disabled'
                       }
                       variant="primary"
-                      title={translate('send.review') as string}
-                      disabled={!sendButtonEnabled}
+                      title={
+                        translate(
+                          checkingName ? 'send.zns-checking' : 'send.review',
+                        ) as string
+                      }
+                      disabled={!sendButtonEnabled || checkingName}
                       onPress={async () => {
                         setSendButtonEnabled(false);
                         updateToField(null, null, null, memoText, null);
@@ -1368,15 +1501,16 @@ const Send: React.FunctionComponent<SendProps> = () => {
                           setMemoText('');
                           updateToField(null, null, null, '', false);
                         }
-                        setConfirmModalShow();
                         Keyboard.dismiss();
+                        await setConfirmModalShow();
                         setSendButtonEnabled(true);
                       }}
                     />
                   )}
                 </View>
               </View>
-            </ScrollView>
+            </KeyboardAwareScrollView>
+            {fades}
           </AppSheet>
         )}
       </Animated.View>

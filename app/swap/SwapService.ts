@@ -1,5 +1,6 @@
+import { sameAsset } from './sameAsset';
 import { ChainNameEnum } from './enums/ChainNameEnum';
-import { MidgardClient } from './MidgardClient';
+import { MidgardClient, findSwapByInboundHash } from './MidgardClient';
 import { SwapKitClient } from './SwapKitClient';
 import { SwapPoller, buildTrackParams } from './SwapPoller';
 import type { TrackResponseType } from './types/TrackResponseType';
@@ -13,10 +14,24 @@ import {
   fetchMayaShieldedMemoTarget,
   shieldedMemoAddressFromSwap,
 } from './mayaShieldedMemo';
+import { lacksDelivery } from './deliveryWatch';
 import { SwapStatusEnum, isTerminalStatus } from './enums/SwapStatusEnum';
 import { DEPOSIT_WAIT_MS } from './depositDeadline';
+import { isTokenAsset } from './depositGuidance';
 import { hasDepositEvidence } from './depositEvidence';
 import { SwapKitError } from './errors';
+import { awaitsPayout, claimPayout } from './payoutNotes';
+import type { PayoutNoteType } from './payoutNotes';
+import { awaitsRefund, claimRefund, paidIn } from './refundNotes';
+import type { RefundNoteType } from './refundNotes';
+import { awaitsSaleDeposit, claimSaleDeposit, paysSale } from './saleDeposits';
+import type { SentPaymentType } from './saleDeposits';
+import {
+  refusesUnifiedAddress,
+  ordersShieldedRefund,
+  paysPurchaseShielded,
+} from './shieldedPurchase';
+import type { SwapResponseType } from './types/SwapResponseType';
 import {
   ProviderRegistry,
   createDefaultProviderRegistry,
@@ -29,6 +44,7 @@ import { RouteOptionType } from './types/RouteOptionType';
 import { SwapAssetType } from './types/SwapAssetType';
 import { SwapRecordType } from './types/SwapRecordType';
 import { TokenEntryType } from './types/TokensResponseType';
+import { isThorchainFamily } from './thorchainFamily';
 import { unavailableProviders } from './unavailableProviders';
 import type { UnavailableProviderType } from './unavailableProviders';
 
@@ -61,6 +77,14 @@ export type SwapServiceArgs = {
   store: typeof SwapStore;
   poller: SwapPoller;
   tokenCatalog: TokenCatalog;
+  /**
+   * A new unified address of this wallet with a Sapling receiver, one per
+   * purchase: Maya pays it with an all-zero OVK, which anyone can decrypt,
+   * so a shared one would tie every purchase together.
+   */
+  newShieldedAddress?: () => Promise<string>;
+  /** Midgard's swap for a source-chain hash; the real lookup unless a test swaps it. */
+  findSwapByInboundHash?: typeof findSwapByInboundHash;
   /** Flashnet's explorer, for the backfill; see `SwapPollerArgs`. */
 };
 
@@ -98,9 +122,16 @@ export type CommitRouteArgs = {
   fiatValueBasis: FiatValueBasisType;
 };
 
+/** The wallet-side and counterparty addresses an order went out with. */
+export type OrderedAddresses = {
+  sourceAddress: string;
+  destinationAddress: string;
+};
+
 export type CommitRouteResult = {
   record: SwapRecordType;
   instructions: DepositInstructionsType;
+  ordered: OrderedAddresses;
 };
 
 export type MarkBroadcastedArgs = {
@@ -117,17 +148,6 @@ export type MarkBroadcastedArgs = {
   allTxIds?: string[];
 };
 
-export type SetObservedDepositTxHashArgs = {
-  /** Locally-minted primary key returned by `commitRoute` on the record. */
-  recordId: string;
-  /** Source-chain tx hash the user pasted after paying the deposit from
-   *  their external wallet. For Maya/THORChain inbound the provider keys
-   *  `/track` observations by this hash, so until it lands on the record
-   *  the poller has nothing to query. Format validation is intentionally
-   *  loose here — SwapKit returns the authoritative error on /track. */
-  hash: string;
-};
-
 export type MarkDepositSentArgs = {
   /** Locally-minted primary key returned by `commitRoute` on the record. */
   recordId: string;
@@ -139,6 +159,8 @@ export class SwapService {
   private readonly store: typeof SwapStore;
   private readonly poller: SwapPoller;
   private readonly tokenCatalog: TokenCatalog;
+  private readonly newShieldedAddress?: () => Promise<string>;
+  private readonly findSwapByInboundHash: typeof findSwapByInboundHash;
 
   /** Finished swaps already asked about this session. */
   private readonly backfillAttempted = new Set<string>();
@@ -149,6 +171,9 @@ export class SwapService {
     this.store = args.store;
     this.poller = args.poller;
     this.tokenCatalog = args.tokenCatalog;
+    this.newShieldedAddress = args.newShieldedAddress;
+    this.findSwapByInboundHash =
+      args.findSwapByInboundHash ?? findSwapByInboundHash;
   }
 
   /**
@@ -248,11 +273,19 @@ export class SwapService {
       )
       .filter((route): route is RouteOptionType => route !== null);
 
+    // Paid with a token from another wallet, a Maya or THORChain route cannot
+    // be taken: their memo travels only through the router contract, which no
+    // wallet's Send calls, and a plain transfer to the vault is neither seen
+    // nor refunded (65 USDT were lost that way on 2026-11-10).
+    const tokenMemoRoutes = isTokenAsset(input.sellAsset)
+      ? projected.filter(route => isThorchainFamily(route.provider))
+      : [];
+    const offered = projected.filter(route => !tokenMemoRoutes.includes(route));
     // Split rather than filtered: a route through a provider with no executor
     // is a real offer this app cannot take, and dropping it without a trace is
     // indistinguishable on screen from the provider never having answered.
-    const routes = projected.filter(route => this.registry.has(route.provider));
-    const unsupportedRoutes = projected.filter(
+    const routes = offered.filter(route => this.registry.has(route.provider));
+    const unsupportedRoutes = offered.filter(
       route => !this.registry.has(route.provider),
     );
 
@@ -263,6 +296,7 @@ export class SwapService {
         routes,
         input,
         unsupportedRoutes,
+        tokenMemoRoutes,
       ),
       rawResponse: response,
     };
@@ -273,12 +307,14 @@ export class SwapService {
     routes: readonly RouteOptionType[],
     input: QuoteInput,
     unsupportedRoutes: readonly RouteOptionType[] = [],
+    tokenMemoRoutes: readonly RouteOptionType[] = [],
   ): UnavailableProviderType[] {
     return unavailableProviders({
       response,
       supported: this.registry.supportedProviders(),
       routes,
       unsupportedRoutes,
+      tokenMemoRoutes,
       sellAssetTicker: input.sellAsset.ticker,
     });
   }
@@ -287,33 +323,57 @@ export class SwapService {
     const { quoteInput, chosenRoute, direction, fiatValueBasis } = args;
     const executor = this.registry.get(chosenRoute.provider);
 
-    const swapResponse = await this.client.swap({
-      routeId: chosenRoute.routeId,
-      sourceAddress: quoteInput.sourceAddress,
-      destinationAddress: quoteInput.destinationAddress,
-    });
-
-    // Maya may take the memo in a shielded note: SwapKit names the address
-    // for a shielded source, and mayanode says whether it is on for the vault.
+    /** Maya takes the memo in a shielded note only while mayanode has it on for the vault. */
     const shieldedMemoTarget =
       chosenRoute.provider === SwapKitProviderEnum.MayachainStreaming &&
       quoteInput.sellAsset.chain === 'ZEC'
         ? await fetchMayaShieldedMemoTarget()
         : null;
-    const namedBySwapKit = shieldedMemoAddressFromSwap(swapResponse);
+    const extract = (
+      swapResponse: SwapResponseType,
+      ordered: OrderedAddresses,
+    ) => {
+      const namedBySwapKit = shieldedMemoAddressFromSwap(swapResponse);
+      return executor.extractDepositInstructions({
+        swapResponse,
+        shieldedMemoTarget:
+          shieldedMemoTarget && namedBySwapKit
+            ? { ...shieldedMemoTarget, unifiedAddress: namedBySwapKit }
+            : shieldedMemoTarget,
+        sellAsset: quoteInput.sellAsset,
+        receiveAsset: quoteInput.receiveAsset,
+        sellAmountHumanDecimal: quoteInput.sellAmountHumanDecimal,
+        destinationAddress: ordered.destinationAddress,
+        sourceAddress: ordered.sourceAddress,
+      });
+    };
 
-    const instructions = executor.extractDepositInstructions({
-      swapResponse,
-      shieldedMemoTarget:
-        shieldedMemoTarget && namedBySwapKit
-          ? { ...shieldedMemoTarget, unifiedAddress: namedBySwapKit }
-          : shieldedMemoTarget,
-      sellAsset: quoteInput.sellAsset,
-      receiveAsset: quoteInput.receiveAsset,
-      sellAmountHumanDecimal: quoteInput.sellAmountHumanDecimal,
-      destinationAddress: quoteInput.destinationAddress,
-      sourceAddress: quoteInput.sourceAddress,
-    });
+    let { swapResponse, ordered } = await this.order(
+      args,
+      !!shieldedMemoTarget,
+    );
+    let instructions = extract(swapResponse, ordered);
+    /** A Maya memo naming a unified refund fits only a shielded note, never an OP_RETURN. */
+    if (
+      shieldedMemoTarget &&
+      ordered.sourceAddress !== quoteInput.sourceAddress &&
+      !instructions.shieldedMemoAddress
+    ) {
+      ordered = {
+        sourceAddress: quoteInput.sourceAddress,
+        destinationAddress: ordered.destinationAddress,
+      };
+      swapResponse = await this.client.swap({
+        routeId: chosenRoute.routeId,
+        ...ordered,
+      });
+      instructions = extract(swapResponse, ordered);
+    }
+    const { destinationAddress } = ordered;
+    const refundAddress =
+      ordered.sourceAddress !== quoteInput.sourceAddress
+        ? ordered.sourceAddress
+        : undefined;
 
     const now = Date.now();
     const initialStatus =
@@ -327,6 +387,7 @@ export class SwapService {
       provider: chosenRoute.provider,
       direction,
       routeId: chosenRoute.routeId,
+      swapKitInternalId: swapResponse.swapId ?? swapResponse.transient?.swapId,
       sellAsset: quoteInput.sellAsset,
       receiveAsset: quoteInput.receiveAsset,
       sellAmountHumanDecimal: quoteInput.sellAmountHumanDecimal,
@@ -334,8 +395,9 @@ export class SwapService {
       minReceiveAmount: chosenRoute.minReceiveAmount,
       totalFeesInReceiveAsset: chosenRoute.totalFeesInReceiveAsset,
       feesRaw: chosenRoute.feesRaw,
-      destinationAddress: quoteInput.destinationAddress,
+      destinationAddress,
       sourceAddress: quoteInput.sourceAddress,
+      refundAddress,
       requestedSlippageBps: quoteInput.slippageBps,
       status: initialStatus,
       depositDeadlineMs:
@@ -361,7 +423,62 @@ export class SwapService {
     // A new non-terminal record exists; ensure the poller is awake. `start()`
     // is idempotent so this is a no-op if it is already running.
     this.poller.start();
-    return { record, instructions };
+    return { record, instructions, ordered };
+  }
+
+  /**
+   * Builds the order. A purchase that can land shielded goes to a new unified
+   * address, and a sale that can refund shielded names one for the refund.
+   * The route quoted with the transparent address takes it at `/v3/swap`.
+   * Where SwapKit refuses it, or no address could be made, the order keeps
+   * the quoted pair.
+   */
+  private async order(
+    args: CommitRouteArgs,
+    shieldedMemoOn: boolean,
+  ): Promise<{
+    swapResponse: SwapResponseType;
+    ordered: OrderedAddresses;
+  }> {
+    const { quoteInput, chosenRoute, direction } = args;
+    const quoted: OrderedAddresses = {
+      sourceAddress: quoteInput.sourceAddress,
+      destinationAddress: quoteInput.destinationAddress,
+    };
+    const send = async (ordered: OrderedAddresses) => ({
+      swapResponse: await this.client.swap({
+        routeId: chosenRoute.routeId,
+        ...ordered,
+      }),
+      ordered,
+    });
+    const route = {
+      provider: chosenRoute.provider,
+      direction,
+      sellChain: quoteInput.sellAsset.chain,
+      shieldedMemoOn,
+    };
+    const purchase = paysPurchaseShielded(route);
+    const unified =
+      this.newShieldedAddress && (purchase || ordersShieldedRefund(route))
+        ? await this.newShieldedAddress().catch(error => {
+            console.error(`SwapService: no shielded address ${error}`);
+            return undefined;
+          })
+        : undefined;
+    if (!unified) {
+      return send(quoted);
+    }
+    try {
+      return await send(
+        purchase
+          ? { ...quoted, destinationAddress: unified }
+          : { ...quoted, sourceAddress: unified },
+      );
+    } catch (error) {
+      if (!refusesUnifiedAddress(error)) throw error;
+    }
+    return send(quoted);
   }
 
   /**
@@ -374,21 +491,19 @@ export class SwapService {
     recordId: string;
     deshieldTxId: string;
   }): Promise<SwapRecordType> {
-    const record = await this.store.getByRecordId(args.recordId);
-    if (!record) {
-      throw new Error(
-        `SwapService.markDeshielded: no record for ${args.recordId}`,
-      );
-    }
-    const updated: SwapRecordType = {
-      ...record,
+    const updated = await this.store.update(args.recordId, current => ({
+      ...current,
       broadcast: {
         status: BroadcastStatusEnum.PendingBroadcast,
         allTxIds: [args.deshieldTxId],
       },
       updatedAtMs: Date.now(),
-    };
-    await this.store.upsert(updated);
+    }));
+    if (!updated) {
+      throw new Error(
+        `SwapService.markDeshielded: no record for ${args.recordId}`,
+      );
+    }
     return updated;
   }
 
@@ -404,8 +519,8 @@ export class SwapService {
       );
     }
     const now = Date.now();
-    const updated: SwapRecordType = {
-      ...record,
+    const updated = await this.store.update(recordId, current => ({
+      ...current,
       status: SwapStatusEnum.Pending,
       broadcast: {
         status: BroadcastStatusEnum.Broadcasted,
@@ -417,75 +532,13 @@ export class SwapService {
         broadcastedAtMs: now,
       },
       updatedAtMs: now,
-    };
-    await this.store.upsert(updated);
+    }));
+    if (!updated) {
+      throw new Error(`SwapService.markBroadcasted: no record for ${recordId}`);
+    }
     // Status transitioned from PendingDeposit to Pending; the poller now has
     // something concrete to track. Idempotent.
     this.poller.start();
-    return updated;
-  }
-
-  /**
-   * Inbound counterpart to `markBroadcasted`: the user has paid the deposit
-   * from an external wallet (Maya/THORChain inbound flow) and pasted the
-   * source-chain tx hash they got from that wallet. Persist it so the poller
-   * can switch from "no hash → skip" to `/track?hash=…&chainId=…` and start
-   * surfacing the swap's real progress.
-   *
-   * Why this exists rather than reusing `markBroadcasted`: that method
-   * rejects non-outbound records and writes to the `broadcast` block, which
-   * is reserved for our own zingolib broadcasts. Inbound has no broadcast
-   * block — the user paid from outside — so we use the inbound-only
-   * `observedDepositTxHash` slot that `buildTrackParams` already reads.
-   *
-   * Status transitions PendingDeposit / AwaitingExternalDeposit → Pending so
-   * the History row stops showing "awaiting external" and starts showing
-   * "swapping" as soon as the user confirms they paid; the poller then
-   * promotes it to `Processing`/`Completed` based on `/track` responses.
-   */
-  async setObservedDepositTxHash(
-    args: SetObservedDepositTxHashArgs,
-  ): Promise<SwapRecordType> {
-    const { recordId, hash } = args;
-    const record = await this.store.getByRecordId(recordId);
-    if (!record) {
-      throw new Error(
-        `SwapService.setObservedDepositTxHash: no record for ${recordId}`,
-      );
-    }
-    if (record.direction !== SwapDirectionEnum.Inbound) {
-      throw new Error(
-        `SwapService.setObservedDepositTxHash: not an inbound record (${recordId})`,
-      );
-    }
-    const now = Date.now();
-    const updated: SwapRecordType = {
-      ...record,
-      observedDepositTxHash: hash,
-      status: SwapStatusEnum.Pending,
-      // A hash handed over for an expired purchase names a payment that came
-      // late, which the provider returns.
-      lateDepositAtMs:
-        record.status === SwapStatusEnum.Expired
-          ? (record.lateDepositAtMs ?? now)
-          : record.lateDepositAtMs,
-      updatedAtMs: now,
-    };
-    await this.store.upsert(updated);
-    // The poller had nothing to ask about for this record (Maya/THORChain
-    // inbound with no hash) and may well have stopped over it — that is
-    // exactly the case its auto-stop exists to catch. Re-arm first, then fire
-    // an immediate tick so the History flips to a real provider-reported
-    // status in seconds rather than at the next idle interval. `start()`
-    // already ticks when it was stopped, so the extra tick is only for the
-    // case where it was running all along.
-    const wasRunning = this.poller.isRunning();
-    this.poller.start();
-    if (wasRunning) {
-      this.poller.tickOnce().catch(() => {
-        // tickOnce already logs internally; we intentionally don't await.
-      });
-    }
     return updated;
   }
 
@@ -509,18 +562,135 @@ export class SwapService {
       return record;
     }
     const now = Date.now();
-    const updated: SwapRecordType = {
-      ...record,
+    const updated = await this.store.update(recordId, current => ({
+      ...current,
       depositSentAtMs: now,
       updatedAtMs: now,
-    };
-    await this.store.upsert(updated);
+    }));
+    if (!updated) {
+      throw new Error(`SwapService.markDepositSent: no record for ${recordId}`);
+    }
     const wasRunning = this.poller.isRunning();
     this.poller.start();
     if (wasRunning) {
       this.poller.tickOnce().catch(() => {});
     }
     return updated;
+  }
+
+  /**
+   * Ties each payout the wallet received to the purchase it settles. The
+   * memo names the deposit's hash, Midgard names the swap that hash started,
+   * and the purchase whose memo is that swap's is the one. It is complete
+   * with the ZEC that arrived, without waiting on Midgard to index the payout
+   * under the destination or on `/track` to report it. Resolves to the
+   * payouts settled, tied to a purchase or known to be no purchase's; the
+   * rest may be tied on a later call.
+   */
+  async claimPayouts(notes: readonly PayoutNoteType[]): Promise<string[]> {
+    const settled: string[] = [];
+    for (const note of notes) {
+      const records = await this.store.readAll();
+      if (records.some(r => r.destinationTxHash === note.txid)) {
+        settled.push(note.txid);
+        continue;
+      }
+      const waiting = records.filter(awaitsPayout);
+      const providers = [...new Set(waiting.map(r => r.provider))];
+      for (const provider of providers) {
+        const swap = await this.findSwapByInboundHash({
+          inboundHash: note.inboundHash,
+          provider,
+        });
+        const record =
+          swap &&
+          waiting.find(
+            r =>
+              r.provider === provider &&
+              (r.providerData as { memo?: string }).memo === swap.memo,
+          );
+        if (!record) {
+          // Midgard knows the swap and no purchase here is it: a payout of a
+          // swap this wallet no longer keeps, never one to ask about again.
+          if (swap) {
+            settled.push(note.txid);
+            break;
+          }
+          continue;
+        }
+        await this.store.update(record.recordId, current =>
+          awaitsPayout(current)
+            ? claimPayout(current, note, Date.now())
+            : current,
+        );
+        settled.push(note.txid);
+        break;
+      }
+    }
+    return settled;
+  }
+
+  /**
+   * Ties each refund the wallet received to the sale whose deposit it names.
+   * The memo carries the wallet's own deposit txid, so no provider is asked.
+   * Resolves to the refunds settled, tied to a sale or known to be no sale's.
+   */
+  async claimRefunds(notes: readonly RefundNoteType[]): Promise<string[]> {
+    const settled: string[] = [];
+    for (const note of notes) {
+      const records = await this.store.readAll();
+      const record = records.find(
+        r => awaitsRefund(r) && paidIn(r, note.depositTxid),
+      );
+      if (record) {
+        await this.store.update(record.recordId, current =>
+          awaitsRefund(current)
+            ? claimRefund(current, note, Date.now())
+            : current,
+        );
+      }
+      settled.push(note.txid);
+    }
+    return settled;
+  }
+
+  /**
+   * Ties each sale whose send reported no deposit to the one the wallet shows
+   * leaving: a send that errored after broadcasting, or an app closed before
+   * the send returned. Without it the sale offers to pay again. A
+   * transaction already tied to a swap is never tied to a second. Resolves to
+   * the sales tied.
+   */
+  async claimSaleDeposits(
+    payments: readonly SentPaymentType[],
+  ): Promise<string[]> {
+    const records = await this.store.readAll();
+    const used = new Set(
+      records.flatMap(r => [
+        ...(r.broadcast?.allTxIds ?? []),
+        ...(r.broadcast?.txId ? [r.broadcast.txId] : []),
+      ]),
+    );
+    const waiting = records
+      .filter(awaitsSaleDeposit)
+      .sort((a, b) => a.createdAtMs - b.createdAtMs);
+    const ordered = [...payments].sort((a, b) => a.timeMs - b.timeMs);
+    const claimed: string[] = [];
+    for (const record of waiting) {
+      const payment = ordered.find(
+        p => !used.has(p.txid) && paysSale(record, p),
+      );
+      if (!payment) continue;
+      used.add(payment.txid);
+      const updated = await this.store.update(record.recordId, current =>
+        claimSaleDeposit(current, payment, Date.now()),
+      );
+      if (updated?.broadcast?.txId === payment.txid) {
+        claimed.push(record.recordId);
+      }
+    }
+    if (claimed.length > 0) this.poller.start();
+    return claimed;
   }
 
   async listRecords(): Promise<SwapRecordType[]> {
@@ -537,6 +707,12 @@ export class SwapService {
    * is asked about, and each swap at most once a session, whatever the
    * outcome, so stepping back and forth does not repeat a failing request.
    *
+   * A Maya or THORChain purchase with no ZEC transaction also asks Midgard,
+   * every time it is shown, since that is how a payment `/track` cannot find
+   * turns up. What Midgard finds is stored, and earns the `/track` question
+   * whatever the record's stamp says. A found payment on an expired purchase
+   * reopens it as in progress, and the poller takes over.
+   *
    * A finished swap stays finished. `/track` has been seen to answer an old
    * swap in a way that maps to no terminal state, and the history must not
    * reopen a swap on that account, so the status is kept.
@@ -546,15 +722,19 @@ export class SwapService {
   async backfillFinishedRecord(
     recordId: string,
   ): Promise<SwapRecordType | undefined> {
-    if (this.backfillAttempted.has(recordId)) return undefined;
-    const record = await this.store.getByRecordId(recordId);
+    const stored = await this.store.getByRecordId(recordId);
+    if (!stored || !isTerminalStatus(stored.status)) return undefined;
+    const found = lacksDelivery(stored)
+      ? await this.poller.discoverViaMidgard(stored)
+      : null;
     if (
-      !record ||
-      !needsBackfill(record) ||
-      !this.registry.has(record.provider)
+      !found &&
+      (this.backfillAttempted.has(recordId) || !needsBackfill(stored))
     )
       return undefined;
+    if (!this.registry.has(stored.provider)) return found ?? undefined;
     this.backfillAttempted.add(recordId);
+    const record = found ?? stored;
 
     let response: TrackResponseType;
     try {
@@ -564,22 +744,40 @@ export class SwapService {
         `SwapService: backfill /track failed for ${record.recordId}:`,
         err,
       );
-      return undefined;
+      this.followIfReopened(found);
+      return found ?? undefined;
     }
 
-    const tracked = this.registry
-      .get(record.provider)
-      .applyTrackUpdate(record, response);
-    const updated: SwapRecordType = isTerminalStatus(tracked.status)
-      ? tracked
-      : {
-          ...tracked,
-          status: record.status,
-          trackingStatus: record.trackingStatus,
-          terminalAtMs: record.terminalAtMs,
-        };
-    await this.store.upsert(updated);
+    const executor = this.registry.get(record.provider);
+    const updated = await this.store.update(recordId, current => {
+      const tracked = executor.applyTrackUpdate(current, response);
+      return isTerminalStatus(tracked.status)
+        ? tracked
+        : {
+            ...tracked,
+            status: current.status,
+            trackingStatus: current.trackingStatus,
+            terminalAtMs: current.terminalAtMs,
+          };
+    });
+    this.followIfReopened(updated);
     return updated;
+  }
+
+  /**
+   * The poller may have stopped with nothing left to ask about, so it starts
+   * again for a reopened swap. `start()` ticks when it was stopped; the extra
+   * tick is for when it was running all along.
+   */
+  private followIfReopened(record: SwapRecordType | null | undefined): void {
+    if (!record || isTerminalStatus(record.status)) return;
+    const wasRunning = this.poller.isRunning();
+    this.poller.start();
+    if (wasRunning) {
+      this.poller.tickOnce().catch(() => {
+        // tickOnce already logs internally; we intentionally don't await.
+      });
+    }
   }
 
   async getRecord(recordId: string): Promise<SwapRecordType | undefined> {
@@ -718,16 +916,16 @@ function toRouteOption(
     amount: number,
     asset: string | undefined,
   ): number => {
-    if (asset === receiveAssetId) return amount;
-    if (asset === sellAssetId && receivePerSellRate !== undefined) {
+    if (sameAsset(asset, receiveAssetId)) return amount;
+    if (sameAsset(asset, sellAssetId) && receivePerSellRate !== undefined) {
       return amount * receivePerSellRate;
     }
     return 0;
   };
   const convertToSell = (amount: number, asset: string | undefined): number => {
-    if (asset === sellAssetId) return amount;
+    if (sameAsset(asset, sellAssetId)) return amount;
     if (
-      asset === receiveAssetId &&
+      sameAsset(asset, receiveAssetId) &&
       receivePerSellRate !== undefined &&
       receivePerSellRate > 0
     ) {
@@ -780,7 +978,7 @@ function toRouteOption(
     feesRaw: route.fees,
     estimatedTimeText:
       estimatedSecondsTotal !== undefined
-        ? `~${Math.max(1, Math.ceil(estimatedSecondsTotal / 60))} min`
+        ? `≈ ${Math.max(1, Math.ceil(estimatedSecondsTotal / 60))} min`
         : undefined,
     expiresAtMs: Number.isFinite(expirationSecs)
       ? expirationSecs * 1000
@@ -832,6 +1030,7 @@ export function createSwapService(args: {
   apiKey: string;
   chainName: ChainNameEnum;
   registry?: ProviderRegistry;
+  newShieldedAddress?: () => Promise<string>;
 }): SwapService {
   const client = new SwapKitClient({
     apiKey: args.apiKey,
@@ -844,7 +1043,14 @@ export function createSwapService(args: {
   // when the detail view backfills the same swap.
   const poller = new SwapPoller({ client, registry, store, midgardClient });
   const tokenCatalog = new TokenCatalog(client);
-  return new SwapService({ client, registry, store, poller, tokenCatalog });
+  return new SwapService({
+    client,
+    registry,
+    store,
+    poller,
+    tokenCatalog,
+    newShieldedAddress: args.newShieldedAddress,
+  });
 }
 
 /**

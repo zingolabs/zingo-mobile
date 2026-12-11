@@ -10,9 +10,11 @@ import React, {
   useState,
 } from 'react';
 import {
-  Keyboard,
+  FlatListProps,
+  Platform,
   StyleProp,
   StyleSheet,
+  TextInput,
   View,
   ViewStyle,
   useWindowDimensions,
@@ -21,27 +23,61 @@ import {
   BottomSheetBackdrop,
   BottomSheetBackdropProps,
   BottomSheetBackgroundProps,
+  BottomSheetFlatList,
   BottomSheetFooterProps,
   BottomSheetModal,
   BottomSheetScrollView,
+  BottomSheetScrollViewMethods,
   BottomSheetView,
   useBottomSheetInternal,
 } from '@gorhom/bottom-sheet';
-import { radiusSheet, useTheme, radiusPill, space20 } from '@app/theme';
+import {
+  radiusSheet,
+  useTheme,
+  radiusPill,
+  space16,
+  space20,
+} from '@app/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { InModalSheet } from './FieldInput';
+import { dismissOnDrag } from './keyboardDismiss';
+import {
+  KeyboardController,
+  KeyboardEvents,
+} from 'react-native-keyboard-controller';
 import { useBottomActionPad } from '@app/hooks/useBottomActionPad';
+import { useKeyboardHeight } from '@app/hooks/useKeyboardHeight';
 import { SurfaceContext } from './Surface';
 import TooltipHost from '@ui/widgets/TooltipHost';
 import { duration, ease } from '@app/theme/motion';
 
 /** Every sheet opens and closes in 420 ms on (.2,0,0,1). */
 const SHEET_MOTION = { duration: duration.sheet, easing: ease.emphasized };
+
+/**
+ * The body's bottom pad holds the keyboard's height. On iOS gorhom lifts the
+ * sheet by it too, and the two moves fight: the sheet shakes.
+ */
+const KEYBOARD_BEHAVIOR = Platform.OS === 'ios' ? 'extend' : 'interactive';
+
+/** The longest a sheet waits for the keyboard to close before it opens anyway. */
+const KEYBOARD_GONE_MS = 400;
 import SheetRim from './SheetRim';
 import { useScrollEdges } from '@ui/widgets/ScrollEdges';
 import { SheetPresence } from './SheetPresence';
 
 /** The measured height of a dynamic sheet's whole body, for its `SheetScrollView`. */
 const SheetBodyHeight = createContext<number>(0);
+
+/**
+ * What a sheet's own list shares the screen with: its title, its actions and
+ * its bottom pad, each measured on its own. Absent when the list sits in the
+ * body with more above it.
+ */
+const SheetChrome = createContext<number | undefined>(undefined);
+
+/** A sheet of a set height, whose list takes the room left under its title. */
+const FixedSheet = createContext<boolean>(false);
 
 /** What a sheet's `SheetFooter` holds, and the outlet that draws it. */
 type FooterStore = { node: React.ReactNode; redraw?: () => void };
@@ -168,6 +204,9 @@ const AppSheetModal = React.forwardRef<BottomSheetModal, AppSheetModalProps>(
      * presents it in the same press; presented at once, gorhom measured the
      * content before it rendered and, on some phones, left the sheet at that
      * shorter height, its last button below the screen's edge.
+     *
+     * With the keyboard up it first waits for the keyboard to go: gorhom
+     * lifts a sheet that opens over the keyboard by its height, then drops it.
      */
     useImperativeHandle(
       ref,
@@ -175,8 +214,18 @@ const AppSheetModal = React.forwardRef<BottomSheetModal, AppSheetModalProps>(
         new Proxy({} as BottomSheetModal, {
           get: (_, key: keyof BottomSheetModal) => {
             if (key === 'present') {
-              return (...args: Parameters<BottomSheetModal['present']>) =>
-                requestAnimationFrame(() => sheet.current?.present(...args));
+              return (...args: Parameters<BottomSheetModal['present']>) => {
+                const open = () =>
+                  requestAnimationFrame(() => sheet.current?.present(...args));
+                if (!KeyboardController.isVisible()) {
+                  open();
+                  return;
+                }
+                Promise.race([
+                  KeyboardController.dismiss(),
+                  new Promise<void>(done => setTimeout(done, KEYBOARD_GONE_MS)),
+                ]).then(open);
+              };
             }
             const current = sheet.current;
             if (!current) {
@@ -196,7 +245,13 @@ const AppSheetModal = React.forwardRef<BottomSheetModal, AppSheetModalProps>(
     const insets = useSafeAreaInsets();
     const { height: windowHeight } = useWindowDimensions();
     const [bodyHeight, setBodyHeight] = useState<number>(0);
-    const bottomPad = useBottomActionPad();
+    const [headerHeight, setHeaderHeight] = useState<number>(0);
+    const [footerHeight, setFooterHeight] = useState<number>(0);
+    const actionPad = useBottomActionPad();
+    const keyboard = useKeyboardHeight();
+    /** On iOS gorhom takes the keyboard out of a fixed sheet's content already: the body adds only the gap above it. */
+    const bottomPad =
+      fixed && Platform.OS === 'ios' && keyboard > 0 ? space16 : actionPad;
     const presence = useContext(SheetPresence);
     const wasOpen = useRef(false);
     /** Reports opening and closing once each, not every snap in between. */
@@ -222,19 +277,41 @@ const AppSheetModal = React.forwardRef<BottomSheetModal, AppSheetModalProps>(
           ]}
         >
           <SurfaceContext.Provider value="surface">
-            <SheetFooterStore.Provider value={footerStore}>
-              <TooltipHost>
-                {header}
-                {fixed || ownScroll ? (
-                  children
-                ) : (
-                  <SheetScrollView keyboardShouldPersistTaps="handled">
-                    {children}
-                  </SheetScrollView>
-                )}
-                <FooterOutlet store={footerStore} />
-              </TooltipHost>
-            </SheetFooterStore.Provider>
+            <InModalSheet.Provider value={true}>
+              <SheetFooterStore.Provider value={footerStore}>
+                <TooltipHost>
+                  {fixed || ownScroll ? (
+                    <>
+                      {header}
+                      {children}
+                      <FooterOutlet store={footerStore} />
+                    </>
+                  ) : (
+                    <SheetChrome.Provider
+                      value={headerHeight + footerHeight + bottomPad}
+                    >
+                      <View
+                        onLayout={e =>
+                          setHeaderHeight(e.nativeEvent.layout.height)
+                        }
+                      >
+                        {header}
+                      </View>
+                      <SheetScrollView keyboardShouldPersistTaps="handled">
+                        {children}
+                      </SheetScrollView>
+                      <View
+                        onLayout={e =>
+                          setFooterHeight(e.nativeEvent.layout.height)
+                        }
+                      >
+                        <FooterOutlet store={footerStore} />
+                      </View>
+                    </SheetChrome.Provider>
+                  )}
+                </TooltipHost>
+              </SheetFooterStore.Provider>
+            </InModalSheet.Provider>
           </SurfaceContext.Provider>
         </View>
         {!handle && <SheetRim />}
@@ -262,14 +339,10 @@ const AppSheetModal = React.forwardRef<BottomSheetModal, AppSheetModalProps>(
         animationConfigs={SHEET_MOTION}
         enablePanDownToClose={enablePanDownToClose}
         stackBehavior="push"
-        keyboardBehavior="interactive"
+        topInset={insets.top}
+        keyboardBehavior={KEYBOARD_BEHAVIOR}
         keyboardBlurBehavior="restore"
         android_keyboardInputMode="adjustResize"
-        onAnimate={(from, to) => {
-          if (from === -1 && to >= 0) {
-            Keyboard.dismiss();
-          }
-        }}
         onChange={changed}
         onDismiss={onDismiss}
         handleComponent={handle ? undefined : null}
@@ -289,7 +362,9 @@ const AppSheetModal = React.forwardRef<BottomSheetModal, AppSheetModalProps>(
       >
         {fixed ? (
           /** A fixed sheet holds a list: BottomSheetView measures static content and stops a scroll view inside it. */
-          <View style={styles.fill}>{body}</View>
+          <View style={styles.fill}>
+            <FixedSheet.Provider value={true}>{body}</FixedSheet.Provider>
+          </View>
         ) : (
           <BottomSheetView
             onLayout={e => setBodyHeight(e.nativeEvent.layout.height)}
@@ -329,13 +404,15 @@ export default AppSheetModal;
  * the title above the list and the bottom inset, so the sheet opened short.
  * This one reports its content plus the rest of the body, and is capped at
  * what the screen holds: the sheet opens at its full height and the list
- * scrolls, under a fixed title, only when it does not fit.
+ * scrolls, under a fixed title, only when it does not fit. A fixed sheet has
+ * its height already: the list fills what its title leaves, or its end would
+ * be clipped out of reach.
  */
 export function SheetScrollView({
   children,
   style,
   contentContainerStyle,
-  keyboardShouldPersistTaps,
+  keyboardShouldPersistTaps = 'handled',
   testID,
 }: {
   children: React.ReactNode;
@@ -346,19 +423,50 @@ export function SheetScrollView({
 }) {
   const { animatedLayoutState } = useBottomSheetInternal();
   const bodyHeight = useContext(SheetBodyHeight);
+  const known = useContext(SheetChrome);
+  const fixed = useContext(FixedSheet);
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const frame = useRef<number>(0);
   const content = useRef<number>(0);
   const [chrome, setChrome] = useState<number>(0);
   const { edges, fades } = useScrollEdges({ surface: 'surface' });
+  const scroll = useRef<BottomSheetScrollViewMethods>(null);
+  const inner = useRef<View>(null);
+  const offset = useRef<number>(0);
+
+  /** Scrolls the focused field into view, 16 above the list's end, when the field is in this list. */
+  const reveal = useCallback(() => {
+    const input = TextInput.State.currentlyFocusedInput();
+    if (!input || !inner.current) {
+      return;
+    }
+    input.measureLayout(
+      inner.current,
+      (_x, y, _w, h) => {
+        const end = y + h + space16;
+        if (end > offset.current + frame.current) {
+          scroll.current?.scrollTo({ y: end - frame.current, animated: true });
+        }
+      },
+      () => {},
+    );
+  }, []);
+
+  useEffect(() => {
+    const shown = KeyboardEvents.addListener('keyboardDidShow', reveal);
+    return () => shown.remove();
+  }, [reveal]);
 
   /** Runs after gorhom's own report, so the sheet takes this height. */
   const report = useCallback(() => {
-    if (!bodyHeight || !frame.current || !content.current) {
+    if (!content.current) {
       return;
     }
-    const rest = Math.max(0, bodyHeight - frame.current);
+    if (known === undefined && (!bodyHeight || !frame.current)) {
+      return;
+    }
+    const rest = known ?? Math.max(0, bodyHeight - frame.current);
     setChrome(rest);
     const total = content.current + rest;
     animatedLayoutState.modify(state => {
@@ -366,22 +474,36 @@ export function SheetScrollView({
       state.contentHeight = total;
       return state;
     });
-  }, [animatedLayoutState, bodyHeight]);
+  }, [animatedLayoutState, bodyHeight, known]);
 
   useEffect(report, [report]);
 
   return (
     <>
       <BottomSheetScrollView
+        ref={scroll}
+        innerViewRef={inner as React.RefObject<View>}
         testID={testID}
-        onScroll={edges.onScroll}
-        style={[style, { maxHeight: windowHeight - insets.top - chrome }]}
+        onScroll={e => {
+          offset.current = e.nativeEvent.contentOffset.y;
+          edges.onScroll(e);
+        }}
+        style={[
+          style,
+          fixed
+            ? styles.fill
+            : { maxHeight: windowHeight - insets.top - (known ?? chrome) },
+        ]}
         contentContainerStyle={contentContainerStyle}
         keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+        keyboardDismissMode={dismissOnDrag}
         onLayout={e => {
           edges.onLayout(e);
           frame.current = e.nativeEvent.layout.height;
           report();
+          if (KeyboardController.isVisible()) {
+            reveal();
+          }
         }}
         onContentSizeChange={(w: number, h: number) => {
           edges.onContentSizeChange(w, h);
@@ -391,6 +513,33 @@ export function SheetScrollView({
       >
         {children}
       </BottomSheetScrollView>
+      {fades}
+    </>
+  );
+}
+
+/** A fixed sheet's list too long to render whole: only the rows in view are. */
+export function SheetFlatList<T>(
+  props: Pick<
+    FlatListProps<T>,
+    | 'data'
+    | 'renderItem'
+    | 'keyExtractor'
+    | 'ListHeaderComponent'
+    | 'keyboardShouldPersistTaps'
+    | 'contentContainerStyle'
+  >,
+) {
+  const { edges, fades } = useScrollEdges({ surface: 'surface' });
+  return (
+    <>
+      <BottomSheetFlatList
+        keyboardShouldPersistTaps="handled"
+        {...props}
+        {...edges}
+        keyboardDismissMode={dismissOnDrag}
+        style={styles.fill}
+      />
       {fades}
     </>
   );

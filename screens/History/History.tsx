@@ -16,7 +16,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { duration } from '@app/theme/motion';
+import { useOpeningFade } from '@app/hooks/useOpeningFade';
 import Pressable from '@ui/primitives/Pressable';
 import { useIsFocused, useNavigation } from '@react-navigation/native';
 import {
@@ -29,6 +29,7 @@ import {
   space8,
   space16,
   space20,
+  space24,
 } from '@app/theme';
 
 import {
@@ -44,6 +45,7 @@ import {
 } from '@app/AppState';
 import { HomeTabNavigation, HomeTabScreenProps } from '@app/types';
 import FadeText from '@ui/primitives/FadeText';
+import EmptySprout from '@ui/widgets/EmptySprout';
 import AppSheet from '@ui/primitives/AppSheet';
 import AppSheetModal from '@ui/primitives/AppSheetModal';
 import RingBorder from '@ui/primitives/RingBorder';
@@ -63,6 +65,7 @@ import ViewOnlyNotice from './components/ViewOnlyNotice';
 import { followsHere } from '@screens/Computing/sendProgress';
 import { transferSubject } from '@screens/Send/sendSubject';
 import NoticeStack, { Notice, NOTICE_RADIUS } from '@ui/widgets/NoticeStack';
+import { TourTarget, useTourHome } from '@app/context/spotlightTour';
 import { PriceCard } from '@ui/widgets/Header/components/PriceRow';
 import { fiatQuote } from '@app/price/fiatQuote';
 import {
@@ -85,14 +88,17 @@ import { ScrollEvent } from 'recyclerlistview/dist/reactnative/core/scrollcompon
 import { RecyclerListViewState } from 'recyclerlistview/dist/reactnative/core/RecyclerListView';
 import { Swipeable } from 'react-native-gesture-handler';
 import { RPCValueTransfersStatusEnum } from '@app/walletBackend/enums/RPCValueTransfersStatusEnum';
+import { scanCaughtUp } from '@app/walletBackend/utils/syncProgress';
 import BottomSheet, { BottomSheetModal } from '@gorhom/bottom-sheet';
 import Filters, { HISTORY_FILTERS, filterOf } from './components/Filters';
 import Text from '@ui/primitives/Text';
+import Button from '@ui/primitives/Button';
 import FreshGlow from './components/FreshGlow';
 import { useFreshRows } from './useFreshRows';
 import { FiltersIcon } from '@ui/primitives/Icons/FiltersIcon';
 import { XIcon } from '@ui/primitives/Icons/XIcon';
 import { onTabScrollY } from '@app/navigation/tabBarScroll';
+import { useScrollEdges } from '@ui/widgets/ScrollEdges';
 import { PANEL_TOP } from '@ui/widgets/Header/Header';
 import { ChevronUp } from '@ui/primitives/Icons/Chevron';
 
@@ -105,6 +111,10 @@ const ViewTypes = {
 type HistoryProps = HomeTabScreenProps<'History'>;
 
 const History: React.FunctionComponent<HistoryProps> = () => {
+  const { edges, fades, scrolledTo } = useScrollEdges({
+    sides: 'top',
+    surface: 'surface',
+  });
   const navigation = useNavigation<HomeTabNavigation<'History'>>();
   const context = useContext(ContextAppLoaded);
   const {
@@ -131,8 +141,9 @@ const History: React.FunctionComponent<HistoryProps> = () => {
     shieldingAmount,
     mixnetView,
     sendPermitNow,
-    setScrollToBottom,
+    setScrollToNewest,
     addressBook,
+    syncingStatus,
   } = context;
   const shieldSheetRef = useRef<BottomSheetModal>(null);
   const { showShieldButton, shieldingFee, shieldNow } = useShieldFunds({
@@ -146,7 +157,7 @@ const History: React.FunctionComponent<HistoryProps> = () => {
     addLastSnackbar,
     setBackgroundError,
     setScrollToTop,
-    setScrollToBottom,
+    setScrollToNewest,
     sendPermitNow,
   });
   const { colors } = useTheme();
@@ -220,24 +231,8 @@ const History: React.FunctionComponent<HistoryProps> = () => {
       setBackingUp(false);
     }
   }, [focused]);
-  // A backup finished while the flow was open: the card stays a moment once
-  // History is back, so its pill can turn green before it leaves.
-  const [seedLeaving, setSeedLeaving] = useState<boolean>(false);
-  const seedWasPending = useRef<boolean>(!seedBackedUp);
-  useEffect(() => {
-    if (!seedBackedUp) {
-      seedWasPending.current = true;
-      return;
-    }
-    if (!focused || !seedWasPending.current) {
-      return;
-    }
-    seedWasPending.current = false;
-    setSeedLeaving(true);
-    const timer = setTimeout(() => setSeedLeaving(false), duration.noticeLeave);
-    return () => clearTimeout(timer);
-  }, [seedBackedUp, focused]);
-  const showSeedNotice = !readOnly && (!seedBackedUp || seedLeaving);
+  /** The backup flow ends on its own done screen, so a finished backup takes the card away at once. */
+  const showSeedNotice = !readOnly && !seedBackedUp;
 
   const showPrice = fiatQuote(zecPrice, server, info.chainName).kind !== 'none';
 
@@ -247,7 +242,7 @@ const History: React.FunctionComponent<HistoryProps> = () => {
       key: 'transparent',
       node: (
         <TransparentNotice
-          amount={shieldingAmount}
+          amount={shieldingAmount + shieldingFee}
           onShield={() => shieldSheetRef.current?.present()}
         />
       ),
@@ -287,7 +282,6 @@ const History: React.FunctionComponent<HistoryProps> = () => {
       node: (
         <SeedBackupNotice
           covered={backingUp && !focused}
-          backedUp={seedBackedUp}
           onBackUp={from => {
             setBackingUp(true);
             navigation.navigate(Route.SeedBackup, {
@@ -312,6 +306,19 @@ const History: React.FunctionComponent<HistoryProps> = () => {
       ),
     });
   }
+  /** Only the front card of the stack is in full sight for the tour. */
+  const stacked = notices.map((n, i) => ({
+    key: n.key,
+    node: (
+      <TourTarget
+        id={n.key === 'seed' ? 'seedCard' : 'transparent'}
+        active={i === 0 && (n.key === 'seed' || n.key === 'transparent')}
+      >
+        {n.node}
+      </TourTarget>
+    ),
+  }));
+  useTourHome(focused, showShieldButton && scanCaughtUp(syncingStatus));
 
   const bottomSheetRef = useRef<BottomSheetModal>(null);
   const historySheetRef = useRef<BottomSheet>(null);
@@ -321,6 +328,7 @@ const History: React.FunctionComponent<HistoryProps> = () => {
   const currentSnapIdRef = useRef<SnapId>('balance');
   useDismissSheetsOnBlur();
   const sheetSlideStyle = useOptionsPanelSheetSlide();
+  const openingFade = useOpeningFade();
   const scrollViewRef =
     useRef<RecyclerListView<RecyclerListViewProps, RecyclerListViewState>>(
       null,
@@ -502,6 +510,7 @@ const History: React.FunctionComponent<HistoryProps> = () => {
             vt.kind === ValueTransferKindEnum.MemoToSelf ||
             vt.kind === ValueTransferKindEnum.Migration ||
             vt.kind === ValueTransferKindEnum.Rejection ||
+            vt.kind === ValueTransferKindEnum.TexDeshield ||
             (vt.kind === ValueTransferKindEnum.Swap && !vt.swapIsInbound))
         ) {
           selectedKind = true;
@@ -707,9 +716,18 @@ const History: React.FunctionComponent<HistoryProps> = () => {
     [navigation, handleScrollToTop],
   );
 
+  /** A list that comes back starts at its top, with no scroll to report it. */
+  const listShown = !loading && !!valueTransfersSliced?.length;
+  useEffect(() => {
+    if (!listShown) {
+      scrolledTo(0);
+    }
+  }, [listShown, scrolledTo]);
+
   const handleScroll = useCallback(
     (_rawEvent: ScrollEvent, _offsetX: number, offsetY: number) => {
       onTabScrollY(offsetY);
+      scrolledTo(offsetY);
       const isTop = offsetY <= 100;
 
       // If we're scrolling to top and we've reached the top, stop the scrolling state
@@ -724,7 +742,7 @@ const History: React.FunctionComponent<HistoryProps> = () => {
       // Always update isAtTop for manual scrolling
       setIsAtTop(isTop);
     },
-    [isScrollingToTop],
+    [isScrollingToTop, scrolledTo],
   );
 
   const setValueTransferDetailModalShow = useCallback(
@@ -812,34 +830,53 @@ const History: React.FunctionComponent<HistoryProps> = () => {
     }
   };
 
+  /** Nothing to filter: no filter button, and none left on from before. */
+  const noHistory = mergedValueTransfers.length === 0;
+  useEffect(() => {
+    if (noHistory) {
+      setFilterKind(null);
+      setFilterFailed(false);
+      setFilterMemos(false);
+      setFilterWithFunds(false);
+    }
+  }, [noHistory]);
+
   const historyHeader = (
     <TitleBar
       title={translate('history.title') as string}
       onLayout={setHandleH}
-      right={{
-        icon: FiltersIcon,
-        accessibilityLabel: translate('history.filters') as string,
-        onPress: () => {
-          setShowFilters(true);
-          bottomSheetRef.current?.present();
-        },
-        badge:
-          !!filterKind || filterFailed || filterMemos || filterWithFunds ? (
-            <View
-              testID="history.filter.dot"
-              style={{
-                backgroundColor: colors.fgAccent,
-                width: 8,
-                height: 8,
-                borderRadius: radiusPill,
-                marginLeft: -3,
-                marginTop: -8,
-                borderWidth: 2,
-                borderColor: colors.bgSurface,
-              }}
-            />
-          ) : undefined,
-      }}
+      right={
+        noHistory
+          ? undefined
+          : {
+              icon: FiltersIcon,
+              testID: 'history.filters',
+              accessibilityLabel: translate('history.filters') as string,
+              onPress: () => {
+                setShowFilters(true);
+                bottomSheetRef.current?.present();
+              },
+              badge:
+                !!filterKind ||
+                filterFailed ||
+                filterMemos ||
+                filterWithFunds ? (
+                  <View
+                    testID="history.filter.dot"
+                    style={{
+                      backgroundColor: colors.fgAccent,
+                      width: 8,
+                      height: 8,
+                      borderRadius: radiusPill,
+                      marginLeft: -3,
+                      marginTop: -8,
+                      borderWidth: 2,
+                      borderColor: colors.bgSurface,
+                    }}
+                  />
+                ) : undefined,
+            }
+      }
     />
   );
 
@@ -879,18 +916,18 @@ const History: React.FunctionComponent<HistoryProps> = () => {
       >
         <View onLayout={e => setHeaderH(e.nativeEvent.layout.height)}>
           <Header
+            switchWallets
             testID="valuetransfer text"
             title={''}
             setPrivacyOption={setPrivacyOption}
             addLastSnackbar={addLastSnackbar /* context */}
             setShieldingAmount={setShieldingAmount}
             setBackgroundError={setBackgroundError /* context */}
-            showMessagesIcon={true}
             onUsdRowLayout={setUsdRowH}
             noPriceRow
           />
         </View>
-        <NoticeStack notices={notices} onHeight={setBannerH} />
+        <NoticeStack notices={stacked} onHeight={setBannerH} />
       </View>
       <Animated.View
         pointerEvents="box-none"
@@ -929,7 +966,7 @@ const History: React.FunctionComponent<HistoryProps> = () => {
               />
             ) : (
               <View style={{ flex: 1, width: '100%' }}>
-                {activeFilter !== 'all' && (
+                {activeFilter !== 'all' && !noHistory && (
                   <View
                     testID="history.filter.bar"
                     style={{
@@ -985,70 +1022,124 @@ const History: React.FunctionComponent<HistoryProps> = () => {
                   </View>
                 )}
                 {valueTransfersSliced && valueTransfersSliced.length > 0 ? (
-                  <RecyclerListView
-                    ref={scrollViewRef}
-                    renderAheadOffset={500}
-                    scrollViewProps={{
-                      refreshControl: (
-                        <RefreshControl
-                          refreshing={false}
-                          onRefresh={() => doRefresh('valueTransfers')}
-                          tintColor={colors.fgDefault}
-                          title={translate('history.refreshing') as string}
-                        />
-                      ),
-                      style: {
-                        flexGrow: 1,
-                        width: '100%',
+                  <>
+                    <Animated.View
+                      style={[{ flex: 1 }, openingFade]}
+                      onLayout={edges.onLayout}
+                    >
+                      <RecyclerListView
+                        ref={scrollViewRef}
+                        renderAheadOffset={500}
+                        scrollViewProps={{
+                          refreshControl: (
+                            <RefreshControl
+                              refreshing={false}
+                              onRefresh={() => doRefresh('valueTransfers')}
+                              tintColor={colors.fgDefault}
+                              title={translate('history.refreshing') as string}
+                            />
+                          ),
+                          style: {
+                            flexGrow: 1,
+                            width: '100%',
+                          },
+                        }}
+                        onScroll={handleScroll}
+                        scrollThrottle={100}
+                        layoutProvider={layoutProvider}
+                        dataProvider={dataProvider}
+                        rowRenderer={rowRenderer}
+                        extendedState={{ freshRows }}
+                        onEndReached={onEndReached}
+                        onEndReachedThreshold={0.5}
+                        renderFooter={() =>
+                          // Generous bottom margin so the last transaction (and
+                          // the loading spinner / "end of list" label) can be
+                          // scrolled clear of the bottom tab bar on small
+                          // screens — otherwise the final row sits hidden
+                          // behind the navigator chrome.
+                          hasMore ? (
+                            <View
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'flex-start',
+                                marginTop: 20,
+                                marginBottom: 200,
+                              }}
+                            >
+                              <ActivityIndicator
+                                size="small"
+                                color={colors.fgMuted}
+                              />
+                            </View>
+                          ) : !!valueTransfersSliced &&
+                            !!valueTransfersSliced.length ? (
+                            <View
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'flex-start',
+                                marginTop: 20,
+                                marginBottom: 200,
+                              }}
+                            >
+                              <FadeText>
+                                {translate('history.end') as string}
+                              </FadeText>
+                            </View>
+                          ) : null
+                        }
+                      />
+                    </Animated.View>
+                    {fades}
+                  </>
+                ) : noHistory ? (
+                  <Animated.View
+                    testID="history.empty"
+                    style={[
+                      {
+                        flex: 1,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        paddingHorizontal: space20,
+                        paddingBottom: 116,
                       },
-                    }}
-                    onScroll={handleScroll}
-                    scrollThrottle={100}
-                    layoutProvider={layoutProvider}
-                    dataProvider={dataProvider}
-                    rowRenderer={rowRenderer}
-                    extendedState={{ freshRows }}
-                    onEndReached={onEndReached}
-                    onEndReachedThreshold={0.5}
-                    renderFooter={() =>
-                      // Generous bottom margin so the last transaction (and
-                      // the loading spinner / "end of list" label) can be
-                      // scrolled clear of the bottom tab bar on small
-                      // screens — otherwise the final row sits hidden
-                      // behind the navigator chrome.
-                      hasMore ? (
-                        <View
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'flex-start',
-                            marginTop: 20,
-                            marginBottom: 200,
-                          }}
-                        >
-                          <ActivityIndicator
-                            size="small"
-                            color={colors.fgMuted}
-                          />
-                        </View>
-                      ) : !!valueTransfersSliced &&
-                        !!valueTransfersSliced.length ? (
-                        <View
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'flex-start',
-                            marginTop: 20,
-                            marginBottom: 200,
-                          }}
-                        >
-                          <FadeText>
-                            {translate('history.end') as string}
-                          </FadeText>
-                        </View>
-                      ) : null
-                    }
-                  />
+                      openingFade,
+                    ]}
+                  >
+                    <EmptySprout />
+                    <Text
+                      variant="subtitle"
+                      style={{
+                        marginTop: space20,
+                        alignSelf: 'stretch',
+                        textAlign: 'center',
+                      }}
+                    >
+                      {translate('history.empty-title') as string}
+                    </Text>
+                    <Text
+                      variant="bodySmall"
+                      tone="muted"
+                      style={{
+                        marginTop: space8,
+                        width: '100%',
+                        maxWidth: 290,
+                        textAlign: 'center',
+                      }}
+                    >
+                      {translate('history.empty-text') as string}
+                    </Text>
+                    <Button
+                      testID="history.empty.receive"
+                      variant="primary"
+                      inline
+                      title={translate('history.empty-receive') as string}
+                      onPress={() => navigation.navigate(Route.Receive)}
+                      style={{ marginTop: space24 }}
+                    />
+                  </Animated.View>
                 ) : (
                   <View
                     style={{

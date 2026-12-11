@@ -3,7 +3,14 @@ import React, { useCallback, useContext, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import { useTheme } from '@app/theme';
-import BottomSheet, { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import BottomSheet, {
+  BottomSheetModal,
+  BottomSheetScrollView,
+} from '@gorhom/bottom-sheet';
+import { getVersion } from 'react-native-device-info';
+import Button from '@ui/primitives/Button';
+import WhatsNewSheet from '@ui/widgets/WhatsNewSheet';
+import { whatsNewFor } from '@app/releases/whatsNew';
 
 import FadeText from '@ui/primitives/FadeText';
 import AppSheet from '@ui/primitives/AppSheet';
@@ -14,6 +21,7 @@ import DetailLine from '@ui/widgets/DetailLine';
 import { getZingoName, getZingoVersion } from '@app/utils/ZingoAppData';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFullSheetSnapPoints } from '@app/hooks/useFullSheetSnapPoints';
+import { useScrollEdges } from '@ui/widgets/ScrollEdges';
 
 type AboutProps = NativeStackScreenProps<AppDrawerParamList, 'About'>;
 
@@ -21,10 +29,14 @@ const About: React.FunctionComponent<AboutProps> = ({ navigation }) => {
   const context = useContext(ContextAppLoaded);
   const { zingolibVersion, translate } = context;
   const { colors } = useTheme();
+  const { edges, fades } = useScrollEdges({ surface: 'surface' });
 
   const [containerH, setContainerH] = useState<number>(0);
   const [headerH, setHeaderH] = useState<number>(0);
   const aboutSheetRef = useRef<BottomSheet>(null);
+  const newsRef = useRef<BottomSheetModal>(null);
+  const version = getVersion();
+  const news = whatsNewFor(version);
 
   const arrayTxtObject = translate('about.copyright');
   let arrayTxt: string[] = [];
@@ -63,6 +75,8 @@ const About: React.FunctionComponent<AboutProps> = ({ navigation }) => {
       </View>
       <AppSheet ref={aboutSheetRef} snapPoints={aboutSnapPoints}>
         <BottomSheetScrollView
+          keyboardShouldPersistTaps="handled"
+          {...edges}
           testID="about.scroll-view"
           bounces={false}
           alwaysBounceVertical={false}
@@ -88,8 +102,25 @@ const About: React.FunctionComponent<AboutProps> = ({ navigation }) => {
               </View>
             ))}
           </View>
+          {news.length > 0 && (
+            <Button
+              testID="about.whatsnew"
+              variant="secondary"
+              title={translate('whatsnew.reopen') as string}
+              onPress={() => newsRef.current?.present()}
+            />
+          )}
         </BottomSheetScrollView>
+        {fades}
       </AppSheet>
+      {news.length > 0 && (
+        <WhatsNewSheet
+          ref={newsRef}
+          version={version}
+          items={news}
+          onClose={() => newsRef.current?.dismiss()}
+        />
+      )}
     </View>
   );
 };

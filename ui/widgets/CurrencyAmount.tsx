@@ -10,7 +10,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { formatUsd } from '@app/utils/formatAmount';
+import { formatFiat } from '@app/utils/formatAmount';
+import { FiatCode, fiatFigure } from '@app/price/fiatCurrencies';
 import { usePriceHealth } from './priceFetcherStore';
 import { useTimedReveal } from '@app/hooks/useTimedReveal';
 import { MASK } from '@ui/widgets/PrivateAmount';
@@ -19,7 +20,9 @@ import { MASK } from '@ui/widgets/PrivateAmount';
 const AMOUNT_SIZE = 20;
 
 type CurrencyAmountProps = {
+  /** ZEC's price in `currency`. */
   price?: number;
+  currency: FiatCode;
   amtZec?: number;
   style?: TextStyle;
   privacy?: boolean;
@@ -31,6 +34,8 @@ type CurrencyAmountProps = {
   color?: string;
   // Tints the amount for the direction of the last price move.
   tint?: PriceTint;
+  /** Whether a tap shows a hidden amount; off where the tap belongs to a container. */
+  reveals?: boolean;
 };
 
 export type PriceTint = 'none' | 'up' | 'down';
@@ -57,6 +62,7 @@ const TintedText: React.FunctionComponent<{
   return (
     <Animated.Text
       maxFontSizeMultiplier={fontScaleBody}
+      textBreakStrategy="simple"
       style={[
         {
           color: base,
@@ -76,6 +82,7 @@ const TintedText: React.FunctionComponent<{
 
 const CurrencyAmount: React.FunctionComponent<CurrencyAmountProps> = ({
   price,
+  currency,
   style,
   amtZec,
   privacy,
@@ -83,6 +90,7 @@ const CurrencyAmount: React.FunctionComponent<CurrencyAmountProps> = ({
   priceDate,
   color,
   tint,
+  reveals = true,
 }) => {
   const { visible, reveal } = useTimedReveal(!!privacy);
   const privacyHigh: boolean = !visible;
@@ -104,23 +112,28 @@ const CurrencyAmount: React.FunctionComponent<CurrencyAmountProps> = ({
       typeof amtZec === 'undefined' ||
       price <= 0
     ) {
-      currencyStr = '$-' + decimalSeparator + '--';
+      currencyStr = fiatFigure(currency, '-' + decimalSeparator + '--');
     } else {
-      currencyStr = formatUsd(price * amtZec);
-      if (currencyStr === formatUsd(0) && amtZec > 0) {
-        currencyStr = '< ' + formatUsd(0.01);
+      currencyStr = formatFiat(price * amtZec, currency);
+      if (currencyStr === formatFiat(0, currency) && amtZec > 0) {
+        currencyStr = '< ' + formatFiat(0.01, currency);
       }
     }
     setCurrencyString(currencyStr);
-  }, [amtZec, decimalSeparator, price]);
+  }, [amtZec, currency, decimalSeparator, price]);
 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-      <Pressable kind="link" disabled={!privacyHigh} onPress={reveal}>
+      <Pressable
+        kind="link"
+        disabled={!privacyHigh || !reveals}
+        onPress={reveal}
+      >
         <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
           {privacyHigh ? (
             <Text
               maxFontSizeMultiplier={fontScaleBody}
+              textBreakStrategy="simple"
               style={{
                 color: baseColor,
                 fontSize: AMOUNT_SIZE,
@@ -128,7 +141,7 @@ const CurrencyAmount: React.FunctionComponent<CurrencyAmountProps> = ({
                 ...style,
               }}
             >
-              {`$${MASK}`}
+              {fiatFigure(currency, MASK)}
             </Text>
           ) : tint ? (
             <TintedText
@@ -142,6 +155,7 @@ const CurrencyAmount: React.FunctionComponent<CurrencyAmountProps> = ({
           ) : (
             <Text
               maxFontSizeMultiplier={fontScaleBody}
+              textBreakStrategy="simple"
               style={{
                 color: baseColor,
                 fontSize: AMOUNT_SIZE,

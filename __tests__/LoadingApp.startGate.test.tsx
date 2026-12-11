@@ -9,11 +9,13 @@ import {
   ChainNameEnum,
   LanguageEnum,
   LaunchingModeEnum,
-  Route,
   SelectServerEnum,
 } from '@app/AppState';
 import { remoteServer } from '@app/AppState/types/ServerType';
-import { askGate, resolveTriggerGate } from '@app/services/gateController';
+import {
+  authorizeAction,
+  resolveTriggerGate,
+} from '@app/services/gateController';
 import RPCModule from '@app/RPCModule';
 import { hasRecoveryWalletInfo } from '@app/services/recoveryWalletInfo';
 
@@ -24,7 +26,7 @@ jest.mock('@app/RPCModule', () =>
 jest.mock('@app/services/gateController', () => ({
   ...jest.requireActual('@app/services/gateController'),
   resolveTriggerGate: jest.fn(async () => ({ kind: 'passed' })),
-  askGate: jest.fn(async () => ({ kind: 'passed' })),
+  authorizeAction: jest.fn(async () => true),
 }));
 
 jest.mock('@app/services/recoveryWalletInfo', () => ({
@@ -84,24 +86,33 @@ describe('LoadingApp start gate', () => {
     const app = bootApp();
     app.state = {
       ...app.state,
-      recoveryWallet: {
-        seed: 'abandon '.repeat(24).trim(),
-        ufvk: '',
-        birthday: 1,
-      },
+      recoveryEntries: [
+        {
+          seed: 'abandon '.repeat(24).trim(),
+          ufvk: '',
+          birthday: 1,
+          walletId: '',
+          name: '',
+          chain: '',
+          category: 0,
+          order: 0,
+        },
+      ],
     };
-    const restore = jest.spyOn(app, 'doRestore').mockResolvedValue(undefined);
-    (askGate as jest.Mock).mockResolvedValueOnce({
-      kind: 'declined',
-      failure: { errorKey: 'biometrics-failure-declined' },
-    });
+    jest.spyOn(app, 'setState').mockImplementation(() => {});
+    const restore = jest.mocked(RPCModule.restoreWalletFromSeed);
+    restore.mockRejectedValue(new Error('stop here'));
+    (authorizeAction as jest.Mock).mockResolvedValueOnce(false);
 
-    await app.importRecoveryWallet(Route.Welcome);
+    await app.importAllRecovery(app.state.recoveryEntries);
 
-    expect(askGate).toHaveBeenCalledTimes(1);
+    expect(authorizeAction).toHaveBeenCalledTimes(1);
+    expect(authorizeAction).toHaveBeenCalledWith(
+      expect.objectContaining({ enabled: app.state.biometrics }),
+    );
     expect(restore).not.toHaveBeenCalled();
 
-    await app.importRecoveryWallet(Route.Welcome);
+    await app.importAllRecovery(app.state.recoveryEntries);
 
     expect(restore).toHaveBeenCalledTimes(1);
   });

@@ -152,8 +152,8 @@ android {
         applicationId = "org.ZingoLabs.Zingo" // Real
         minSdk = rootProject.extra["minSdkVersion"] as Int
         targetSdk = rootProject.extra["targetSdkVersion"] as Int
-        versionCode = 324 // Real (prod baseline; beta flavor overrides below)
-        versionName = "3.0.0" // Real
+        versionCode = 325 // Real (prod baseline; beta flavor overrides below)
+        versionName = "3.1.0" // Real
         testBuildType = System.getProperty("testBuildType", "debug")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "zm_descriptor", zmDescriptor)
@@ -191,8 +191,8 @@ android {
         create("beta") {
             dimension = "channel"
             applicationIdSuffix = ".Beta"
-            versionCode = 346 // beta override
-            versionName = "3.0.0" // beta override
+            versionCode = 361 // beta override
+            versionName = "3.1.0" // beta override
             resValue("string", "app_name", "Zingo Beta")
         }
     }
@@ -272,34 +272,9 @@ android {
         fatal += "NewApi"
     }
 
-    sourceSets {
-        getByName("main") {
-            // The Binding Layer AAR carries the native libraries. A build from
-            // before the zingolib submodule left copies under the gitignored
-            // src/main/jniLibs, and packaging them beside the AAR's copies
-            // fails the merge or ships the stale library.
-            jniLibs.setSrcDirs(emptyList<String>())
-        }
-        getByName("test") {
-            // The nym proxy shim's Kotlin wire-contract test, read from the
-            // crate itself. No copy lives under src/test.
-            java.srcDir("../../zingolib/zingo-netutils/nym-proxy-ffi/contract-tests/kotlin")
-        }
-    }
-
     testOptions {
         // Each instrumented test runs in its own process.
         execution = "ANDROIDX_TEST_ORCHESTRATOR"
-        unitTests.all {
-            // The golden wire-contract pins for GoldenWireContractTest, read
-            // from the crate itself.
-            it.systemProperty(
-                "zingo.golden.dir",
-                layout.projectDirectory
-                    .dir("../../zingolib/zingo-netutils/nym-proxy-ffi/test-data/golden")
-                    .asFile.absolutePath
-            )
-        }
         managedDevices {
             val pixel2api29 = localDevices.create("pixel2api29_x86") {
                 device = "Pixel 2"
@@ -438,10 +413,9 @@ dependencies {
 
     // BackgroundSyncWorker consumes the ListenableFuture WorkManager
     // returns, so the class's provider must be declared, not borrowed from
-    // work-runtime's dependency graph. With notifee bringing Guava onto the
-    // runtime classpath, Guava's metadata retires the standalone
-    // listenablefuture jar (the empty 9999.0 placeholder supersedes 1.0),
-    // so Guava itself is the only real provider left.
+    // work-runtime's dependency graph. With Guava on the runtime classpath,
+    // its metadata retires the standalone listenablefuture jar (the empty
+    // 9999.0 placeholder supersedes 1.0), so Guava itself is the provider.
     implementation("com.google.guava:guava:33.3.1-android")
 
     implementation("androidx.work:work-runtime:$workVersion")
@@ -459,6 +433,8 @@ dependencies {
 
     // JVM unit tests for pure logic (no device or emulator)
     testImplementation("junit:junit:4.13.2")
+    // android.jar ships org.json as stubs, and WalletStore's meta needs the real one under JVM tests.
+    testImplementation("org.json:json:20240303")
 
     // The instrumented sources use the JUnit 4 API, and the androidx.test
     // runner executes them.

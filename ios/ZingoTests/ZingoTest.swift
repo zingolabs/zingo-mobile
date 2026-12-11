@@ -30,17 +30,17 @@ enum PublicChain {
 /// The shared testnet fixture wallet, which is zingolib's GloryGoddess example wallet.
 enum TestnetFixture {
     static let SEED = "glory goddess cargo action guilt ball coral employ phone baby oxygen flavor solid climb situate frequent blade pet enough milk access try swift benefit"
-    static let BIRTHDAY: UInt64 = 4_431_500
+    static let BIRTHDAY: UInt64 = 4_579_900
     static let SERVERS = ["https://testnet.zec.rocks:443", "https://zaino.testnet.unsafe.zec.rocks:443"]
     static let CHAIN_HINT = "test"
     static let UNIFIED_ADDRESS = "utest1dmu08vg5wt5m9w0ejwgeqdndzzkfka7c94heuz5llxv5vx4lhcethmm6p5ean3wcj8l0m6tf8k8cau9r636gq7sxq3wa6zey2sysfteh"
     static let TRANSPARENT_ADDRESS = "tmF7QpuKsLF7nsMvThu4wQBpiKVGJXGCSJF"
 
-    static let CONSOLIDATION_TXID = "256fc8dcb3dd730439157301a027f7b243d69aa30e31fc7a9b619e726321d19f"
-    static let CONSOLIDATION_HEIGHT: Int64 = 4_431_582
+    static let CONSOLIDATION_TXID = "2b8417caed4e46934b237729eb578a6fcd7388dde640e626df3e54f2feefd063"
+    static let CONSOLIDATION_HEIGHT: Int64 = 4_579_990
     static let CONSOLIDATION_KIND = "memo-to-self"
-    static let CONSOLIDATION_VALUE: Int64 = 3_995_811_890
-    static let CONSOLIDATION_FEE: Int64 = 285_000
+    static let CONSOLIDATION_VALUE: Int64 = 3_051_533_557
+    static let CONSOLIDATION_FEE: Int64 = 95_000
 
     static let TIP_SKEW_BLOCKS: UInt64 = 10
 }
@@ -290,7 +290,7 @@ private func refusedWithoutMixnet<T>(_ what: String, _ attempt: () throws -> T) 
     do {
         let answered = try attempt()
         throw ChainFailure(description: "the \(what) answered without a mixnet: \(answered)")
-    } catch ZingolibError.Mixnet(let message) {
+    } catch ZingolibError.Failed(.mixnet, let message) {
         print("\nThe \(what) refused without a mixnet:\n\(message)")
         return message
     }
@@ -498,7 +498,7 @@ final class ConfirmRefusesWithoutMixnet: XCTestCase {
             let txid = try confirm()
             XCTFail("\nA consumed proposal confirmed on retry:\n\(txid)")
             return
-        } catch ZingolibError.Send(let message) {
+        } catch ZingolibError.Failed(.send, let message) {
             print("\nRetry after the refusal:\n\(message)")
         }
 
@@ -584,40 +584,48 @@ final class ExecuteParseAddressInvalid: XCTestCase {
 /// The bridge-outcome contract for every migrated FFI (zingo-mobile#1151):
 /// whether a call succeeded is knowable from the channel of its result —
 /// resolved versus rejected — never from its content, and a rejection's
-/// code is exactly the thrown ZingolibError variant's name, the stable
-/// code shared by every bridge. One case per contract variant. These are
+/// code is the FailureKind name of a Failed error or the variant name of
+/// any other, the stable code shared by every bridge. One case per contract variant. These are
 /// the Swift twins of the Rust init_error_channel_tests, the Kotlin
 /// FfiOutcomeTest, and the TypeScript ffiOutcome tests.
 class FfiOutcomeTests: XCTestCase {
     // Every contract variant, paired with its stable rejection code.
-    private let contractVariants: [(error: ZingolibError, code: String)] = [
-        (ZingolibError.LightclientNotInitialized(message: "boom"), "LightclientNotInitialized"),
-        (ZingolibError.LightclientLockPoisoned(message: "boom"), "LightclientLockPoisoned"),
-        (ZingolibError.Panic(message: "boom"), "Panic"),
-        (ZingolibError.Save(message: "boom"), "Save"),
-        (ZingolibError.Init(message: "boom"), "Init"),
-        (ZingolibError.Sync(message: "boom"), "Sync"),
-        (ZingolibError.Rescan(message: "boom"), "Rescan"),
-        (ZingolibError.Read(message: "boom"), "Read"),
-        (ZingolibError.Send(message: "boom"), "Send"),
-        (ZingolibError.Shield(message: "boom"), "Shield"),
-        (ZingolibError.SendAfterDeshield(message: "boom"), "SendAfterDeshield"),
-        (ZingolibError.InvalidInput(message: "boom"), "InvalidInput"),
-        (ZingolibError.Wallet(message: "boom"), "Wallet"),
-        (ZingolibError.Indexer(message: "boom"), "Indexer"),
-        (ZingolibError.Offline(message: "boom"), "Offline"),
-        (ZingolibError.SideChannelPoisoned(message: "boom"), "SideChannelPoisoned"),
-        (ZingolibError.MigrationNotInProgress(message: "boom"), "MigrationNotInProgress"),
-        (ZingolibError.MigrationAlreadyInProgress(message: "boom"), "MigrationAlreadyInProgress"),
-        (ZingolibError.MigrationConsentStale(message: "boom"), "MigrationConsentStale"),
-        (ZingolibError.MigrationCadenceFixed(message: "boom"), "MigrationCadenceFixed"),
-        (ZingolibError.MigrationSplit(message: "boom"), "MigrationSplit"),
-        (ZingolibError.Migration(message: "boom"), "Migration"),
-        (ZingolibError.Mixnet(message: "boom"), "Mixnet"),
-        (ZingolibError.WalletChainMismatch(message: "boom"), "WalletChainMismatch"),
+    private let contractVariants: [(error: ZingolibError, code: String, message: String)] = [
+        (ZingolibError.LightclientNotInitialized, "LightclientNotInitialized", "LightclientNotInitialized"),
+        (ZingolibError.LightclientLockPoisoned, "LightclientLockPoisoned", "LightclientLockPoisoned"),
+        (ZingolibError.Failed(failure: .panic, detail: "boom"), "Panic", "boom"),
+        (ZingolibError.Failed(failure: .save, detail: "boom"), "Save", "boom"),
+        (ZingolibError.Failed(failure: .initialization, detail: "boom"), "Initialization", "boom"),
+        (ZingolibError.Failed(failure: .sync, detail: "boom"), "Sync", "boom"),
+        (ZingolibError.Failed(failure: .rescan, detail: "boom"), "Rescan", "boom"),
+        (ZingolibError.Failed(failure: .read, detail: "boom"), "Read", "boom"),
+        (ZingolibError.Failed(failure: .send, detail: "boom"), "Send", "boom"),
+        (ZingolibError.Failed(failure: .shield, detail: "boom"), "Shield", "boom"),
+        (ZingolibError.Failed(failure: .sendAfterDeshield, detail: "boom"), "SendAfterDeshield", "boom"),
+        (ZingolibError.Transmission(detail: "boom", reject: nil), "Transmission", "boom"),
+        (ZingolibError.Failed(failure: .invalidInput, detail: "boom"), "InvalidInput", "boom"),
+        (ZingolibError.Failed(failure: .wallet, detail: "boom"), "Wallet", "boom"),
+        (ZingolibError.Failed(failure: .indexer, detail: "boom"), "Indexer", "boom"),
+        (ZingolibError.Offline, "Offline", "Offline"),
+        (ZingolibError.SideChannelPoisoned, "SideChannelPoisoned", "SideChannelPoisoned"),
+        (ZingolibError.MigrationNotInProgress, "MigrationNotInProgress", "MigrationNotInProgress"),
+        (ZingolibError.MigrationAlreadyInProgress, "MigrationAlreadyInProgress", "MigrationAlreadyInProgress"),
+        (ZingolibError.Failed(failure: .migrationConsentStale, detail: "boom"), "MigrationConsentStale", "boom"),
+        (ZingolibError.Failed(failure: .migrationCadenceFixed, detail: "boom"), "MigrationCadenceFixed", "boom"),
+        (ZingolibError.Failed(failure: .migrationSplit, detail: "boom"), "MigrationSplit", "boom"),
+        (ZingolibError.Failed(failure: .migration, detail: "boom"), "Migration", "boom"),
+        (ZingolibError.Failed(failure: .mixnet, detail: "boom"), "Mixnet", "boom"),
+        (ZingolibError.Failed(failure: .walletChainMismatch, detail: "boom"), "WalletChainMismatch", "boom"),
     ]
 
-    func testResolvedValuesPassThroughUnclassified() {
+    func testATransmissionTheNodeRejectedCarriesTheRejectInItsUserInfo() {
+    let failure = ZingolibError.Transmission(detail: "code -25: Bad TX", reject: NodeReject(code: -25, reason: "Bad TX"))
+    let userInfo = (FfiOutcome.crossing(failure, message: "code -25: Bad TX") as NSError).userInfo
+    XCTAssertEqual(userInfo["rejectCode"] as? Int32, -25)
+    XCTAssertEqual(userInfo["rejectReason"] as? String, "Bad TX")
+  }
+
+  func testResolvedValuesPassThroughUnclassified() {
         // The value deliberately wears the historical error sentinel:
         // classification must be by channel, never by content.
         let proseLikeData = "Error: looks like prose but is legitimate data"
@@ -629,12 +637,12 @@ class FfiOutcomeTests: XCTestCase {
     }
 
     func testThrownFfiErrorsRejectUnderTheVariantName() {
-        for (failure, expectedCode) in contractVariants {
+        for (failure, expectedCode, expectedMessage) in contractVariants {
             guard case .rejected(let code, let message, let error) = FfiOutcome.of({ throw failure }) else {
                 return XCTFail("Variant \(expectedCode) must reject on a thrown error")
             }
             XCTAssertEqual(code, expectedCode, "The rejection code is exactly the variant's name")
-            XCTAssertEqual(message, "boom", "The rejection message is the error's message, verbatim")
+            XCTAssertEqual(message, expectedMessage, "The rejection message is the error detail, or the code of a variant without one")
             XCTAssertTrue(error is ZingolibError, "Variant \(expectedCode) must reject with its typed error")
         }
     }
@@ -680,7 +688,7 @@ class FfiArgsTests: XCTestCase {
         ]
         for (raw, parse) in rejected {
             XCTAssertThrowsError(try parse(), "\"\(raw)\" must reject, never default") { error in
-                guard case ZingolibError.InvalidInput = error else {
+                guard case ZingolibError.Failed(.invalidInput, _) = error else {
                     return XCTFail("\"\(raw)\" must throw the typed InvalidInput, got \(error)")
                 }
             }
@@ -689,13 +697,13 @@ class FfiArgsTests: XCTestCase {
 
     func testTheRejectionMessageMatchesTheAndroidBridgeShape() {
         XCTAssertThrowsError(try FfiArgs.requiredU32("nope", name: "per_bucket")) { error in
-            guard case ZingolibError.InvalidInput(let message) = error else {
+            guard case ZingolibError.Failed(.invalidInput, let message) = error else {
                 return XCTFail("expected the typed InvalidInput, got \(error)")
             }
             XCTAssertEqual(message, "per_bucket must be a u32: \"nope\"")
         }
         XCTAssertThrowsError(try FfiArgs.requiredU64("nope", name: "spacing_ms")) { error in
-            guard case ZingolibError.InvalidInput(let message) = error else {
+            guard case ZingolibError.Failed(.invalidInput, let message) = error else {
                 return XCTFail("expected the typed InvalidInput, got \(error)")
             }
             XCTAssertEqual(message, "spacing_ms must be a u64: \"nope\"")
@@ -745,6 +753,49 @@ class WalletFileProtectionTests: XCTestCase {
         XCTAssertEqual(after, .completeUntilFirstUserAuthentication)
     }
 
+    func testTheBackupAndTheBrokenCopyAreExcludedAtStartup() throws {
+        let rpc = RPCModule()
+        let fm = FileManager.default
+        try fm.createDirectory(
+            atPath: rpc.getDocumentsDirectory(),
+            withIntermediateDirectories: true
+        )
+        let paths = try [
+            rpc.getFileName(Constants.WalletBackupFileName.rawValue),
+            rpc.getFileName("\(Constants.WalletFileName.rawValue).broken"),
+        ]
+        for path in paths {
+            try "d2FsbGV0".write(toFile: path, atomically: true, encoding: .utf8)
+        }
+        defer { paths.forEach { try? fm.removeItem(atPath: $0) } }
+
+        rpc.applyWalletFileProtection()
+
+        for path in paths {
+            let excluded = try URL(fileURLWithPath: path)
+                .resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+            XCTAssertEqual(excluded, true, path)
+        }
+    }
+
+    func testAWalletWriteLeavesTheNewFileExcluded() throws {
+        let rpc = RPCModule()
+        let fm = FileManager.default
+        try fm.createDirectory(
+            atPath: rpc.getDocumentsDirectory(),
+            withIntermediateDirectories: true
+        )
+        let path = try rpc.getFileName(Constants.WalletBackupFileName.rawValue)
+        defer { try? fm.removeItem(atPath: path) }
+
+        try rpc.writeFile(Constants.WalletBackupFileName.rawValue, walletBytes: Data([42, 0, 0, 0]))
+
+        let excluded = try URL(fileURLWithPath: path)
+            .resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+        XCTAssertEqual(excluded, true)
+        XCTAssertTrue(rpc.excludeFromBackup(path))
+    }
+
     func testAMissingWalletFileIsANoOp() throws {
         let rpc = RPCModule()
         let fm = FileManager.default
@@ -755,11 +806,11 @@ class WalletFileProtectionTests: XCTestCase {
     }
 }
 
-/// The per-file diagnosis behind the recovery dialog, and the migration
-/// from the legacy base64 text format to raw wallet bytes.
+/// The diagnosis behind the recovery dialog, and the migration from the
+/// legacy base64 text format to raw wallet bytes.
 class WalletFileDiagnosisTests: XCTestCase {
     private func mainEntry(_ rpc: RPCModule) -> [String: Any]? {
-        rpc.walletFileDiagnosis().first { $0["name"] as? String == Constants.WalletFileName.rawValue }
+        rpc.walletFileDiagnosis().first { $0["name"] as? String == WalletStore.walletName }
     }
 
     private func mainPath(_ rpc: RPCModule) throws -> String {
@@ -768,6 +819,13 @@ class WalletFileDiagnosisTests: XCTestCase {
             withIntermediateDirectories: true
         )
         return try rpc.getFileName(Constants.WalletFileName.rawValue)
+    }
+
+    override func setUp() {
+        super.setUp()
+        if let documents = try? RPCModule().getDocumentsDirectory() {
+            try? FileManager.default.removeItem(atPath: WalletStore.root(documents))
+        }
     }
 
     override func tearDown() {
@@ -859,8 +917,9 @@ class WalletFileDiagnosisTests: XCTestCase {
     }
 }
 
-/// The wallet and backup swap recovered from every interruption window,
-/// and the delete purge of sidecar copies.
+/// The legacy wallet and backup swap recovered from every interruption
+/// window, the save refused while no wallet file is open, and the delete of
+/// the active wallet's folder.
 class WalletSwapRecoveryTests: XCTestCase {
     let walletA = "walletA"
     let walletB = "walletB"
@@ -871,38 +930,64 @@ class WalletSwapRecoveryTests: XCTestCase {
         let fm = FileManager.default
         for name in [Constants.WalletFileName.rawValue,
                      Constants.WalletBackupFileName.rawValue,
-                     Constants.WalletTempSwapFileName.rawValue,
-                     "\(Constants.WalletFileName.rawValue).broken"] {
+                     Constants.WalletTempSwapFileName.rawValue] {
             if let path = try? rpc.getFileName(name) {
                 try? fm.removeItem(atPath: path)
             }
         }
-        RPCModule.walletFileClosed = false
+        if let documents = try? rpc.getDocumentsDirectory() {
+            try? fm.removeItem(atPath: WalletStore.root(documents))
+        }
+        RPCModule.openWalletId = nil
+        RPCModule.pendingMeta = nil
         super.tearDown()
     }
 
-    func testAClosedWalletFileRefusesTheSave() throws {
-        let rpc = RPCModule()
-        let files = try paths(rpc)
-        clear(files)
-        try walletA.write(toFile: files.main, atomically: true, encoding: .utf8)
-
-        RPCModule.walletFileClosed = true
-        try rpc.saveWalletInternal()
-
-        XCTAssertEqual(try read(files.main), walletA)
+    /// An active wallet folder holding `content`, as a committed create leaves it.
+    private func activeWallet(_ rpc: RPCModule, _ content: String) throws -> String {
+        let documents = try rpc.getDocumentsDirectory()
+        let id = try WalletStore.allocate(documents)
+        try content.write(toFile: WalletStore.walletPath(documents, id), atomically: true, encoding: .utf8)
+        try WalletStore.writeMeta(documents, id, WalletStore.newMeta(documents, id, name: "Wallet 1", chain: "main", serverUri: ""))
+        try WalletStore.setActive(documents, id)
+        return id
     }
 
-    func testDeleteClosesTheWalletFile() throws {
+    func testASaveWithNoWalletFileOpenIsRefused() throws {
         let rpc = RPCModule()
-        let files = try paths(rpc)
-        clear(files)
-        RPCModule.walletFileClosed = false
-        try walletA.write(toFile: files.main, atomically: true, encoding: .utf8)
+        let id = try activeWallet(rpc, walletA)
+        let path = WalletStore.walletPath(try rpc.getDocumentsDirectory(), id)
 
-        try rpc.fnDeleteExistingWallet()
+        RPCModule.openWalletId = nil
+        try rpc.saveWalletInternal()
 
-        XCTAssertTrue(RPCModule.walletFileClosed)
+        XCTAssertEqual(try read(path), walletA)
+    }
+
+    func testDeleteClosesTheWalletFileAndRemovesItsFolder() throws {
+        let rpc = RPCModule()
+        let id = try activeWallet(rpc, walletA)
+        let documents = try rpc.getDocumentsDirectory()
+        RPCModule.openWalletId = id
+        try walletA.write(toFile: "\(WalletStore.walletPath(documents, id)).broken", atomically: true, encoding: .utf8)
+
+        XCTAssertTrue(try rpc.fnDeleteWallet(walletId: id))
+
+        XCTAssertNil(RPCModule.openWalletId)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: WalletStore.dir(documents, id)))
+        XCTAssertNil(WalletStore.active(documents))
+    }
+
+    func testDeleteKeepsTheOtherWallets() throws {
+        let rpc = RPCModule()
+        let documents = try rpc.getDocumentsDirectory()
+        let first = try activeWallet(rpc, walletA)
+        let second = try activeWallet(rpc, walletB)
+
+        XCTAssertTrue(try rpc.fnDeleteWallet(walletId: second))
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: WalletStore.dir(documents, first)))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: WalletStore.dir(documents, second)))
     }
 
     private func paths(_ rpc: RPCModule) throws -> (main: String, backup: String, temp: String) {
@@ -1004,38 +1089,242 @@ class WalletSwapRecoveryTests: XCTestCase {
         XCTAssertEqual(try read(files.backup), walletB)
         XCTAssertEqual(try read(files.temp), walletA)
     }
+}
 
-    func testDeleteKeepsAnUnresolvedSwapTemp() throws {
-        let rpc = RPCModule()
-        let files = try paths(rpc)
-        clear(files)
-        try walletA.write(toFile: files.temp, atomically: true, encoding: .utf8)
-        try walletC.write(toFile: files.main, atomically: true, encoding: .utf8)
-        try walletB.write(toFile: files.backup, atomically: true, encoding: .utf8)
+/// The folder layout under a scratch directory: commits, crash sweeps,
+/// deletes and the move of the legacy files into folders.
+class WalletStoreTests: XCTestCase {
+    private var base = ""
 
-        try rpc.fnDeleteExistingWallet()
-
-        XCTAssertFalse(FileManager.default.fileExists(atPath: files.main))
-        XCTAssertEqual(try read(files.temp), walletA)
-        XCTAssertEqual(try read(files.backup), walletB)
+    override func setUpWithError() throws {
+        base = (NSTemporaryDirectory() as NSString).appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(atPath: base, withIntermediateDirectories: true)
     }
 
-    func testDeleteRemovesTheBrokenCopyAndTheSwapTemp() throws {
-        let rpc = RPCModule()
-        let files = try paths(rpc)
-        clear(files)
-        let brokenPath = try rpc.getFileName("\(Constants.WalletFileName.rawValue).broken")
-        try? FileManager.default.removeItem(atPath: brokenPath)
-        try walletA.write(toFile: files.main, atomically: true, encoding: .utf8)
-        try walletA.write(toFile: brokenPath, atomically: true, encoding: .utf8)
-        try walletA.write(toFile: files.temp, atomically: true, encoding: .utf8)
+    override func tearDown() {
+        try? FileManager.default.removeItem(atPath: base)
+        super.tearDown()
+    }
 
-        try rpc.fnDeleteExistingWallet()
+    private func committed(_ name: String) throws -> String {
+        let id = try WalletStore.allocate(base)
+        try Data(name.utf8).write(to: URL(fileURLWithPath: WalletStore.walletPath(base, id)))
+        try WalletStore.writeMeta(base, id, WalletStore.newMeta(base, id, name: name, chain: "main", serverUri: nil))
+        return id
+    }
 
-        let fm = FileManager.default
-        XCTAssertFalse(fm.fileExists(atPath: files.main))
-        XCTAssertFalse(fm.fileExists(atPath: brokenPath))
-        XCTAssertFalse(fm.fileExists(atPath: files.temp))
-        clear(files)
+    private func legacy(_ name: String, _ content: String) throws {
+        try content.write(toFile: "\(base)/\(name)", atomically: true, encoding: .utf8)
+    }
+
+    func testAWalletIsListedOnceItsMetaIsWritten() throws {
+        let id = try WalletStore.allocate(base)
+        try Data("w".utf8).write(to: URL(fileURLWithPath: WalletStore.walletPath(base, id)))
+        XCTAssertTrue(WalletStore.list(base).isEmpty)
+
+        try WalletStore.writeMeta(base, id, WalletStore.newMeta(base, id, name: "Wallet 1", chain: "main", serverUri: nil))
+
+        XCTAssertEqual(WalletStore.list(base).map(\.id), [id])
+    }
+
+    func testTheSweepDropsAFolderWhoseMetaNeverLanded() throws {
+        let kept = try committed("Wallet 1")
+        let unfinished = try WalletStore.allocate(base)
+
+        WalletStore.sweep(base, keep: nil)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: WalletStore.dir(base, kept)))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: WalletStore.dir(base, unfinished)))
+    }
+
+    func testTheSweepKeepsTheFolderOfTheWalletBeingCreated() throws {
+        let creating = try WalletStore.allocate(base)
+
+        WalletStore.sweep(base, keep: creating)
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: WalletStore.dir(base, creating)))
+    }
+
+    func testTheSweepKeepsAMetaWhoseWalletFileIsMissing() throws {
+        let id = try committed("Wallet 1")
+        try FileManager.default.removeItem(atPath: WalletStore.walletPath(base, id))
+
+        WalletStore.sweep(base, keep: nil)
+
+        XCTAssertEqual(WalletStore.list(base).map(\.hasFile), [false])
+    }
+
+    func testTheSweepEndsADeleteACrashInterrupted() throws {
+        let id = try committed("Wallet 1")
+        try FileManager.default.moveItem(atPath: WalletStore.dir(base, id), toPath: WalletStore.dir(base, "\(id).deleting"))
+
+        WalletStore.sweep(base, keep: nil)
+
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: WalletStore.root(base)), [])
+    }
+
+    func testDeletingTheActiveWalletClearsThePointer() throws {
+        let id = try committed("Wallet 1")
+        try WalletStore.setActive(base, id)
+
+        XCTAssertTrue(try WalletStore.delete(base, id))
+
+        XCTAssertNil(WalletStore.active(base))
+    }
+
+    private func onChain(_ id: String, _ chain: String, _ extra: [String: Any] = [:]) throws {
+        var meta = try XCTUnwrap(WalletStore.list(base).first { $0.id == id }).meta
+        meta["chain"] = chain
+        meta.merge(extra) { _, new in new }
+        try WalletStore.writeMeta(base, id, meta)
+    }
+
+    func testTheNightlySyncVisitsTheActiveWalletFirstAndThenTheOthersByNetwork() throws {
+        let regtest = try committed("Wallet 1")
+        let test = try committed("Wallet 2")
+        let active = try committed("Wallet 3")
+        let main = try committed("Wallet 4")
+        try onChain(regtest, "regtest")
+        try onChain(test, "test")
+        try onChain(active, "test")
+        try WalletStore.setActive(base, active)
+
+        XCTAssertEqual(WalletStore.syncOrder(base), [active, main, test, regtest])
+    }
+
+    func testTheNightlySyncLeavesOutAWalletWhenItDoesNotOpen() throws {
+        let active = try committed("Wallet 1")
+        let broken = try committed("Wallet 2")
+        try onChain(broken, "main", ["openFailed": true])
+        try WalletStore.setActive(base, active)
+
+        XCTAssertEqual(WalletStore.syncOrder(base), [active])
+    }
+
+    func testTheDefaultNameTakesTheLowestFreeNumber() throws {
+        _ = try committed("Wallet 1")
+        _ = try committed("Wallet 3")
+
+        XCTAssertEqual(WalletStore.defaultName(base), "Wallet 2")
+    }
+
+    func testALegacyWalletAndBackupMoveIntoFoldersWithTheWalletActive() throws {
+        try legacy("wallet.dat.txt", "main")
+        try legacy("wallet.backup.dat.txt", "backup")
+
+        let main = try WalletStore.adoptLegacy(base, legacy: "wallet.dat.txt", name: "Wallet 1", active: true, chain: "main", serverUri: "https://zec.example")
+        let backup = try WalletStore.adoptLegacy(base, legacy: "wallet.backup.dat.txt", name: "Wallet Backup", active: false, chain: "main", serverUri: nil)
+
+        XCTAssertEqual(WalletStore.active(base), main)
+        XCTAssertEqual(WalletStore.list(base).compactMap { $0.meta["name"] as? String }, ["Wallet 1", "Wallet Backup"])
+        XCTAssertEqual(try String(contentsOfFile: WalletStore.walletPath(base, try XCTUnwrap(backup)), encoding: .utf8), "backup")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: "\(base)/wallet.dat.txt"))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: "\(base)/wallet.backup.dat.txt"))
+    }
+
+    func testALegacyWalletTakesTheLowestFreeNameWhenItsOwnIsInUse() throws {
+        let open = try committed("Wallet 1")
+        try WalletStore.setActive(base, open)
+        try legacy("wallet.dat.txt", "main")
+
+        let id = try XCTUnwrap(try WalletStore.adoptLegacy(base, legacy: "wallet.dat.txt", name: "Wallet 1", active: true, chain: "main", serverUri: nil))
+
+        XCTAssertEqual(WalletStore.list(base).first(where: { $0.id == id })?.meta["name"] as? String, "Wallet 2")
+        XCTAssertEqual(WalletStore.active(base), open)
+    }
+
+    func testAMigrationResumesIntoTheSameFolderWhenACrashLeftTheFileBehind() throws {
+        try legacy("wallet.dat.txt", "main")
+        let id = try WalletStore.allocate(base)
+        var meta = WalletStore.newMeta(base, id, name: "Wallet 1", chain: "main", serverUri: nil)
+        meta["migratedFrom"] = WalletStore.digest(Data("main".utf8))
+        try WalletStore.writeMeta(base, id, meta)
+        try WalletStore.setActive(base, id)
+
+        let resumed = try WalletStore.adoptLegacy(base, legacy: "wallet.dat.txt", name: "Wallet 1", active: true, chain: "main", serverUri: nil)
+
+        XCTAssertEqual(resumed, id)
+        XCTAssertEqual(WalletStore.list(base).count, 1)
+        XCTAssertEqual(try String(contentsOfFile: WalletStore.walletPath(base, id), encoding: .utf8), "main")
+    }
+
+    func testNothingMovesWhenNoLegacyFileExists() throws {
+        XCTAssertNil(try WalletStore.adoptLegacy(base, legacy: "wallet.dat.txt", name: "Wallet 1", active: true, chain: "main", serverUri: nil))
+    }
+
+    func testAPatchSetsAndRemovesFieldsButNeverTheStoresOwn() throws {
+        let id = try committed("Wallet 1")
+        var meta = WalletStore.list(base)[0].meta
+        meta["migratedFrom"] = "abc"
+        meta["category"] = 2
+
+        let patched = WalletStore.patchMeta(meta, [
+            "name": "Savings", "category": NSNull(), "id": "other", "v": 9, "migratedFrom": "def",
+        ])
+
+        XCTAssertEqual(patched["name"] as? String, "Savings")
+        XCTAssertNil(patched["category"])
+        XCTAssertEqual(patched["id"] as? String, id)
+        XCTAssertEqual(patched["v"] as? Int, 1)
+        XCTAssertEqual(patched["migratedFrom"] as? String, "abc")
+    }
+
+    func testANewWalletsMetaCarriesItsKindWhenGiven() throws {
+        let id = try WalletStore.allocate(base)
+
+        XCTAssertEqual(WalletStore.newMeta(base, id, name: "Wallet 1", chain: "main", serverUri: nil, kind: "ufvk")["kind"] as? String, "ufvk")
+        XCTAssertNil(WalletStore.newMeta(base, id, name: "Wallet 1", chain: "main", serverUri: nil)["kind"])
+    }
+
+    func testTheInfoListsTheWalletsInOrderWithTheActiveOne() throws {
+        let first = try committed("Wallet 1")
+        let second = try committed("Wallet 2")
+        try WalletStore.setActive(base, second)
+
+        let info = WalletStore.info(base)
+        let wallets = info["wallets"] as? [[String: Any]] ?? []
+
+        XCTAssertEqual(info["active"] as? String, second)
+        XCTAssertEqual(wallets.map { $0["id"] as? String }, [first, second])
+        XCTAssertEqual((wallets[1]["meta"] as? [String: Any])?["name"] as? String, "Wallet 2")
+        XCTAssertNotNil(try JSONSerialization.data(withJSONObject: info))
+    }
+
+    func testTheInfoReportsNoActiveWalletAsNullWhenThereIsNone() throws {
+        XCTAssertTrue(WalletStore.info(base)["active"] is NSNull)
+    }
+
+    func testTheFirstWalletIsTheActiveOneWhenThePointerNamesNone() throws {
+        let first = try committed("Wallet 1")
+        let second = try committed("Wallet 2")
+        try WalletStore.setActive(base, second)
+
+        _ = try WalletStore.delete(base, second)
+
+        XCTAssertEqual(WalletStore.active(base), first)
+    }
+
+    func testTheLargestWalletIsTheBiggestFileOnDisk() throws {
+        _ = try committed("Wallet 1")
+        let big = try committed("Wallet 2")
+        try Data(count: 500).write(to: URL(fileURLWithPath: WalletStore.walletPath(base, big)))
+
+        XCTAssertEqual(WalletStore.largestWallet(base), 500)
+    }
+
+    func testAFullStorageIsToldApartFromOtherWriteFailures() {
+        let posix = NSError(domain: NSPOSIXErrorDomain, code: Int(ENOSPC))
+        let wrapped = NSError(domain: NSCocoaErrorDomain, code: NSFileWriteUnknownError, userInfo: [NSUnderlyingErrorKey: posix])
+
+        XCTAssertTrue(WalletStore.isDiskFull(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteOutOfSpaceError)))
+        XCTAssertTrue(WalletStore.isDiskFull(wrapped))
+        XCTAssertFalse(WalletStore.isDiskFull(NSError(domain: NSCocoaErrorDomain, code: NSFileWriteNoPermissionError)))
+    }
+
+    func testAFullStorageRejectsAsDiskFull() {
+        guard case .rejected(let code, _, _) = FfiOutcome.of({ throw StorageError.diskFull("full") }) else {
+            return XCTFail("a full storage resolved")
+        }
+        XCTAssertEqual(code, "DiskFull")
     }
 }

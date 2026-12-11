@@ -1,6 +1,6 @@
 /* eslint-disable react-native/no-inline-styles */
-import React, { useContext, useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import Animated, {
   Keyframe,
   ReduceMotion,
@@ -28,20 +28,32 @@ import {
 } from '@app/theme';
 import { duration, ease } from '@app/theme/motion';
 import Pressable from '@ui/primitives/Pressable';
-import { ContextAppLoading } from '@app/context';
 import Text from '@ui/primitives/Text';
 import Button from '@ui/primitives/Button';
 import Tag from '@ui/widgets/Tag';
-import { WalletErrorKind } from '@app/AppState/types/WalletErrorInfo';
-import { ChainNameEnum } from '@app/AppState';
+import { WalletErrorKind, WalletErrorStage } from '@app/wallet/types';
+import Clipboard from '@react-native-clipboard/clipboard';
+import { CopyIcon } from '@ui/primitives/Icons/CopyIcon';
+import { MailIcon } from '@ui/primitives/Icons/MailIcon';
+import { ChainNameEnum, ServerType, TranslateType } from '@app/AppState';
 import { showConfirm } from '@app/services/showConfirm';
 import { useBottomActionPad } from '@app/hooks/useBottomActionPad';
 import { DatabaseIcon } from '@ui/primitives/Icons/DatabaseIcon';
 import { ChevronDown } from '@ui/primitives/Icons/Chevron';
 import { WalletIcon } from '@ui/primitives/Icons/WalletIcon';
+import { ExclamationIcon } from '@ui/primitives/Icons/ExclamationIcon';
 import { useScrollEdges } from '@ui/widgets/ScrollEdges';
 
+/** The wallet that failed, named when it is one of several, with the way to another one. */
+export type FailedWallet =
+  | { kind: 'only' }
+  | { kind: 'oneOfMany'; name: string; onOpenOther: () => void };
+
 type WalletErrorProps = {
+  translate: (key: string) => TranslateType;
+  online: boolean;
+  server: ServerType;
+  failed: FailedWallet;
   kind: WalletErrorKind;
   details: string;
   // The wallet's network, for the 'chain' kind.
@@ -57,12 +69,22 @@ type WalletErrorProps = {
   onSwitchChain: (chain: ChainNameEnum) => void;
   // A retry worked: the badge shrinks away and the server dot turns green.
   resolved?: boolean;
+  /** Opening a wallet on disk, or creating one, for the 'server' kind. */
+  stage?: WalletErrorStage;
+  /** A retry of this same error failed again. */
+  retried?: boolean;
+  /** Mails the error to support. */
+  onReport?: () => void;
+  /** Says the error text was copied. */
+  onCopied?: () => void;
 };
 
 const ICON_TOP = 226 / 874;
 const COLUMN_TOP = 328 / 874;
 const ICON = 75;
 const BADGE = 17;
+/** The exclamation inside the badge, clear of its 2 pt ring. */
+const BADGE_ICON = 11;
 const SHAKE_STEP_MS = 64;
 const BADGE_OUT_MS = 200;
 const DETAILS_OPEN_MS = 240;
@@ -71,6 +93,8 @@ const DETAILS_CLOSE_MS = 180;
 const LINK_TO_BUTTON = 46;
 const BUTTON_TO_LINK = 60;
 const SERVER_DOT = 8;
+/** The ring that cuts the server dot out of the canvas, outside the dot. */
+const SERVER_RING = 2;
 const SUB_MAX = 310;
 
 const badgeEnter = () =>
@@ -140,7 +164,20 @@ const DetailsBox: React.FunctionComponent<{
   );
 };
 
+/** The spinner beside "Retrying…", in the link's color. */
+const RetrySpinner = ({ color }: { size?: number; color?: string }) => (
+  <ActivityIndicator
+    testID="walleterror.retry.spinner"
+    size="small"
+    color={color}
+  />
+);
+
 const WalletError: React.FunctionComponent<WalletErrorProps> = ({
+  translate,
+  online,
+  server,
+  failed,
   kind,
   details,
   walletChain,
@@ -152,8 +189,11 @@ const WalletError: React.FunctionComponent<WalletErrorProps> = ({
   onServer,
   onSwitchChain,
   resolved = false,
+  stage = { kind: 'open' },
+  retried = false,
+  onReport,
+  onCopied,
 }) => {
-  const { translate, netInfo, server } = useContext(ContextAppLoading);
   const { colors } = useTheme();
   const { edges, fades } = useScrollEdges();
   const bottomPad = useBottomActionPad();
@@ -208,7 +248,7 @@ const WalletError: React.FunctionComponent<WalletErrorProps> = ({
   const offline = server.kind === 'offline';
   const dotColor = resolved
     ? colors.fgAccent
-    : !netInfo.isConnected || kind === 'server'
+    : !online || kind === 'server'
       ? colors.fgDanger
       : offline
         ? colors.fgMuted
@@ -231,27 +271,48 @@ const WalletError: React.FunctionComponent<WalletErrorProps> = ({
         '{net}',
         netName(chain),
       )
-    : (translate(
-        kind === 'server'
-          ? 'walleterror.server-title'
-          : 'walleterror.open-title',
-      ) as string);
+    : kind !== 'server' && failed.kind === 'oneOfMany'
+      ? (translate('wallets.wont-open') as string).replace(
+          '{name}',
+          failed.name,
+        )
+      : (translate(
+          kind === 'server'
+            ? retried
+              ? 'walleterror.still-server'
+              : 'walleterror.server-title'
+            : 'walleterror.open-title',
+        ) as string);
   const sub = chain
     ? (translate('walleterror.chain-sub') as string)
         .replace('{server}', netName(server.chainName))
         .replace('{net}', netName(chain))
     : kind === 'server'
-      ? (translate('walleterror.server-sub') as string).replace('{host}', host)
-      : (translate('walleterror.open-sub') as string);
-  const primaryLabel = chain
-    ? (translate('walleterror.chain-action') as string).replace(
-        '{net}',
-        netName(chain),
-      )
-    : (translate('walleterror.open') as string);
+      ? (
+          translate(
+            stage.kind === 'create'
+              ? 'walleterror.server-sub-create'
+              : 'walleterror.server-sub',
+          ) as string
+        ).replace('{host}', host.replace(/:\d+$/, ''))
+      : (translate(
+          failed.kind === 'oneOfMany'
+            ? 'wallets.wont-open-body'
+            : 'walleterror.open-sub',
+        ) as string);
+  /** A server error offers no wallet actions: the fix is another server, or a retry. */
+  const serverKind = kind === 'server';
+  const primaryLabel = serverKind
+    ? (translate('walleterror.change-server') as string)
+    : chain
+      ? (translate('walleterror.chain-action') as string).replace(
+          '{net}',
+          netName(chain),
+        )
+      : (translate('walleterror.open') as string);
 
   // Import and Create are not needed to fix a network mismatch; they wait in
-  // a sheet that says they replace this wallet.
+  // a sheet that says they add a wallet beside this one.
   const moreOptions = () =>
     chain &&
     showConfirm({
@@ -260,16 +321,13 @@ const WalletError: React.FunctionComponent<WalletErrorProps> = ({
         '{net}',
         netName(chain),
       ),
-      messageTone: 'danger',
       buttons: [
         {
           text: translate('walleterror.more-import') as string,
-          style: 'destructive',
           onPress: onImport,
         },
         {
           text: translate('walleterror.more-create') as string,
-          style: 'destructive',
           onPress: onCreate,
         },
         { text: translate('cancel') as string, style: 'cancel' },
@@ -357,14 +415,15 @@ const WalletError: React.FunctionComponent<WalletErrorProps> = ({
         <View
           style={{
             position: 'absolute',
-            right: space8,
-            bottom: space8,
+            right: space8 - SERVER_RING,
+            bottom: space8 - SERVER_RING,
             width: SERVER_DOT,
             height: SERVER_DOT,
             borderRadius: radiusPill,
             backgroundColor: dotColor,
-            borderWidth: 2,
+            borderWidth: SERVER_RING,
             borderColor: colors.bgCanvas,
+            boxSizing: 'content-box',
           }}
         />
       </Pressable>
@@ -429,19 +488,14 @@ const WalletError: React.FunctionComponent<WalletErrorProps> = ({
                 justifyContent: 'center',
               }}
             >
-              <Text
-                variant="caption"
-                color={colors.fgOnAccent}
-                style={{ fontWeight: '700' }}
-              >
-                !
-              </Text>
+              <ExclamationIcon size={BADGE_ICON} color={colors.fgOnAccent} />
             </Animated.View>
           )}
         </Animated.View>
       </Animated.View>
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         {...edges}
         style={{
           position: 'absolute',
@@ -528,27 +582,71 @@ const WalletError: React.FunctionComponent<WalletErrorProps> = ({
               <Text selectable variant="address">
                 {details}
               </Text>
+              {serverKind && (
+                <Pressable
+                  kind="icon"
+                  testID="walleterror.copy"
+                  accessibilityRole="button"
+                  accessibilityLabel={translate('copy') as string}
+                  onPress={() => {
+                    Clipboard.setString(details);
+                    onCopied?.();
+                  }}
+                  style={{
+                    position: 'absolute',
+                    right: 4,
+                    top: 4,
+                    width: 36,
+                    height: 36,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <CopyIcon size={iconSizeSm} color={colors.fgMuted} />
+                </Pressable>
+              )}
             </View>
+            {serverKind && !!onReport && (
+              <View style={{ marginTop: space4, alignItems: 'center' }}>
+                <Button
+                  testID="walleterror.email"
+                  variant="text"
+                  icon={MailIcon}
+                  title={translate('support') as string}
+                  onPress={onReport}
+                />
+              </View>
+            )}
           </DetailsBox>
         </View>
       </ScrollView>
       {fades}
 
-      {chain
-        ? link(
-            translate('walleterror.more') as string,
-            moreOptions,
-            topLinkBottom,
-            'walleterror.more',
-            true,
-          )
-        : link(
-            translate('walleterror.import') as string,
-            onImport,
-            topLinkBottom,
-            'walleterror.import',
-            true,
-          )}
+      {serverKind
+        ? null
+        : chain
+          ? link(
+              translate('walleterror.more') as string,
+              moreOptions,
+              topLinkBottom,
+              'walleterror.more',
+              true,
+            )
+          : failed.kind === 'oneOfMany'
+            ? link(
+                translate('wallets.open-other') as string,
+                failed.onOpenOther,
+                topLinkBottom,
+                'walleterror.other',
+                true,
+              )
+            : link(
+                translate('walleterror.import') as string,
+                onImport,
+                topLinkBottom,
+                'walleterror.import',
+                true,
+              )}
       <View
         style={{
           position: 'absolute',
@@ -558,20 +656,55 @@ const WalletError: React.FunctionComponent<WalletErrorProps> = ({
         }}
       >
         <Button
-          testID={chain ? 'walleterror.chain' : 'walleterror.open'}
+          testID={
+            serverKind
+              ? 'walleterror.change-server'
+              : chain
+                ? 'walleterror.chain'
+                : 'walleterror.open'
+          }
           variant="primary"
-          busy={busy}
+          busy={busy && !serverKind}
+          disabled={busy && serverKind}
           title={primaryLabel}
-          onPress={chain ? () => onSwitchChain(chain) : onRetry}
+          onPress={
+            serverKind ? onServer : chain ? () => onSwitchChain(chain) : onRetry
+          }
         />
       </View>
-      {!chain &&
+      {serverKind ? (
+        <View
+          style={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: bottomPad,
+            alignItems: 'center',
+          }}
+        >
+          <Button
+            testID="walleterror.retry"
+            variant="text"
+            inline
+            icon={busy ? RetrySpinner : undefined}
+            disabled={busy}
+            title={
+              translate(
+                busy ? 'walleterror.retrying' : 'walleterror.retry-connection',
+              ) as string
+            }
+            onPress={onRetry}
+          />
+        </View>
+      ) : (
+        !chain &&
         link(
           translate('walleterror.create') as string,
           onCreate,
           bottomPad,
           'walleterror.create',
-        )}
+        )
+      )}
     </View>
   );
 };

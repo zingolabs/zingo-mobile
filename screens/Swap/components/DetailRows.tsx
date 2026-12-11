@@ -1,6 +1,6 @@
 /* eslint-disable react-native/no-inline-styles */
-import React, { useContext } from 'react';
-import { View } from 'react-native';
+import React, { useContext, useEffect, useState } from 'react';
+import { View, ViewStyle } from 'react-native';
 import Pressable from '@ui/primitives/Pressable';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { radiusMd, space12, useTheme, iconSizeSm } from '@app/theme';
@@ -8,6 +8,9 @@ import { ContextAppLoaded } from '@app/context';
 import Text from '@ui/primitives/Text';
 import { useInsetFill } from '@ui/primitives/Surface';
 import { CopyIcon } from '@ui/primitives/Icons/CopyIcon';
+import { CheckIcon } from '@ui/primitives/Icons/CheckIcon';
+import { ChevronRight } from '@ui/primitives/Icons/Chevron';
+import { COPIED_MS } from './CopyPill';
 import InfoTooltip from '@ui/widgets/InfoTooltip';
 
 export type DetailRow = {
@@ -19,7 +22,7 @@ export type DetailRow = {
   wrap?: boolean;
   /** What the label means, behind an info icon. */
   tip?: string;
-  /** Green for what you get, amber for what came back, Nym green for the mixnet. */
+  /** Green for what you get, amber for what came back, Nym green for the mixnet, grey for a side note. */
   tone?: 'positive' | 'warning' | 'nym';
   /** Drawn before the value: a contact's avatar. */
   leading?: React.ReactNode;
@@ -33,13 +36,57 @@ export type DetailRow = {
   badge?: string;
   /** The value struck through: an address nobody should pay anymore. */
   strike?: boolean;
+  /** The row opens what the value names, with a chevron after it. */
+  onPress?: () => void;
+  testID?: string;
 };
+
+/** A row that opens something when it has somewhere to go, a plain line otherwise. */
+function RowShell({
+  onPress,
+  testID,
+  label,
+  style,
+  children,
+}: {
+  onPress?: () => void;
+  testID?: string;
+  label: string;
+  style: ViewStyle;
+  children: React.ReactNode;
+}) {
+  return onPress ? (
+    <Pressable
+      kind="row"
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={style}
+    >
+      {children}
+    </Pressable>
+  ) : (
+    <View testID={testID} style={style}>
+      {children}
+    </View>
+  );
+}
 
 /** A detail's facts, label on the left and value on the right. */
 export default function DetailRows({ rows }: { rows: DetailRow[] }) {
   const { translate, addLastSnackbar } = useContext(ContextAppLoaded);
   const { colors } = useTheme();
   const inset = useInsetFill();
+  /** The row whose value was just copied, which shows a check for a moment. */
+  const [copied, setCopied] = useState('');
+  useEffect(() => {
+    if (!copied) {
+      return;
+    }
+    const timer = setTimeout(() => setCopied(''), COPIED_MS);
+    return () => clearTimeout(timer);
+  }, [copied]);
   const toneColor = (tone: DetailRow['tone']) =>
     tone === 'positive'
       ? colors.fgAccent
@@ -75,8 +122,11 @@ export default function DetailRows({ rows }: { rows: DetailRow[] }) {
             {row.block}
           </View>
         ) : (
-          <View
+          <RowShell
             key={row.label}
+            onPress={row.onPress}
+            testID={row.testID}
+            label={`${row.label}: ${row.value}`}
             style={{
               flexDirection: 'row',
               justifyContent: 'space-between',
@@ -144,7 +194,8 @@ export default function DetailRows({ rows }: { rows: DetailRow[] }) {
                   hitSlop={8}
                   onPress={() => {
                     Clipboard.setString(row.copy ?? '');
-                    addLastSnackbar(translate('swap.copied') as string);
+                    setCopied(row.label);
+                    addLastSnackbar(translate('txtcopied') as string);
                   }}
                   style={{
                     width: 28,
@@ -155,11 +206,18 @@ export default function DetailRows({ rows }: { rows: DetailRow[] }) {
                     justifyContent: 'center',
                   }}
                 >
-                  <CopyIcon size={iconSizeSm} color={colors.fgMuted} />
+                  {copied === row.label ? (
+                    <CheckIcon size={iconSizeSm} color={colors.fgAccent} />
+                  ) : (
+                    <CopyIcon size={iconSizeSm} color={colors.fgMuted} />
+                  )}
                 </Pressable>
               )}
+              {!!row.onPress && (
+                <ChevronRight size={iconSizeSm} color={colors.fgMuted} />
+              )}
             </View>
-          </View>
+          </RowShell>
         ),
       )}
     </View>

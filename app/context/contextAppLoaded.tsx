@@ -1,7 +1,9 @@
 import React, { ReactNode } from 'react';
 import { useShallowMemo } from './useShallowMemo';
+import { DEFAULT_FIAT } from '@app/price/fiatCurrencies';
 import { PERMITTED } from '@app/walletBackend/transforms/sendPermit';
 import { ABSENT_MIXNET_VIEW } from '@app/walletBackend/transforms/mixnetView';
+import { INITIAL_SERVER_HEALTH_VIEW } from '@app/services/serverHealthMonitor';
 
 import {
   InfoType,
@@ -20,7 +22,6 @@ import {
 } from '@app/AppState';
 
 import { RPCSyncStatusType } from '@app/walletBackend/types/RPCSyncStatusType';
-import { RPCPerformanceLevelEnum } from '@app/walletBackend/enums/RPCPerformanceLevelEnum';
 
 export const defaultAppContextLoaded: AppContextLoaded = {
   netInfo: {} as NetInfoType,
@@ -41,9 +42,13 @@ export const defaultAppContextLoaded: AppContextLoaded = {
   language: LanguageEnum.en,
   zecPrice: {
     zecPrice: 0,
+    currency: DEFAULT_FIAT,
+    usd: 0,
     date: 0,
   } as ZecPriceType,
   privacy: false,
+  privacySetting: false,
+  flipToHide: false,
   readOnly: false,
   translate: () => '',
   backgroundSyncInfo: {
@@ -64,8 +69,8 @@ export const defaultAppContextLoaded: AppContextLoaded = {
   restartApp: () => {},
   scrollToTop: false,
   setScrollToTop: () => {},
-  scrollToBottom: false,
-  setScrollToBottom: () => {},
+  scrollToNewest: false,
+  setScrollToNewest: () => {},
   setShieldingAmount: () => {},
   sendTransaction: async () => ({ kind: 'sent', receipt: '' }),
   sendSwapDeposit: async () => [],
@@ -76,14 +81,23 @@ export const defaultAppContextLoaded: AppContextLoaded = {
   setAddressBook: () => {},
   setLanguageOption: async () => {},
   setBiometricsOption: async () => {},
-  setPerformanceLevelOption: async () => {},
   setBlockExplorerOption: async () => {},
-  changeWallet: async () => {},
-  restoreBackup: async () => {},
-  applyPendingServer: async () => {},
-  cancelPendingServer: async () => {},
+  setFiatCurrencyOption: async () => {},
+  walletId: '',
+  switchWallet: async () => ({ kind: 'failed' }),
+  restoreInPlace: async () => {},
+  deleteWallet: async () => {},
+  addWallet: async () => ({ kind: 'failed', message: '' }),
+  enterAdded: async () => {},
+  importFound: async () => ({ kind: 'failed', message: '' }),
+  switching: { kind: 'none' },
+  wallets: [],
+  refreshWallets: async () => {},
   somePending: false,
   addressBook: [] as AddressBookFileClass[],
+  addressTags: {},
+  saveAddressTag: async () => {},
+  removeAddressTags: async () => {},
   launchAddTagModal: () => {},
   biometrics: false,
   selectServer: SelectServerEnum.auto,
@@ -93,17 +107,23 @@ export const defaultAppContextLoaded: AppContextLoaded = {
   doRefresh: () => {},
   setZecPrice: () => {},
   zingolibVersion: '',
-  performanceLevel: RPCPerformanceLevelEnum.Medium,
   setPrivacyOption: async () => {},
+  setFlipToHideOption: async () => {},
   seedBackedUp: true,
   seedBackedUpAt: 0,
   setSeedBackedUp: async () => {},
   viewOnlyNoticeDismissed: false,
   dismissViewOnlyNotice: async () => {},
   blockExplorer: BlockExplorerEnum.Zcashexplorer,
+  fiatCurrency: DEFAULT_FIAT,
   mixnetView: ABSENT_MIXNET_VIEW,
   reenableMixnet: async () => {},
   sendPermitNow: () => PERMITTED,
+  serverHealth: INITIAL_SERVER_HEALTH_VIEW,
+  reportServerProbe: () => {},
+  switchServerFromHealth: async () => false,
+  returnToDefaultServer: async () => {},
+  stayOnServer: () => {},
 };
 
 export const ContextAppLoaded = React.createContext(defaultAppContextLoaded);

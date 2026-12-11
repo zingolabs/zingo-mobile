@@ -6,9 +6,9 @@
  * dropped rather than queued. SyncCoordinator reads these lock flags to decide
  * whether to skip a polling cycle entirely.
  *
- * onSyncError is intentionally a no-op at construction time. WalletBackend
- * overwrites it after SyncCoordinator is created to break the circular
- * dependency: DataService → SyncCoordinator → DataService.
+ * A failed fetch reports through onError and is not retried here: the next
+ * tick asks again. Retrying on the spot looped without pause on an error that
+ * persists.
  */
 import {
   TotalBalanceClass,
@@ -26,6 +26,10 @@ import {
   noteHeights,
   resetFreshness,
 } from '@app/walletBackend/utils/syncFreshness';
+import {
+  describeRanges,
+  pendingRanges,
+} from '@app/walletBackend/utils/scanPending';
 import RPCModule from '@app/RPCModule';
 import { RPCUnifiedAddressType } from '@app/walletBackend/types/RPCUnifiedAddressType';
 import { RPCBalancesType } from '@app/walletBackend/types/RPCBalancesType';
@@ -45,6 +49,7 @@ import {
 } from '@app/walletBackend/config/WalletBackendConfig';
 import { transformValueTransfer } from '@app/walletBackend/transforms/valueTransferTransform';
 import { fetchWallet } from '@app/walletBackend/utils/walletUtils';
+import { knownTip } from '@app/walletBackend/utils/knownTip';
 
 // The info a session publishes when no server answered.
 function emptyInfo(): InfoType {
@@ -60,6 +65,12 @@ export class DataService {
 
   lastWalletBlockHeight: number = 0;
   lastServerBlockHeight: number = 0;
+  /** The tip the published lists counted their confirmations at. */
+  listTip: { kind: 'none' } | { kind: 'at'; tip: number } = { kind: 'none' };
+  /** The last spendable balance zingolib gave above 0, or with nothing left to scan. */
+  spendableAtTip: { kind: 'none' } | { kind: 'read'; zats: number } = {
+    kind: 'none',
+  };
   walletBirthday: number = 0;
 
   // Block-spacing observation: the last (height, wall-clock) pair a server
@@ -71,6 +82,8 @@ export class DataService {
 
   fetchWalletHeightLock: boolean = false;
   fetchWalletBirthdaySeedUfvkLock: boolean = false;
+  /** The raised-birthday notice shows once per wallet open, however often configure runs. */
+  birthdayAdjustedNoticed: boolean = false;
   fetchInfoAndServerHeightLock: boolean = false;
   fetchTandZandOValueTransfersLock: boolean = false;
   /**
@@ -84,9 +97,6 @@ export class DataService {
   fetchAddressesLock: boolean = false;
   fetchZingolibVersionLock: boolean = false;
   getWalletSaveRequiredLock: boolean = false;
-
-  // Set by WalletBackend after SyncCoordinator is created, to restart sync on critical errors.
-  onSyncError: () => Promise<void> = async () => {};
 
   constructor(config: WalletBackendConfig) {
     this.config = config;
@@ -103,6 +113,7 @@ export class DataService {
       const start = Date.now();
       const spendableStr: string =
         await RPCModule.getSpendableBalanceTotalInfo();
+      const pending = await pendingRanges();
       if (Date.now() - start > 4000) {
         console.log(
           '=========================================== > spendable balance - ',
@@ -130,6 +141,17 @@ export class DataService {
         return;
       }
       const balanceJSON: RPCBalancesType = await JSON.parse(balanceStr);
+      const readZats: number = spendableJSON.spendable_balance || 0;
+      const shownZats: number = this.spendableShown(
+        readZats,
+        pending.length > 0,
+      );
+      console.log(
+        'SPENDABLE',
+        `wallet ${this.lastWalletBlockHeight} server ${this.lastServerBlockHeight}`,
+        `left ${describeRanges(pending)}`,
+        readZats > 0 ? 'read above 0' : shownZats > 0 ? '0 held' : '0 shown',
+      );
 
       const balance: TotalBalanceClass = {
         totalOrchardBalance: (balanceJSON.total_orchard_balance || 0) / 10 ** 8,
@@ -146,13 +168,12 @@ export class DataService {
           (balanceJSON.confirmed_sapling_balance || 0) / 10 ** 8,
         confirmedTransparentBalance:
           (balanceJSON.confirmed_transparent_balance || 0) / 10 ** 8,
-        totalSpendableBalance: (spendableJSON.spendable_balance || 0) / 10 ** 8,
+        totalSpendableBalance: shownZats / 10 ** 8,
       };
       this.config.onBalanceChanged(balance);
     } catch (error) {
       console.log(`Critical Error balances ${error}`);
       this.config.onError(`Error balance: ${error}`);
-      await this.onSyncError();
     } finally {
       this.fetchTotalBalanceLock = false;
     }
@@ -232,7 +253,6 @@ export class DataService {
     } catch (error) {
       console.log(`Critical Error addresses ${error}`);
       this.config.onError(`Error addresses: ${error}`);
-      await this.onSyncError();
     } finally {
       this.fetchAddressesLock = false;
     }
@@ -266,10 +286,40 @@ export class DataService {
     } catch (error) {
       console.log(`Critical Error wallet height ${error}`);
       this.config.onError(`Error wallet height: ${error}`);
-      await this.onSyncError();
     } finally {
       this.fetchWalletHeightLock = false;
     }
+    await this.followTip();
+  }
+
+  /**
+   * The spendable balance to show: the one just read, unless it is a 0 read
+   * while zingolib still has blocks to scan, whose notes count as possibly spent
+   * until the scan ends; that 0 shows the last reading instead.
+   */
+  private spendableShown(zats: number, pending: boolean): number {
+    const scanning =
+      pending ||
+      (this.lastWalletBlockHeight > 0 &&
+        this.lastServerBlockHeight > this.lastWalletBlockHeight);
+    if (zats > 0 || !scanning) {
+      this.spendableAtTip = { kind: 'read', zats };
+      return zats;
+    }
+    return this.spendableAtTip.kind === 'read' ? this.spendableAtTip.zats : 0;
+  }
+
+  /** Counts the lists again once the known tip moved from the one they were counted at. */
+  private async followTip(): Promise<void> {
+    if (
+      this.listTip.kind === 'none' ||
+      this.listTip.tip ===
+        knownTip(this.lastServerBlockHeight, this.lastWalletBlockHeight)
+    ) {
+      return;
+    }
+    await this.fetchTandZandOValueTransfers();
+    await this.fetchTandZandOMessages();
   }
 
   private publishNoServerInfo(): void {
@@ -284,9 +334,8 @@ export class DataService {
     this.fetchInfoAndServerHeightLock = true;
     try {
       // No server, no info. The empty shape is what an unreadable answer
-      // already publishes; rejecting instead would reach the catch, and the
-      // catch calls onSyncError, which reconfigures — a loop with nothing at
-      // the end of it.
+      // already publishes; rejecting instead would reach the catch and report
+      // an error on every tick.
       if (isOffline(this.config)) {
         this.publishNoServerInfo();
         return;
@@ -342,10 +391,10 @@ export class DataService {
     } catch (error) {
       console.log(`Critical Error info & server block height ${error}`);
       this.config.onError(`Error info: ${error}`);
-      await this.onSyncError();
     } finally {
       this.fetchInfoAndServerHeightLock = false;
     }
+    await this.followTip();
   }
 
   // One sample per height change: the wall-clock gap since the last reading
@@ -415,14 +464,14 @@ export class DataService {
       if (wallet) {
         this.walletBirthday = wallet.birthday;
         this.config.onBirthdayChanged(wallet.birthday || 0);
-        if (wallet.birthdayAdjustedFrom) {
+        if (wallet.birthdayAdjustedFrom && !this.birthdayAdjustedNoticed) {
+          this.birthdayAdjustedNoticed = true;
           this.config.onBirthdayAdjusted(wallet.birthday);
         }
       }
     } catch (error) {
       console.log(`Critical Error wallet birthday ${error}`);
       this.config.onError(`Error wallet birthday: ${error}`);
-      await this.onSyncError();
     } finally {
       this.fetchWalletBirthdaySeedUfvkLock = false;
     }
@@ -450,11 +499,20 @@ export class DataService {
       }
       if (heightStr) {
         this.lastServerBlockHeight = Number(heightStr);
+        this.config.onServerAnswer?.(server.uri, {
+          kind: 'answered',
+          latencyMs: Date.now() - start,
+          height: Number(heightStr),
+        });
       } else {
         console.log('Internal Error server height');
       }
     } catch (error) {
       this.config.onError(`Error server height: ${error}`);
+      this.config.onServerAnswer?.(server.uri, {
+        kind: 'failed',
+        error: String(error),
+      });
     }
   }
 
@@ -499,11 +557,14 @@ export class DataService {
           return result;
         }) ?? [];
 
+      this.listTip = {
+        kind: 'at',
+        tip: knownTip(this.lastServerBlockHeight, this.lastWalletBlockHeight),
+      };
       this.config.onValueTransfersChanged(vtList, vtList.length);
     } catch (error) {
       console.log(`Critical Error value transfers ${error}`);
       this.config.onError(`Error value transfers: ${error}`);
-      await this.onSyncError();
     } finally {
       this.fetchTandZandOValueTransfersLock = false;
     }
@@ -552,7 +613,6 @@ export class DataService {
     } catch (error) {
       console.log(`Critical Error value transfers messages ${error}`);
       this.config.onError(`Error value transfers messages: ${error}`);
-      await this.onSyncError();
     } finally {
       this.fetchTandZandOMessagesLock = false;
     }

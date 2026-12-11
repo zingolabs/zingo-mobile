@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { AppState, NativeEventSubscription } from 'react-native';
-import { errorKeyed } from '@app/AppState';
-import { getZecPrice, ZecPriceOutcome } from '@app/walletBackend';
+import { ErrorKeyed, errorKeyed } from '@app/AppState';
+import { getZecPrice } from '@app/walletBackend';
+import { FiatCode } from '@app/price/fiatCurrencies';
+import { fetchFiatPrice } from '@app/price/fiatPrice';
 import { MixnetStatusKey } from '@app/walletBackend/transforms/mixnetView';
 
 export const PRICE_REFRESH_MIN_MS = 45_000;
@@ -11,7 +13,8 @@ const FETCH_BURST_COOLDOWN_MS = 5_000;
 const NATIVE_CALL_TTL_MS = 2 * PRICE_REFRESH_MAX_MS;
 
 type PriceInputs = {
-  setZecPrice: (price: number, date: number) => void;
+  setZecPrice: (price: number, date: number, usd: number) => void;
+  currency: FiatCode;
   mixnetStatusKey: MixnetStatusKey;
   priceFetchable: boolean;
 };
@@ -35,15 +38,21 @@ type Cadence =
     }
   | { state: 'due'; deadline: number; delayMs: number };
 
+/** ZEC's price in the chosen currency, and in USD when that is known (0 otherwise). */
+type Quote =
+  | { kind: 'quote'; price: number; usd: number }
+  | ErrorKeyed<'info.error-price-fetch' | 'info.error-price-payload'>;
+
 type NativeFlight =
   | { state: 'none' }
   | {
       state: 'inFlight';
-      call: Promise<ZecPriceOutcome>;
+      call: Promise<Quote>;
+      currency: FiatCode;
       startedAt: number;
     };
 
-type PriceAttempt = ZecPriceOutcome | { kind: 'timeout' };
+type PriceAttempt = Quote | { kind: 'timeout' };
 
 const TIMED_OUT: PriceAttempt = { kind: 'timeout' };
 
@@ -112,31 +121,73 @@ function scheduleAuto(): void {
   emit();
 }
 
+/** Times one price call over the mixnet and logs how long it took and whether it answered. */
+async function timed<T extends { kind: string }>(
+  label: string,
+  call: Promise<T>,
+): Promise<T> {
+  const start = Date.now();
+  console.log('PRICE', label, 'asked');
+  const outcome = await call;
+  console.log('PRICE', label, outcome.kind, `${Date.now() - start} ms`);
+  return outcome;
+}
+
+/** Asks zingolib for the USD price and, for another currency, the mixnet sources for that one too. */
+async function quoteIn(currency: FiatCode): Promise<Quote> {
+  if (currency === 'USD') {
+    const usd = await timed('USD', getZecPrice());
+    return usd.kind === 'zecPrice'
+      ? { kind: 'quote', price: usd.usd, usd: usd.usd }
+      : usd;
+  }
+  const [fiat, usd] = await Promise.all([
+    timed(currency, fetchFiatPrice(currency)),
+    timed('USD', getZecPrice()),
+  ]);
+  return fiat.kind === 'fiatPrice'
+    ? {
+        kind: 'quote',
+        price: fiat.price,
+        usd: usd.kind === 'zecPrice' ? usd.usd : 0,
+      }
+    : fiat;
+}
+
 // A wedged native call is reused until its TTL, then replaced.
-function startNativeCall(): Promise<ZecPriceOutcome> {
+function startNativeCall(currency: FiatCode): Promise<Quote> {
   if (
     nativeFlight.state === 'inFlight' &&
+    nativeFlight.currency === currency &&
     Date.now() - nativeFlight.startedAt <= NATIVE_CALL_TTL_MS
   ) {
     return nativeFlight.call;
   }
-  const launched: Promise<ZecPriceOutcome> = getZecPrice().finally(() => {
+  const launched: Promise<Quote> = quoteIn(currency).finally(() => {
     if (nativeFlight.state === 'inFlight' && nativeFlight.call === launched) {
       nativeFlight = { state: 'none' };
     }
   });
-  nativeFlight = { state: 'inFlight', call: launched, startedAt: Date.now() };
+  nativeFlight = {
+    state: 'inFlight',
+    call: launched,
+    currency,
+    startedAt: Date.now(),
+  };
   return launched;
 }
 
 // A rejected native call becomes an error outcome; a slow one times out.
-async function boundedAttempt(): Promise<PriceAttempt> {
+async function boundedAttempt(currency: FiatCode): Promise<PriceAttempt> {
   let bound: ReturnType<typeof setTimeout> | undefined;
   const expiry = new Promise<PriceAttempt>(resolve => {
     bound = setTimeout(() => resolve(TIMED_OUT), PRICE_FETCH_TIMEOUT_MS);
   });
   try {
-    return await Promise.race<PriceAttempt>([startNativeCall(), expiry]);
+    return await Promise.race<PriceAttempt>([
+      startNativeCall(currency),
+      expiry,
+    ]);
   } catch (thrown: unknown) {
     return errorKeyed('info.error-price-fetch', String(thrown));
   } finally {
@@ -155,23 +206,23 @@ async function doFetch(): Promise<void> {
   lastFetchStartAt = Date.now();
   emit();
   try {
-    let attempt = await boundedAttempt();
+    let attempt = await boundedAttempt(d.currency);
     if (
       attempt.kind === 'error' &&
       epoch === sessionEpoch &&
       surfaceMayFetch()
     ) {
-      attempt = await boundedAttempt();
+      attempt = await boundedAttempt(d.currency);
     }
 
     if (epoch !== sessionEpoch) {
       return;
     }
-    lastFetchFailed = attempt.kind !== 'zecPrice';
-    if (attempt.kind === 'zecPrice') {
+    lastFetchFailed = attempt.kind !== 'quote';
+    if (attempt.kind === 'quote') {
       entryPending = false;
       lastSuccessAt = Date.now();
-      d.setZecPrice(attempt.usd, lastSuccessAt);
+      d.setZecPrice(attempt.price, lastSuccessAt, attempt.usd);
     }
   } finally {
     if (epoch === sessionEpoch) {
@@ -214,6 +265,16 @@ function onAppStateChange(next: string): void {
 
 export const priceFetcherStore = {
   setDeps(d: PriceInputs): void {
+    if (deps && deps.currency !== d.currency) {
+      sessionEpoch++;
+      loading = false;
+      entryPending = false;
+      lastFetchStartAt = 0;
+      lastSuccessAt = 0;
+      lastFetchFailed = false;
+      nativeFlight = { state: 'none' };
+      clearAuto();
+    }
     deps = d;
     if (!surfaceMayFetch()) {
       clearAuto();

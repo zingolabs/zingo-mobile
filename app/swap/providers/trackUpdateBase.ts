@@ -5,6 +5,8 @@ import {
 import { SwapRecordType } from '@app/swap/types/SwapRecordType';
 import { TrackResponseType } from '@app/swap/types/TrackResponseType';
 import { mapSwapStatus, mapTrackingStatus } from './statusMapping';
+import { settledCostFrom } from '@app/swap/settledCost';
+import { sameAsset } from '@app/swap/sameAsset';
 import { hasDepositEvidence } from '@app/swap/depositEvidence';
 
 /**
@@ -50,8 +52,10 @@ import { hasDepositEvidence } from '@app/swap/depositEvidence';
  *   4. A payout of zero is no longer taken for the realised amount. Records
  *      stamped 3 may hold the zero a provider reported while the swap was
  *      still in flight.
+ *   5. What a completed swap cost: the fees charged and the USD values of
+ *      its input and output. Records stamped 4 show the quote's estimates.
  */
-export const TRACK_CAPTURE_VERSION = 4;
+export const TRACK_CAPTURE_VERSION = 5;
 
 export function applyDefaultTrackUpdate(
   record: SwapRecordType,
@@ -76,11 +80,19 @@ export function applyDefaultTrackUpdate(
   // quote lapses with nothing received) did not fail it: no deposit arrived.
   // Failed stays for a swap the provider rejected with money in it.
   const providerStatus = mapSwapStatus(response.status) ?? record.status;
+  const depositSeen = hasDepositEvidence({ ...record, observedDepositTxHash });
+  /** A purchase waits for its payment until a deposit hash shows: NEAR answers `pending` for a channel nobody has paid. */
+  const stillAwaiting =
+    record.status === SwapStatusEnum.AwaitingExternalDeposit &&
+    !depositSeen &&
+    (providerStatus === SwapStatusEnum.Pending ||
+      providerStatus === SwapStatusEnum.ProviderStatusUnknown);
   const nextStatus =
-    providerStatus === SwapStatusEnum.Failed &&
-    !hasDepositEvidence({ ...record, observedDepositTxHash })
+    providerStatus === SwapStatusEnum.Failed && !depositSeen
       ? SwapStatusEnum.Expired
-      : providerStatus;
+      : stillAwaiting
+        ? SwapStatusEnum.AwaitingExternalDeposit
+        : providerStatus;
   const nextTrackingStatus = mapTrackingStatus(response.trackingStatus);
 
   const destinationTxHash =
@@ -96,9 +108,10 @@ export function applyDefaultTrackUpdate(
   // answers 0 ETH while the deposit sits in the mempool. Either way the
   // previous value stands, and a record with none falls back to the
   // quote-time estimate in `swapRecordToValueTransfer`.
-  const toAssetMatches =
-    typeof response.toAsset === 'string' &&
-    response.toAsset === record.receiveAsset.swapKitId;
+  const toAssetMatches = sameAsset(
+    response.toAsset,
+    record.receiveAsset.swapKitId,
+  );
   const reportedPayout =
     typeof response.toAmount === 'string' ? Number(response.toAmount) : NaN;
   const actualReceiveAmount =
@@ -175,6 +188,11 @@ export function applyDefaultTrackUpdate(
       ? record.realizedSlippageBps
       : finiteOr(response.realizedSlippageBps, record.realizedSlippageBps);
 
+  const settledCost =
+    nextStatus === SwapStatusEnum.Completed
+      ? (settledCostFrom(response) ?? record.settledCost)
+      : record.settledCost;
+
   const reachedTerminalNow =
     !isTerminalStatus(record.status) && isTerminalStatus(nextStatus);
 
@@ -187,6 +205,7 @@ export function applyDefaultTrackUpdate(
     trackCaptureVersion: TRACK_CAPTURE_VERSION,
     slippageToleranceBps,
     realizedSlippageBps,
+    settledCost,
     intermediateLegs,
     actualReceiveAmount,
     providerExplorerUrl,
@@ -385,7 +404,7 @@ export function pickLegHash(
 export function isRealLegHash(hash: string | undefined): hash is string {
   if (!hash || hash.length === 0) return false;
   // SwapKit's placeholder for "leg not yet landed" is the zero-byte hash
-  // serialised as either bare zeros or `0x`-prefixed zeros. Reject both.
+  // serialised as bare zeros, `0x`-prefixed zeros or a bare `0x`. Reject all.
   const stripped = hash.startsWith('0x') ? hash.slice(2) : hash;
-  return !/^0+$/.test(stripped);
+  return !/^0*$/.test(stripped);
 }

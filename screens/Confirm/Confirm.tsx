@@ -1,5 +1,5 @@
 /* eslint-disable react-native/no-inline-styles */
-import React, { useContext, useEffect, useMemo } from 'react';
+import React, { useContext, useEffect, useMemo, useRef } from 'react';
 import { View } from 'react-native';
 
 import Text from '@ui/primitives/Text';
@@ -10,7 +10,7 @@ import Banner from '@ui/widgets/Banner';
 import { ArrowUpIcon } from '@ui/primitives/Icons/ArrowUpIcon';
 import { space16, useTheme } from '@app/theme';
 import { ContextAppLoaded } from '@app/context';
-import { useBiometricGate } from '@app/hooks/useBiometricGate';
+import { useAuthorize } from '@app/hooks/useAuthorize';
 import DetailRows, { DetailRow } from '@screens/Swap/components/DetailRows';
 import NymNote from '@screens/Swap/components/NymNote';
 import Avatar, { avatarCategoryOf } from '@ui/widgets/Avatar';
@@ -21,9 +21,10 @@ import Utils from '@app/utils';
 import { deliver } from '@app/navigation/results';
 import { sendSubject } from '@screens/Send/sendSubject';
 import { fiatQuote } from '@app/price/fiatQuote';
-import { formatAmount, formatUsd } from '@app/utils/formatAmount';
+import { formatAmount, formatFiat } from '@app/utils/formatAmount';
 import { sendPermit } from '@app/walletBackend/transforms/sendPermit';
-import { Route, SendPageStateClass, ProposalPoolsType } from '@app/AppState';
+import { isSameZnsAlias } from '@app/uris/znsName';
+import { Route, ProposalPoolsType } from '@app/AppState';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 type ConfirmProps = NativeStackScreenProps<AppDrawerParamList, 'Confirm'>;
@@ -59,9 +60,7 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
     translate,
     zecPrice,
     defaultUnifiedAddress,
-    addLastSnackbar,
     server,
-    biometrics,
     addressBook,
   } = context;
   const { colors } = useTheme();
@@ -69,28 +68,17 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
   const quote = fiatQuote(zecPrice, server, server.chainName);
   const permit = sendPermit(context);
 
-  // Audit Issue D — the biometric gate lives at the
-  // Confirm screen entry. Mirrors Seed / Ufvk / Settings / Rescan via
-  // the shared hook. Trade-off vs. the previous bio-on-press model: a
-  // brief window after auth where the Confirm button can be pressed
-  // without re-authenticating. Native stack remounts the screen on each
-  // navigation, so leaving and coming back forces a fresh prompt.
-  const screenGate = useBiometricGate({
-    needsAuth: biometrics,
-    translate,
-    addLastSnackbar,
-    onCancel: () => navigation.goBack(),
-  });
-  const authPassed = screenGate.kind === 'passed';
+  const authorize = useAuthorize();
+  /** One press sends once, however long the device lock takes to answer. */
+  const sending = useRef(false);
 
-  const calculatedFee = route.params?.calculatedFee ?? 0;
-  const proposalPools: ProposalPoolsType = route.params?.proposalPools ?? {
-    source: [],
-    destination: [],
-  };
-  const sendAllAmount = route.params?.sendAllAmount ?? false;
-  const sendPageState: SendPageStateClass =
-    route.params?.sendPageState ?? ({} as SendPageStateClass);
+  const {
+    calculatedFee,
+    proposalPools,
+    sendAllAmount,
+    sendPageState,
+    znsCheck = { kind: 'none' },
+  } = route.params;
   const to = sendPageState.toaddr;
 
   const memoTotal = Utils.buildMemo(
@@ -102,8 +90,15 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
   const total = amount + calculatedFee;
 
   const contact = useMemo(
-    () => addressBook.find(entry => entry.address === to.to),
-    [addressBook, to.to],
+    () =>
+      addressBook.find(
+        entry =>
+          entry.address === to.to ||
+          (!!to.znsAlias &&
+            !!entry.znsAlias &&
+            isSameZnsAlias(entry.znsAlias, to.znsAlias)),
+      ),
+    [addressBook, to.to, to.znsAlias],
   );
   const transparent = /^t/i.test(to.to);
   const who = contact?.label ?? (to.znsAlias || '');
@@ -119,12 +114,8 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
     deliver('send.propose', '');
   }, []);
 
-  if (!authPassed) {
-    return <View style={{ flex: 1, backgroundColor: colors.bgCanvas }} />;
-  }
-
   const privacyKey = poolCrossingKey(proposalPools);
-  const unit = info.currencyName || 'ZEC';
+  const unit = info.currencyName;
   const rows: DetailRow[] = [
     {
       label: t('send.confirm-privacy-level'),
@@ -182,11 +173,21 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
               testID="send.confirm.button"
               variant="nym"
               title={
-                sendAllAmount
-                  ? t('send.confirm-nym-all')
-                  : t('send.confirm-nym')
+                znsCheck.kind === 'changed'
+                  ? t('send.confirm-nym-new')
+                  : sendAllAmount
+                    ? t('send.confirm-nym-all')
+                    : t('send.confirm-nym')
               }
-              onPress={() => {
+              onPress={async () => {
+                if (sending.current) {
+                  return;
+                }
+                sending.current = true;
+                if (!(await authorize())) {
+                  sending.current = false;
+                  return;
+                }
                 // The review leaves the stack: back from the sending screen
                 // never reopens a send that has gone.
                 navigation.replace(Route.Computing, {
@@ -231,8 +232,14 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
           tone="muted"
           style={{ marginTop: 4, textAlign: 'center' }}
         >
-          <Text variant="address">{Utils.trimToSmall(to.to, 6)}</Text>
-          {` · ${t(kindKey(to.to))}`}
+          {who ? (
+            <>
+              <Text variant="address">{Utils.trimToSmall(to.to, 6)}</Text>
+              {` · ${t(kindKey(to.to))}`}
+            </>
+          ) : (
+            t(kindKey(to.to))
+          )}
         </Text>
         <Text
           testID="send.confirm.amount"
@@ -249,13 +256,39 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
             tone="muted"
             style={{ marginTop: 4, fontVariant: ['tabular-nums'] }}
           >
-            {formatUsd(amount * quote.price)}
+            {formatFiat(amount * quote.price, quote.currency)}
           </Text>
         )}
       </View>
       <View style={{ marginTop: 24 }}>
         <DetailRows rows={rows} />
       </View>
+      {znsCheck.kind === 'changed' && (
+        <View testID="send.confirm.zns-changed" style={{ marginTop: space16 }}>
+          <Banner
+            tone="warning"
+            title={t('send.zns-changed-title').replace(
+              '{name}',
+              znsCheck.alias,
+            )}
+          >
+            {t('send.zns-changed').replace(
+              '{previous}',
+              Utils.trimToSmall(znsCheck.previous, 6),
+            )}
+          </Banner>
+        </View>
+      )}
+      {znsCheck.kind === 'unchecked' && (
+        <Text
+          testID="send.confirm.zns-unchecked"
+          variant="caption"
+          tone="muted"
+          style={{ marginTop: space16, textAlign: 'center' }}
+        >
+          {t('send.zns-unchecked').replace('{name}', znsCheck.alias)}
+        </Text>
+      )}
       {transparent && (
         <View style={{ marginTop: space16 }}>
           <Banner tone="warning" title={t('send.review-transparent')} />

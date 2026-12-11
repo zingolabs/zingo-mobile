@@ -213,9 +213,25 @@ test('Tests that a sent transfer is titled by its address and signed negative', 
   expect(text.bottom).toBe('$924.36');
 });
 
+test('Tests that step one of a TEX send is titled as such when the backend answers tex-deshield', () => {
+  const text = transferRowText({
+    vt: vt('f'.repeat(64), 1, ValueTransferKindEnum.TexDeshield),
+    when: 'Oct 24',
+    currency: 'ZEC',
+    usd: '',
+    t,
+  });
+
+  expect(text.title).toBe('history.texdeshield');
+});
+
 test('Tests that a shield names the pool its funds went to when the transfer carries one', () => {
-  const shieldT = (key: string) =>
-    key === 'history.shield-line' ? 'Transparent → {pool}' : key;
+  const names: Record<string, string> = {
+    'history.shield-line': 'Transparent → {pool}',
+    'pools.ironwood-title': 'Ironwood',
+    'pools.orchard-title': 'Orchard (legacy)',
+  };
+  const shieldT = (key: string) => names[key] ?? key;
   const lineOf = (poolType?: PoolEnum) =>
     transferRowText({
       vt: vt('e'.repeat(64), 1, ValueTransferKindEnum.Shield, { poolType }),
@@ -226,7 +242,9 @@ test('Tests that a shield names the pool its funds went to when the transfer car
     }).line;
 
   expect(lineOf(PoolEnum.IronwoodPool)).toBe('Transparent → Ironwood · Oct 24');
-  expect(lineOf(PoolEnum.OrchardPool)).toBe('Transparent → Orchard · Oct 24');
+  expect(lineOf(PoolEnum.OrchardPool)).toBe(
+    'Transparent → Orchard (legacy) · Oct 24',
+  );
   expect(lineOf(undefined)).toBe('Oct 24');
 });
 
@@ -344,6 +362,7 @@ test('Tests that a purchase whose deposit was not detected reads grey with the Z
 test('Tests that a purchase paid after its quote expired reads refunding in amber with the coin going back', () => {
   const text = swapRowText({
     record: record({
+      provider: SwapKitProviderEnum.Near,
       direction: SwapDirectionEnum.Inbound,
       status: SwapStatusEnum.Pending,
       lateDepositAtMs: 1,
@@ -430,6 +449,10 @@ test('Tests that a send says where it stands before the time when it is not conf
     transferRowText({
       vt: vt('a', 1, ValueTransferKindEnum.Sent, {
         confirmations,
+        status:
+          confirmations === 0
+            ? RPCValueTransfersStatusEnum.mempool
+            : RPCValueTransfersStatusEnum.confirmed,
         address: 'u1qx8fabcdefghijk3kd9a2',
       }),
       when: 'Just now',

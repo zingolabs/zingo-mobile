@@ -12,11 +12,8 @@
 RCT_EXTERN_METHOD(walletExists: 
     (RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
-RCT_EXTERN_METHOD(walletBackupExists:
-    (RCTPromiseResolveBlock)resolve 
-                  reject:(RCTPromiseRejectBlock)reject)
-RCT_EXTERN_METHOD(deleteExistingWallet:
-    (RCTPromiseResolveBlock)resolve 
+RCT_EXTERN_METHOD(claimClient:
+    (RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(createNewWallet:
     (NSString)serveruri
@@ -51,10 +48,27 @@ RCT_EXTERN_METHOD(loadExistingWallet:
                   minconfirmations:(NSString)minconfirmations
                   resolve:(RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
-RCT_EXTERN_METHOD(restoreExistingWalletBackup:
+RCT_EXTERN_METHOD(loadWalletProcess:
+    (NSString)walletId
+                  serveruri:(NSString)serveruri
+                  chainhint:(NSString)chainhint
+                  performancelevel:(NSString)performancelevel
+                  minconfirmations:(NSString)minconfirmations
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(walletsInfo:
     (RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
-RCT_EXTERN_METHOD(replaceWalletWithBackup:
+RCT_EXTERN_METHOD(updateWalletMetaProcess:
+    (NSString)walletId
+                  patch:(NSString)patch
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(deleteWalletProcess:
+    (NSString)walletId
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(diskSpaceInfo:
     (RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(walletChainInfo:
@@ -148,6 +162,19 @@ RCT_EXTERN_METHOD(parseAddressInfo:
     (NSString)address 
                   resolve:(RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(appFileExists:
+    (NSString)name
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(readAppFile:
+    (NSString)name
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(writeAppFile:
+    (NSString)name
+                  text:(NSString)text
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(parseUfvkInfo:
     (NSString)ufvk 
                   resolve:(RCTPromiseResolveBlock)resolve
@@ -173,6 +200,11 @@ RCT_EXTERN_METHOD(getTotalSpendsToAddressInfo:
                   reject:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(zecPriceInfo:
     (RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(mixnetFetchInfo:
+    (NSString)url
+                  timeoutMs:(double)timeoutMs
+                  resolve:(RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(removeTransactionProcess:
     (NSString)txid 

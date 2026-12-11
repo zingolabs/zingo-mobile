@@ -88,7 +88,7 @@ const Pools: React.FunctionComponent<PoolsProps> = ({ navigation }) => {
     setShieldingAmount,
     setBackgroundError,
     setScrollToTop,
-    setScrollToBottom,
+    setScrollToNewest,
     sendPermitNow,
     mixnetView,
   } = context;
@@ -112,7 +112,7 @@ const Pools: React.FunctionComponent<PoolsProps> = ({ navigation }) => {
     addLastSnackbar,
     setBackgroundError,
     setScrollToTop,
-    setScrollToBottom,
+    setScrollToNewest,
     sendPermitNow,
   });
   const orchardResidualOnly = useOrchardResidualOnly();
@@ -254,6 +254,7 @@ const Pools: React.FunctionComponent<PoolsProps> = ({ navigation }) => {
         noUfvkIcon={true}
       />
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         {...edges}
         testID="pools.scroll-view"
         contentContainerStyle={{

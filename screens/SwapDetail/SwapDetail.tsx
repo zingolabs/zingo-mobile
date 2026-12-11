@@ -8,12 +8,13 @@ import React, {
 } from 'react';
 import { formatZecAmount } from '@app/utils/formatZecAmount';
 import { formatUsd } from '@app/utils/formatAmount';
+import { showsPastFiat } from '@app/price/fiatQuote';
+import { inputUsd, outputUsd, settledFeesUsd } from '@app/swap/settledCost';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { Linking, View } from 'react-native';
 import Pressable from '@ui/primitives/Pressable';
-import Clipboard from '@react-native-clipboard/clipboard';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { space12, space8, useTheme, iconSizeMd, iconSizeSm } from '@app/theme';
+import { space12, space8, useTheme, iconSizeSm } from '@app/theme';
 import { AppDrawerParamList } from '@app/types';
 import {
   Route,
@@ -31,35 +32,37 @@ import {
   isRealLegHash,
   isRefunding,
   isTerminalStatus,
+  isThorchainFamily,
+  lacksDelivery,
+  prefillFromContact,
   prefillFromRecord,
   providerLongLabel,
+  swapAddressOf,
 } from '@app/swap';
 import Utils from '@app/utils';
 import Text from '@ui/primitives/Text';
 import Button from '@ui/primitives/Button';
 import ButtonStack from '@ui/primitives/ButtonStack';
-import TextField from '@ui/primitives/TextField';
-import { ClipboardPasteIcon } from '@ui/primitives/Icons/ClipboardPasteIcon';
-import { TxSwapIcon } from '@ui/primitives/Icons/TxSwapIcon';
-import { TxPendingIcon } from '@ui/primitives/Icons/TxPendingIcon';
-import { swapInFlight } from '@screens/History/historyRowText';
+import { SwapIcon } from '@ui/primitives/Icons/SwapIcon';
 import { ChevronRight } from '@ui/primitives/Icons/Chevron';
 import Banner from '@ui/widgets/Banner';
 import FoldSection from './components/FoldSection';
 import TrackSwap from './components/TrackSwap';
 import SwapFlowScreen from '@screens/Swap/components/SwapFlowScreen';
-import DepositSlip from '@screens/Swap/components/DepositSlip';
-import DetailHero from '@screens/Swap/components/DetailHero';
+import DepositSlip, {
+  depositMemoOf,
+} from '@screens/Swap/components/DepositSlip';
+import { StatusPill } from '@screens/Swap/components/DetailHero';
+import PairHero from '@screens/Swap/components/PairHero';
 import DetailRows from '@screens/Swap/components/DetailRows';
 import type { DetailRow } from '@screens/Swap/components/DetailRows';
-import ShieldNote from '@screens/Swap/components/ShieldNote';
 import SaveContactSheet from '@screens/Swap/components/SaveContactSheet';
-import Avatar, { avatarCategoryOf } from '@ui/widgets/Avatar';
 import SaveContactButton from '@ui/widgets/SaveContactButton';
 import { useSwapRecord } from '@screens/Swap/useSwapRecord';
-import { swapOutcome } from '@screens/Swap/swapProgress';
+import { swapOutcome, swapStatePill } from '@screens/Swap/swapProgress';
 import { useRemoveSwap } from '@screens/Swap/useRemoveSwap';
-import { legName, legSlot, legsOf } from '@screens/Swap/swapLegs';
+import { isMemoLeg, legName, legSlot, legsOf } from '@screens/Swap/swapLegs';
+import { useNowMs } from '@app/hooks/useNowMs';
 
 type SwapDetailProps = NativeStackScreenProps<
   AppDrawerParamList,
@@ -87,16 +90,17 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
     addressBook,
     setAddressBook,
     addLastSnackbar,
+    readOnly,
+    zecPrice,
+    server,
   } = useContext(ContextAppLoaded);
   const saveSheetRef = useRef<BottomSheetModal>(null);
   const { colors } = useTheme();
   const swapService = useSwapService();
   const records = useSwapRecords();
   const record = useSwapRecord(recordId);
+  const nowMs = useNowMs();
   const [legsOpen, setLegsOpen] = useState<boolean>(false);
-  const [hash, setHash] = useState<string>('');
-  const [attaching, setAttaching] = useState<boolean>(false);
-  const [attachError, setAttachError] = useState<string>('');
   const t = (key: string) => (translate(key) as string).trim();
 
   // A finished swap is no longer polled, so one that finished before the
@@ -118,31 +122,11 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
     }
   }, [navigation]);
 
-  const attach = useCallback(async () => {
-    const trimmed = hash.trim();
-    if (!trimmed || !swapService || !record) {
-      return;
-    }
-    setAttaching(true);
-    setAttachError('');
-    try {
-      if (record.direction === SwapDirectionEnum.Outbound) {
-        await swapService.markBroadcasted({ recordId, txId: trimmed });
-      } else {
-        await swapService.setObservedDepositTxHash({ recordId, hash: trimmed });
-      }
-      setHash('');
-    } catch (e) {
-      setAttachError(`${e}`);
-    } finally {
-      setAttaching(false);
-    }
-  }, [hash, swapService, record, recordId]);
-
   const removeSwap = useRemoveSwap(close);
 
+  /** Not read yet: the screen stays clear, so the one under it shows until the panel rises. */
   if (!record) {
-    return <View style={{ flex: 1, backgroundColor: colors.bgCanvas }} />;
+    return <></>;
   }
 
   const sell = record.direction === SwapDirectionEnum.Outbound;
@@ -150,15 +134,26 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
   const done = outcome === 'completed';
   const expired = outcome === 'expired';
   const refunding = isRefunding(record);
+  /** Paid to a vault every user shares, so its address says nothing of this swap. */
+  const sharedVault = isThorchainFamily(record.provider);
+  /** A purchase whose deposit we did not find, which is not to say it wasn't sent. */
+  const unfoundPurchase = expired && sharedVault && !sell;
   const sellSym = record.sellAsset.ticker ?? record.sellAsset.symbol;
   const getSym = record.receiveAsset.ticker ?? record.receiveAsset.symbol;
-  const other = sell ? record.receiveAsset : record.sellAsset;
   const got = record.actualReceiveAmount ?? record.expectedReceiveAmount;
   const back = record.refundInfo?.refundedAmountText;
+  /** The swap's USD values, kept for USD only: today's rate would misstate them in another currency. */
+  const pastFiat = showsPastFiat(zecPrice);
   const usd = (amount: string, unit: number) => {
     const v = parseFloat(amount) * unit;
-    return unit > 0 && Number.isFinite(v) ? `≈ ${formatUsd(v)}` : '';
+    return pastFiat && unit > 0 && Number.isFinite(v)
+      ? `≈ ${formatUsd(v)}`
+      : '';
   };
+
+  /** What was sent was worth this: at settlement once the swap completed, at the quote before. */
+  const sentValue = inputUsd(record);
+  const sentUsd = pastFiat && sentValue > 0 ? `≈ ${formatUsd(sentValue)}` : '';
 
   const title = t(done ? 'history.swapped-pair' : 'history.swap-pair')
     .replace('{from}', sellSym)
@@ -182,45 +177,39 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
             amount: `+${formatAmountForDisplay(got)}`,
             unit: getSym,
             tone: 'muted' as const,
-            line: t('history.swap-not-sent').replace(
-              '{amount}',
-              `${formatAmountForDisplay(record.sellAmountHumanDecimal)} ${sellSym}`,
-            ),
+            line: unfoundPurchase
+              ? `${formatAmountForDisplay(record.sellAmountHumanDecimal)} ${sellSym}`
+              : t('history.swap-not-sent').replace(
+                  '{amount}',
+                  `${formatAmountForDisplay(record.sellAmountHumanDecimal)} ${sellSym}`,
+                ),
           }
         : {
-            amount: `${done ? '+' : '≈ +'}${formatAmountForDisplay(got)}`,
+            amount: `${done ? '+' : '≈ '}${formatAmountForDisplay(got)}`,
             unit: getSym,
             tone: done
               ? ('positive' as const)
               : outcome === 'failed'
                 ? ('muted' as const)
                 : ('default' as const),
-            line: `−${formatAmountForDisplay(record.sellAmountHumanDecimal)} ${sellSym}${usd(got, record.fiatValueBasis.receiveUsdUnitPrice) ? ` · ${usd(got, record.fiatValueBasis.receiveUsdUnitPrice)}` : ''}`,
+            line: `−${formatAmountForDisplay(record.sellAmountHumanDecimal)} ${sellSym}${sentUsd ? ` · ${sentUsd}` : ''}`,
           };
-  const pill =
-    outcome === 'completed'
-      ? { text: t('swap.history-done'), tone: 'accent' as const }
-      : outcome === 'refunded'
-        ? { text: t('swap.history-refunded'), tone: 'warning' as const }
-        : outcome === 'failed'
-          ? { text: t('swap.history-failed'), tone: 'danger' as const }
-          : expired
-            ? { text: t('history.state-expired'), tone: 'neutral' as const }
-            : {
-                text: t('swap.history-in-progress'),
-                tone: 'neutral' as const,
-              };
+  const pill = swapStatePill(record.status, t);
 
+  /** The fees charged once the swap completed; the quote's estimate before. */
   const feesUsd =
-    record.totalFeesInReceiveAsset &&
-    record.fiatValueBasis.receiveUsdUnitPrice > 0
-      ? usd(
-          record.totalFeesInReceiveAsset,
-          record.fiatValueBasis.receiveUsdUnitPrice,
-        ).replace('≈ ', '')
-      : record.totalFeesInReceiveAsset
-        ? `${formatAmountForDisplay(record.totalFeesInReceiveAsset)} ${getSym}`
-        : '';
+    pastFiat && done && record.settledCost
+      ? formatUsd(settledFeesUsd(record, record.settledCost))
+      : pastFiat &&
+          record.totalFeesInReceiveAsset &&
+          record.fiatValueBasis.receiveUsdUnitPrice > 0
+        ? usd(
+            record.totalFeesInReceiveAsset,
+            record.fiatValueBasis.receiveUsdUnitPrice,
+          ).replace('≈ ', '')
+        : record.totalFeesInReceiveAsset
+          ? `${formatAmountForDisplay(record.totalFeesInReceiveAsset)} ${getSym}`
+          : '';
   const reason = record.refundInfo?.refundReason ?? record.failureReason;
   /** The swap's address outside the wallet: where a sale went, or a buy's refund. */
   const outside = sell
@@ -237,6 +226,27 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
           c.address === outsideAddress,
       )
     : undefined;
+  const canSwap = !readOnly && server.kind === 'remote' && !!swapService;
+  /** A new swap the same way with the same coin, to or from that contact; the amount is left to the user. */
+  const swapMore = () =>
+    navigation.navigate(
+      Route.Home,
+      {
+        screen: Route.Swap,
+        params: {
+          prefill: prefillFromContact(
+            record.direction,
+            sell ? record.receiveAsset : record.sellAsset,
+            outsideAddress,
+            Date.now(),
+          ),
+        },
+      },
+      { pop: true },
+    );
+  /** The new unified address the swap used: where a purchase landed, or a sale's refund. */
+  const shieldedAddress = swapAddressOf(record);
+  const depositMemo = depositMemoOf(record);
   const rows: DetailRow[] = [
     {
       label: t('swap.detail-date'),
@@ -246,20 +256,52 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
         language,
       ),
     },
-    { label: t('swap.provider'), value: providerLongLabel(record.provider) },
+    ...(!sell && sharedVault && isRealLegHash(record.destinationTxHash)
+      ? [
+          {
+            label: t('swap.delivery-tx'),
+            value: Utils.trimToSmall(record.destinationTxHash, 6),
+            mono: true,
+            copy: record.destinationTxHash,
+          },
+        ]
+      : []),
     ...(expired
       ? [
           {
             label: t('swap.result-reason'),
-            value: t('swap.expired-why'),
+            value: t(
+              unfoundPurchase ? 'swap.expired-why-vault' : 'swap.expired-why',
+            ),
             wrap: true,
           },
+          ...(unfoundPurchase
+            ? [
+                {
+                  label: t('swap.your-address'),
+                  value: Utils.trimToSmall(record.sourceAddress, 6),
+                  mono: true,
+                  copy: record.sourceAddress,
+                },
+              ]
+            : []),
           {
             label: t('swap.deposit-address'),
             value: Utils.trimToSmall(record.depositAddress, 6),
             mono: true,
-            strike: true,
+            copy: record.depositAddress,
           },
+          ...(depositMemo
+            ? [
+                {
+                  label: t('swap.memo'),
+                  value: depositMemo,
+                  mono: true,
+                  wrap: true,
+                  copy: depositMemo,
+                },
+              ]
+            : []),
         ]
       : []),
     ...(feesUsd && !expired
@@ -270,18 +312,37 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
           {
             label: t('swap.detail-sent-to'),
             value: contact
-              ? `${contact.label}  ${Utils.trimToSmall(record.destinationAddress, 6)}`
+              ? contact.label
               : Utils.trimToSmall(record.destinationAddress, 6),
+            mono: !contact,
             copy: record.destinationAddress,
-            leading: contact ? (
-              <Avatar
-                kind="contact"
-                name={contact.label}
-                category={avatarCategoryOf(contact.color)}
-                size="md"
-              />
-            ) : undefined,
           },
+        ]
+      : []),
+    ...(shieldedAddress
+      ? [
+          {
+            label: t(
+              sell
+                ? 'swap.refund-address'
+                : done
+                  ? 'swap.detail-received-at'
+                  : 'swap.detail-receive-at',
+            ),
+            value: Utils.trimToSmall(shieldedAddress, 6),
+            mono: true,
+            copy: shieldedAddress,
+          },
+          ...(record.swapKitInternalId
+            ? [
+                {
+                  label: t('swap.detail-swap-id'),
+                  value: Utils.trimToSmall(record.swapKitInternalId, 6),
+                  mono: true,
+                  copy: record.swapKitInternalId,
+                },
+              ]
+            : []),
         ]
       : []),
     ...(!done && !expired && reason
@@ -301,7 +362,6 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
         pill: { text: t('history.state-refunding'), tone: 'warning' as const },
         rows: [
           rows[0],
-          rows[1],
           {
             label: t('swap.result-reason'),
             value: t('swap.late-why'),
@@ -315,6 +375,15 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
         ] as DetailRow[],
       }
     : { hero, pill, rows };
+  /** What never reached the wallet: struck through, without its dollars. */
+  const missed =
+    expired || refunding || outcome === 'refunded' || outcome === 'failed';
+  /** Under the pair: what came back or was never sent; the pair says the rest. */
+  const heroLine =
+    expired || refunding || outcome === 'refunded' ? view.hero.line : '';
+  const receivedValue = outputUsd(record);
+  const receivedUsd =
+    pastFiat && receivedValue > 0 ? `≈ ${formatUsd(receivedValue)}` : '';
 
   const hasDepositEvidence =
     isRealLegHash(record.broadcast?.txId) ||
@@ -322,9 +391,6 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
   const awaitingDeposit =
     !isTerminalStatus(record.status) && !hasDepositEvidence;
   const legs = legsOf(records, valueTransfers ?? [], recordId);
-  const receivedTransparent = legs.some(
-    l => l.kind === ValueTransferKindEnum.Received,
-  );
 
   /** Didn't finish well: the Track section lists every link, SwapKit's first. */
   const troubled =
@@ -339,7 +405,7 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
       footer={
         <ButtonStack>
           {/* The last child shows on top: explorer, new quote, Delete. */}
-          {canRemoveSwap(record) && (
+          {canRemoveSwap(record, nowMs) && (
             <Button
               testID="swap.detail.remove"
               variant="dangerText"
@@ -378,60 +444,58 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
         </ButtonStack>
       }
     >
-      <DetailHero
-        icon={
-          swapInFlight(record) ? (
-            <TxPendingIcon size={iconSizeMd} color={colors.fgDefault} />
-          ) : (
-            <TxSwapIcon size={iconSizeMd} color={colors.fgDefault} />
-          )
-        }
-        badge={other}
+      <PairHero
         title={title}
-        amount={view.hero.amount}
-        unit={view.hero.unit}
-        tone={view.hero.tone}
-        line={view.hero.line}
-        pill={view.pill.text}
-        pillTone={view.pill.tone}
-        strike={expired || outcome === 'failed'}
-      />
+        sent={{
+          asset: record.sellAsset,
+          label: t(done ? 'history.sent' : 'swap.you-send'),
+          amount: formatAmountForDisplay(record.sellAmountHumanDecimal),
+          unit: sellSym,
+          fiat: sentUsd,
+        }}
+        received={{
+          asset: record.receiveAsset,
+          label: t(done ? 'history.received' : 'swap.you-receive'),
+          amount: `${done ? '+' : '≈ '}${formatAmountForDisplay(got)}`,
+          unit: getSym,
+          fiat: missed ? '' : receivedUsd,
+          tone: done ? 'positive' : missed ? 'muted' : 'default',
+          strike: missed,
+        }}
+      >
+        <View
+          style={{ alignItems: 'center', rowGap: space8, marginTop: space12 }}
+        >
+          {!!heroLine && (
+            <Text
+              variant="bodySmall"
+              tone="muted"
+              style={{ textAlign: 'center' }}
+            >
+              {heroLine}
+            </Text>
+          )}
+          <StatusPill
+            text={`${view.pill.text} · ${providerLongLabel(record.provider)}`}
+            tone={view.pill.tone}
+          />
+        </View>
+      </PairHero>
 
       {awaitingDeposit && (
         <View style={{ marginVertical: space12, rowGap: space12 }}>
           <Text variant="bodyStrong">
             {t(sell ? 'swap.deposit-unsent-title' : 'swap.deposit-title')}
           </Text>
-          <DepositSlip record={record} paid={sell} />
-          <Text variant="bodySmall" tone="muted">
-            {t(sell ? 'swap.deposit-left-anyway' : 'swap.deposit-already-paid')}
-          </Text>
-          <TextField
-            testID="swap.detail.hash"
-            label={t('swap.deposit-hash')}
-            value={hash}
-            onChangeText={setHash}
-            placeholder={t('swap.deposit-hash-placeholder')}
-            mono
-            error={attachError || undefined}
-            trailingIcon={ClipboardPasteIcon}
-            trailingLabel={t('paste')}
-            onTrailingPress={async () =>
-              setHash((await Clipboard.getString()).trim())
-            }
-          />
-          <Button
-            inline
-            variant="text"
-            title={t('swap.deposit-follow')}
-            disabled={attaching || hash.trim().length === 0}
-            busy={attaching}
-            onPress={attach}
-          />
+          {!(sell && sharedVault) && (
+            <DepositSlip record={record} paid={sell} inDetail />
+          )}
         </View>
       )}
 
-      <DetailRows rows={view.rows} />
+      <View style={{ marginTop: 24 }}>
+        <DetailRows rows={view.rows} />
+      </View>
 
       {refunding && (
         <Text variant="bodySmall" tone="muted" style={{ marginTop: space12 }}>
@@ -445,20 +509,32 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
       {expired && (
         <View style={{ marginTop: space12, rowGap: space12 }}>
           <Banner
-            testID="swap.detail.dont-send"
+            testID="swap.detail.late-deposit"
             tone="warning"
-            title={t('swap.expired-dont-send')}
+            title={t(
+              sharedVault ? 'swap.late-deposit-vault' : 'swap.late-deposit',
+            )}
           />
         </View>
       )}
 
-      {!!outside.address && !contact && (
-        <SaveContactButton
-          testID="swap.detail.save-contact"
-          label={t('swap.save-contact')}
-          onPress={() => saveSheetRef.current?.present()}
-        />
-      )}
+      {!!outside.address &&
+        (!contact ? (
+          <SaveContactButton
+            testID="swap.detail.save-contact"
+            label={t('swap.save-contact')}
+            onPress={() => saveSheetRef.current?.present()}
+          />
+        ) : (
+          canSwap && (
+            <SaveContactButton
+              testID="swap.detail.swap-more"
+              label={t('swap.swap-more')}
+              icon={SwapIcon}
+              onPress={swapMore}
+            />
+          )
+        ))}
 
       {legs.length > 0 && (
         <View style={{ marginTop: space12 }}>
@@ -516,14 +592,20 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
                       columnGap: space8,
                     }}
                   >
-                    <Text
-                      variant="bodyStrong"
-                      style={{
-                        color: received ? colors.fgAccent : colors.fgDefault,
-                      }}
-                    >
-                      {`${received ? '+' : '−'}${formatZecAmount(leg.amount)} ${info.currencyName}`}
-                    </Text>
+                    {isMemoLeg(leg) ? (
+                      <Text variant="caption" tone="muted">
+                        {`${t('history.fee')} ${formatZecAmount(leg.fee ?? 0)} ${info.currencyName}`}
+                      </Text>
+                    ) : (
+                      <Text
+                        variant="bodyStrong"
+                        style={{
+                          color: received ? colors.fgAccent : colors.fgDefault,
+                        }}
+                      >
+                        {`${received ? '+' : '−'}${formatZecAmount(leg.amount)} ${info.currencyName}`}
+                      </Text>
+                    )}
                     <ChevronRight size={iconSizeSm} color={colors.fgMuted} />
                   </View>
                 </Pressable>
@@ -541,11 +623,16 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
         />
       )}
 
-      {receivedTransparent && (
+      {done && lacksDelivery(record) && (
         <View style={{ marginTop: space12 }}>
-          <ShieldNote text={t('swap.shield-note')} />
+          <Banner
+            testID="swap.detail.no-delivery"
+            tone="warning"
+            title={t('swap.no-delivery')}
+          />
         </View>
       )}
+
       {!!outside.address && (
         <SaveContactSheet
           ref={saveSheetRef}

@@ -45,7 +45,7 @@ type Ctx = typeof defaultAppContextLoaded;
 const makeCtx = (over?: Partial<Ctx>): Ctx => ({
   ...defaultAppContextLoaded,
   translate: (k: string) => k,
-  zecPrice: { zecPrice: 0, date: 0 },
+  zecPrice: { zecPrice: 0, date: 0, currency: 'USD', usd: 0 },
   info: mockInfo,
   selectServer: SelectServerEnum.auto,
   mixnetView: viewFor('mixnet.status.ready'),
@@ -205,7 +205,9 @@ test('a re-render behind the closed gate emits no traffic', async () => {
 
   view.rerender(
     surfaceUi(
-      makeCtx({ zecPrice: { zecPrice: 42, date: priceDate } }),
+      makeCtx({
+        zecPrice: { zecPrice: 42, date: priceDate, currency: 'USD', usd: 42 },
+      }),
       setZecPrice,
     ),
   );

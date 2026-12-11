@@ -7,6 +7,7 @@ import {
   formatUsd,
 } from '@app/utils/formatAmount';
 import { Linking, View } from 'react-native';
+import { showsPastFiat } from '@app/price/fiatQuote';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Clipboard from '@react-native-clipboard/clipboard';
 import {
@@ -24,7 +25,6 @@ import {
   ValueTransferKindEnum,
 } from '@app/AppState';
 import { ContextAppLoaded, useSwapRecords } from '@app/context';
-import { fiatQuote } from '@app/price/fiatQuote';
 import Utils from '@app/utils';
 import { transferStatus } from '@app/utils/transferStatus';
 import Text from '@ui/primitives/Text';
@@ -38,9 +38,9 @@ import SwapFlowScreen from '@screens/Swap/components/SwapFlowScreen';
 import DetailHero from '@screens/Swap/components/DetailHero';
 import DetailRows from '@screens/Swap/components/DetailRows';
 import type { DetailRow } from '@screens/Swap/components/DetailRows';
-import ShieldNote from '@screens/Swap/components/ShieldNote';
 import { useSwapRecord } from '@screens/Swap/useSwapRecord';
 import { legName, legRole, legsOf } from '@screens/Swap/swapLegs';
+import { poolTitleKey } from '@screens/Pools/poolTitleKey';
 
 type SwapTransactionProps = NativeStackScreenProps<
   AppDrawerParamList,
@@ -63,11 +63,10 @@ const SwapTransaction: React.FunctionComponent<SwapTransactionProps> = ({
     language,
     valueTransfers,
     info,
-    zecPrice,
-    server,
     walletChainName,
     blockExplorer,
     addLastSnackbar,
+    zecPrice,
   } = useContext(ContextAppLoaded);
   const { colors } = useTheme();
   const records = useSwapRecords();
@@ -87,15 +86,14 @@ const SwapTransaction: React.FunctionComponent<SwapTransactionProps> = ({
   }
 
   const received = leg.kind === ValueTransferKindEnum.Received;
-  const quote = fiatQuote(zecPrice, server, server.chainName);
+  /** Dollars only at the price the leg kept: today's would read as what it was worth then. */
   const price =
-    leg.zecPrice && leg.zecPrice > 0
+    showsPastFiat(zecPrice) && leg.zecPrice && leg.zecPrice > 0
       ? leg.zecPrice
-      : quote.kind === 'quote'
-        ? quote.price
-        : 0;
+      : 0;
   const role = legRole(leg, record, t);
   const { memo } = Utils.splitMemo(leg.memos);
+  const opReturn = (leg.opReturnData ?? []).join('\n');
   const status = transferStatus(leg, t);
   const rows: DetailRow[] = [
     {
@@ -125,6 +123,9 @@ const SwapTransaction: React.FunctionComponent<SwapTransactionProps> = ({
             copy: leg.address,
           },
         ]
+      : []),
+    ...(leg.poolType
+      ? [{ label: t('history.pool'), value: t(poolTitleKey(leg.poolType)) }]
       : []),
     ...(leg.fee && leg.fee > 0
       ? [
@@ -219,6 +220,39 @@ const SwapTransaction: React.FunctionComponent<SwapTransactionProps> = ({
           </Pressable>
         </View>
       )}
+      {!!opReturn && (
+        <View
+          style={{
+            marginTop: space12,
+            paddingVertical: space12,
+            paddingHorizontal: space16,
+            rowGap: space4,
+            borderRadius: radiusMd,
+            borderWidth: 1,
+            borderColor: colors.bottomSheetBorder,
+            backgroundColor: colors.bgCanvas,
+          }}
+        >
+          <Text variant="caption" tone="muted">
+            {t('history.tx-op-return')}
+          </Text>
+          <Pressable
+            kind="link"
+            testID="swap.transaction.op-return"
+            onPress={() => {
+              Clipboard.setString(opReturn);
+              addLastSnackbar(
+                t('history.op-return-copied'),
+                SnackbarDurationEnum.short,
+              );
+            }}
+          >
+            <Text variant="address" selectable>
+              {opReturn}
+            </Text>
+          </Pressable>
+        </View>
+      )}
       {!!role.note && !!leg.address && (
         <Text variant="caption" tone="muted" style={{ marginTop: space12 }}>
           {role.note}
@@ -227,11 +261,6 @@ const SwapTransaction: React.FunctionComponent<SwapTransactionProps> = ({
       {role.warn && (
         <View style={{ marginTop: space12 }}>
           <Banner tone="warning" title={t('swap.tx-dont-send')} />
-        </View>
-      )}
-      {received && (
-        <View style={{ marginTop: space12 }}>
-          <ShieldNote text={t('swap.shield-note')} />
         </View>
       )}
     </SwapFlowScreen>

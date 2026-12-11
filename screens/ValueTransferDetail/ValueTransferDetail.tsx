@@ -7,8 +7,10 @@ import {
   toAmountInput,
 } from '@app/utils/formatAmount';
 import Tag from '@ui/widgets/Tag';
+import { showsPastFiat } from '@app/price/fiatQuote';
 import { Linking, View } from 'react-native';
 import { useAmountReveal } from '@ui/widgets/PrivateAmount';
+import { maskName } from '@app/utils/reveal';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -34,16 +36,17 @@ import { transferStatus } from '@app/utils/transferStatus';
 import { removeTransaction } from '@app/walletBackend';
 import { createAlert } from '@app/services/createAlert';
 import { showConfirm } from '@app/services/showConfirm';
-import { fiatQuote } from '@app/price/fiatQuote';
 import Text from '@ui/primitives/Text';
 import Button from '@ui/primitives/Button';
 import FullPanel from '@ui/widgets/FullPanel';
 import { TriangleAlert } from '@ui/primitives/Icons/TriangleAlert';
 import SaveContactButton from '@ui/widgets/SaveContactButton';
+import { PlaneIcon } from '@ui/primitives/Icons/PlaneIcon';
 import DetailRows from '@screens/Swap/components/DetailRows';
 import type { DetailRow } from '@screens/Swap/components/DetailRows';
 import { transferIcon } from '@screens/History/transferIcon';
 import Avatar, { avatarCategoryOf } from '@ui/widgets/Avatar';
+import { poolTitleKey } from '@screens/Pools/poolTitleKey';
 
 type ValueTransferDetailProps = NativeStackScreenProps<
   AppDrawerParamList,
@@ -73,15 +76,17 @@ const ValueTransferDetail: React.FunctionComponent<
     setBackgroundError,
     netInfo,
     blockExplorer,
-    zecPrice,
     setSendPageState,
     launchAddTagModal,
+    readOnly,
+    zecPrice,
   } = useContext(ContextAppLoaded);
   const { colors } = useTheme();
   const t = (key: string) => (translate(key) as string).trim();
 
   const vt: ValueTransferType = route.params?.vt ?? ({} as ValueTransferType);
   const { memo, memoUA } = Utils.splitMemo(vt.memos);
+  const opReturn = (vt.opReturnData ?? []).join('\n');
   const failed = vt.status === RPCValueTransfersStatusEnum.failed;
   const received = vt.kind === ValueTransferKindEnum.Received;
   const sent = vt.kind === ValueTransferKindEnum.Sent;
@@ -112,9 +117,14 @@ const ValueTransferDetail: React.FunctionComponent<
         return t('history.migration');
       case ValueTransferKindEnum.Rejection:
         return t('history.rejection');
+      case ValueTransferKindEnum.TexDeshield:
+        return t('history.texdeshield');
       default:
         return contact
-          ? t('history.sent-to').replace('{name}', contact.label)
+          ? t('history.sent-to').replace(
+              '{name}',
+              amounts.hidden ? maskName(contact.label) : contact.label,
+            )
           : t('history.sent');
     }
   })();
@@ -138,10 +148,10 @@ const ValueTransferDetail: React.FunctionComponent<
 
   const status = transferStatus(vt, t);
 
-  const quote = fiatQuote(zecPrice, server, info.chainName);
-  const todayUsd =
-    quote.kind === 'quote' && server.chainName === ChainNameEnum.mainChainName
-      ? formatUsd(vt.amount * quote.price)
+  /** Dollars only at the price the transfer kept: today's would read as what it was worth then. */
+  const keptUsd =
+    showsPastFiat(zecPrice) && vt.zecPrice && vt.zecPrice > 0
+      ? formatUsd(vt.amount * vt.zecPrice)
       : '';
   /** Money in or out of the wallet only, as History's rows sign it; moves within it carry none. */
   const sign = received ? '+' : sent ? '−' : '';
@@ -170,7 +180,9 @@ const ValueTransferDetail: React.FunctionComponent<
           },
         ]
       : []),
-    ...(vt.poolType ? [{ label: t('history.pool'), value: vt.poolType }] : []),
+    ...(vt.poolType
+      ? [{ label: t('history.pool'), value: t(poolTitleKey(vt.poolType)) }]
+      : []),
     ...(!received && !!vt.fee && vt.fee > 0
       ? [
           {
@@ -211,6 +223,14 @@ const ValueTransferDetail: React.FunctionComponent<
     state.toaddr.to = vt.address ?? '';
     state.toaddr.amount = toAmountInput(vt.amount);
     state.toaddr.memo = memo ?? '';
+    setSendPageState(state);
+    navigation.navigate(Route.Home, { screen: Route.Send }, { pop: true });
+  };
+
+  /** Send with only this address filled: a new payment, not this one again. */
+  const sendMore = () => {
+    const state = new SendPageStateClass(new ToAddrClass(0));
+    state.toaddr.to = vt.address ?? '';
     setSendPageState(state);
     navigation.navigate(Route.Home, { screen: Route.Send }, { pop: true });
   };
@@ -325,16 +345,13 @@ const ValueTransferDetail: React.FunctionComponent<
               {` ${info.currencyName}`}
             </Text>
           </Text>
-          {!!todayUsd && (
+          {!!keptUsd && (
             <Text
               variant="bodySmall"
               tone="muted"
               style={{ marginTop: 4, textAlign: 'center' }}
             >
-              {t('history.today-price').replace(
-                '{usd}',
-                amounts.show(todayUsd),
-              )}
+              {amounts.show(keptUsd)}
             </Text>
           )}
         </Pressable>
@@ -347,13 +364,26 @@ const ValueTransferDetail: React.FunctionComponent<
         <DetailRows rows={rows} />
       </View>
 
-      {sent && !!vt.address && !contact && !ownAddress(vt.address) && (
-        <SaveContactButton
-          testID="valuetransferdetail.save-contact"
-          label={t('swap.save-contact')}
-          onPress={() => launchAddTagModal(vt.address ?? '')}
-        />
-      )}
+      {sent &&
+        !!vt.address &&
+        !ownAddress(vt.address) &&
+        (!contact ? (
+          <SaveContactButton
+            testID="valuetransferdetail.save-contact"
+            label={t('swap.save-contact')}
+            onPress={() => launchAddTagModal(vt.address ?? '')}
+          />
+        ) : (
+          !readOnly &&
+          server.kind !== 'offline' && (
+            <SaveContactButton
+              testID="valuetransferdetail.send-more"
+              label={t('history.send-more')}
+              icon={PlaneIcon}
+              onPress={sendMore}
+            />
+          )
+        ))}
 
       {(!!memo || !!memoUA) && (
         <View
@@ -423,6 +453,40 @@ const ValueTransferDetail: React.FunctionComponent<
               <Text variant="address">{memoUA}</Text>
             </Pressable>
           )}
+        </View>
+      )}
+
+      {!!opReturn && (
+        <View
+          style={{
+            marginTop: 12,
+            paddingVertical: 12,
+            paddingHorizontal: 16,
+            rowGap: 4,
+            borderRadius: radiusMd,
+            borderWidth: 1,
+            borderColor: colors.bottomSheetBorder,
+            backgroundColor: colors.bgCanvas,
+          }}
+        >
+          <Text variant="caption" tone="muted">
+            {t('history.tx-op-return')}
+          </Text>
+          <Pressable
+            kind="link"
+            testID="valuetransferdetail.op-return"
+            onPress={() => {
+              Clipboard.setString(opReturn);
+              addLastSnackbar(
+                t('history.op-return-copied'),
+                SnackbarDurationEnum.short,
+              );
+            }}
+          >
+            <Text variant="body" selectable>
+              {opReturn}
+            </Text>
+          </Pressable>
         </View>
       )}
     </FullPanel>

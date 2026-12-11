@@ -145,6 +145,10 @@ describe('isRealLegHash', () => {
     expect(isRealLegHash(`0x${ZERO_HASH}`)).toBe(false);
   });
 
+  it('Tests that a bare 0x is no hash when SwapKit sends it for a leg not landed', () => {
+    expect(isRealLegHash('0x')).toBe(false);
+  });
+
   it('rejects nothing at all', () => {
     expect(isRealLegHash('')).toBe(false);
     expect(isRealLegHash(undefined)).toBe(false);
@@ -381,6 +385,29 @@ describe('applyDefaultTrackUpdate', () => {
 
     expect(unpaid.status).toBe(SwapStatusEnum.Expired);
     expect(paid.status).toBe(SwapStatusEnum.Failed);
+  });
+
+  it('Tests that a purchase keeps waiting for its payment when the provider answers pending or unknown with no deposit hash. NEAR answers pending for a channel nobody has paid.', () => {
+    const purchase = record({
+      direction: SwapDirectionEnum.Inbound,
+      provider: SwapKitProviderEnum.Near,
+      sellAsset: BTC,
+      receiveAsset: ZEC,
+      status: SwapStatusEnum.AwaitingExternalDeposit,
+    });
+
+    expect(
+      applyDefaultTrackUpdate(purchase, { status: 'pending' }).status,
+    ).toBe(SwapStatusEnum.AwaitingExternalDeposit);
+    expect(
+      applyDefaultTrackUpdate(purchase, { status: 'unknown' }).status,
+    ).toBe(SwapStatusEnum.AwaitingExternalDeposit);
+    expect(
+      applyDefaultTrackUpdate(purchase, {
+        status: 'pending',
+        legs: [{ chainId: 'bitcoin', hash: DEPOSIT_HASH }],
+      }).status,
+    ).toBe(SwapStatusEnum.Pending);
   });
 
   it('finds a provider explorer link at the top level or on a leg', () => {

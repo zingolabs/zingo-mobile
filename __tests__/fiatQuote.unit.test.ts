@@ -14,8 +14,10 @@ import Utils from '@app/utils';
 import {
   fiatEligible,
   fiatQuote,
+  formatFromUsd,
   toFiatText,
   toZecText,
+  usdRate,
 } from '@app/price/fiatQuote';
 
 type AppFacts = {
@@ -37,8 +39,13 @@ const reachableFacts = (): AppFacts[] =>
       .filter(wallet => wallet !== ChainNameEnum.noneChainName)
       .flatMap(wallet =>
         [
-          { zecPrice: 0, date: 0 },
-          { zecPrice: 33.33, date: 1_700_000_000_000 },
+          { zecPrice: 0, date: 0, currency: 'USD' as const, usd: 0 },
+          {
+            zecPrice: 33.33,
+            date: 1_700_000_000_000,
+            currency: 'USD' as const,
+            usd: 33.33,
+          },
         ].map(zecPrice => ({
           server:
             pick === 'offline'
@@ -95,14 +102,14 @@ test('Tests that the Send and Confirm fiat controls appear in the same states as
   });
 });
 
-test('Tests that fiatQuote carries the fetched price and date when it yields a quote.', () => {
+test('Tests that fiatQuote carries the fetched price, date and currency when it yields a quote.', () => {
   expect(
     fiatQuote(
-      { zecPrice: 33.33, date: 42 },
+      { zecPrice: 31.1, date: 42, currency: 'EUR' as const, usd: 33.33 },
       remoteServer('https://zec.rocks:443', ChainNameEnum.mainChainName),
       ChainNameEnum.mainChainName,
     ),
-  ).toEqual({ kind: 'quote', price: 33.33, date: 42 });
+  ).toEqual({ kind: 'quote', price: 31.1, date: 42, currency: 'EUR' });
 });
 
 const legacyToFiat = (text: string, price: number) =>
@@ -149,4 +156,18 @@ test('Tests that toZecText returns the legacy Send text for every text and price
   texts.forEach(t =>
     prices.forEach(p => expect(toZecText(t, p)).toBe(legacyToZec(t, p))),
   );
+});
+
+test('Tests that a live USD value converts at the ratio of the two ZEC prices when the currency is not USD', () => {
+  expect(
+    usdRate({ zecPrice: 36, date: 1, currency: 'EUR', usd: 40 }).perUsd,
+  ).toBeCloseTo(0.9);
+});
+
+test('Tests that a live USD value reads dashes in the chosen currency when either ZEC price is missing', () => {
+  const noUsd = usdRate({ zecPrice: 36, date: 1, currency: 'EUR', usd: 0 });
+  const noFiat = usdRate({ zecPrice: 0, date: 0, currency: 'EUR', usd: 40 });
+  expect(noUsd).toEqual({ currency: 'EUR', perUsd: 0 });
+  expect(noFiat).toEqual({ currency: 'EUR', perUsd: 0 });
+  expect(formatFromUsd(10, noFiat)).toBe('€-.--');
 });

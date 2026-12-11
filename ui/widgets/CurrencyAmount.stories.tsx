@@ -6,6 +6,7 @@ const meta: Meta<typeof CurrencyAmount> = {
   component: CurrencyAmount,
   args: {
     price: 33.75,
+    currency: 'USD',
     amtZec: 1.2345,
     privacy: false,
   },

@@ -13,7 +13,8 @@ import {
   space20,
   touchTarget,
 } from '@app/theme';
-import { AddressKindEnum, SnackbarDurationEnum } from '@app/AppState';
+import { AddressKindEnum, Route, SnackbarDurationEnum } from '@app/AppState';
+import { addressName } from '@app/services/addressTags';
 import { AppDrawerParamList } from '@app/types';
 import { ContextAppLoaded } from '@app/context';
 import { deliver } from '@app/navigation/results';
@@ -33,6 +34,8 @@ import { TagIcon } from '@ui/primitives/Icons/TagIcon';
 import { PinButton } from '@screens/Receive/components/AddressCard';
 import { addressKindKey } from '@screens/Receive/addressKind';
 import { OwnAddress, useOwnAddresses } from '@screens/Receive/ownAddresses';
+import { useSwapAddresses } from '@screens/Receive/useSwapAddresses';
+import SwapAddresses from './SwapAddresses';
 
 /** Long enough for the radio to show the pick before the panel leaves. */
 const PICK_LEAVE_MS = 260;
@@ -52,18 +55,27 @@ const AddressList: React.FunctionComponent<AddressListProps> = ({
   navigation,
   route,
 }) => {
-  const { translate, addressBook, setAddressBook, addLastSnackbar } =
+  const { translate, addressBook, addLastSnackbar } =
     useContext(ContextAppLoaded);
   const { colors } = useTheme();
   const t = (key: string) => translate(key) as string;
-  const { shielded, transparent } = useOwnAddresses();
+  const { shielded: own, transparent } = useOwnAddresses();
+  const swapAddresses = useSwapAddresses();
+  /** A swap's address sits in its own group, not among the ones you made. */
+  const shielded = own.filter(a => !swapAddresses.has(a.address));
+  const swaps = own
+    .flatMap(a => {
+      const record = swapAddresses.get(a.address);
+      return record ? [{ address: a.address, record }] : [];
+    })
+    .sort((a, b) => b.record.createdAtMs - a.record.createdAtMs);
   const { pin, setPin } = usePinnedAddress();
   const [current, setCurrent] = useState<string>(route.params?.current ?? '');
   const [tagging, setTagging] = useState<string>('');
   const tagSheetRef = useRef<BottomSheetModal>(null);
 
   const tagOf = (address: string) =>
-    addressBook.find(entry => entry.address === address);
+    addressBook.find(entry => entry.own && entry.address === address);
 
   const close = () => {
     if (navigation.canGoBack()) {
@@ -98,7 +110,9 @@ const AddressList: React.FunctionComponent<AddressListProps> = ({
   };
 
   const row = (address: OwnAddress, index: number) => {
-    const tag = tagOf(address.address)?.label ?? '';
+    const tag = tagOf(address.address)
+      ? addressName(addressBook, address.address)
+      : '';
     const kind = t(addressKindKey(address));
     const isT = address.addressKind === AddressKindEnum.t;
     return (
@@ -107,9 +121,7 @@ const AddressList: React.FunctionComponent<AddressListProps> = ({
         testID={`addresslist.row.${address.address}`}
         first={index === 0}
         title={tag || kind}
-        pill={
-          isT ? { text: t('receive.public'), tone: 'transparent' } : undefined
-        }
+        pills={isT ? [{ text: t('receive.public'), tone: 'transparent' }] : []}
         sub={
           <>
             <Text variant="address">
@@ -206,6 +218,15 @@ const AddressList: React.FunctionComponent<AddressListProps> = ({
           </RadioList>
         </>
       )}
+      {swaps.length > 0 && (
+        <SwapAddresses
+          entries={swaps}
+          tagOf={address => tagOf(address)?.label}
+          onViewSwap={recordId =>
+            navigation.navigate(Route.SwapDetail, { recordId })
+          }
+        />
+      )}
       <AppSheetModal
         ref={tagSheetRef}
         onDismiss={() => setTagging('')}
@@ -225,7 +246,6 @@ const AddressList: React.FunctionComponent<AddressListProps> = ({
             address={tagging}
             current={tagOf(tagging)}
             closeSheet={closeTag}
-            setAddressBook={setAddressBook}
           />
         )}
       </AppSheetModal>

@@ -19,6 +19,7 @@ import RPCModule from '@app/RPCModule';
 import { RPCSyncStatusType } from '@app/walletBackend/types/RPCSyncStatusType';
 import { RPCSyncPollType } from '@app/walletBackend/types/RPCSyncPollType';
 import { scanInProgress } from '@app/walletBackend/utils/syncProgress';
+import { launchFailure } from '@app/walletBackend/utils/syncLaunch';
 import { RPCPerformanceLevelEnum } from '@app/walletBackend/enums/RPCPerformanceLevelEnum';
 import {
   WalletBackendConfig,
@@ -26,19 +27,15 @@ import {
 } from '@app/walletBackend/config/WalletBackendConfig';
 import { DataService } from './DataService';
 import { changeServer, doSave } from '@app/walletBackend/utils/walletUtils';
+import { toFfiError } from '@app/walletBackend/ffi';
 import {
   spendInFlight,
   stopSyncAndWait,
 } from '@app/walletBackend/utils/syncBracket';
 
-// zingolib's refusal to sync a client that has no indexer configured.
-const INDEXERLESS = /no indexer configured/i;
-
-// Consecutive failed sync launches before onPersistentSyncFailure fires.
-// Three failures span ~15 s of the 5 s tick: long enough to ride out a
-// one-off blip, short enough that a dead server gets replaced before the
-// user reaches for Settings.
-const PERSISTENT_SYNC_FAILURE_THRESHOLD = 3;
+/** Whether a sync launch rejection reports a wallet with no indexer. */
+export const lacksIndexer = (rejection: unknown): boolean =>
+  toFfiError(rejection).code === 'Offline';
 
 export class SyncCoordinator {
   config: WalletBackendConfig;
@@ -51,8 +48,6 @@ export class SyncCoordinator {
   fetchSyncStatusLock: boolean = false;
   fetchSyncPollLock: boolean = false;
 
-  syncLaunchFailures: number = 0;
-
   walletConfigPerformanceLevel: RPCPerformanceLevelEnum | undefined;
 
   constructor(config: WalletBackendConfig, dataService: DataService) {
@@ -61,13 +56,14 @@ export class SyncCoordinator {
   }
 
   async configure(): Promise<void> {
+    await this.dataService.fetchWalletHeight();
+    await this.fetchSyncStatus();
     await this.dataService.fetchTandZandOValueTransfers();
     await this.dataService.fetchAddresses();
     await this.dataService.fetchTotalBalance();
     await this.dataService.fetchInfoAndServerHeight();
     await this.dataService.fetchZingolibVersion();
     await this.dataService.fetchTandZandOMessages();
-    await this.dataService.fetchWalletHeight();
     await this.dataService.fetchWalletBirthdaySeedUfvk();
 
     if (!this.updateTimerID) {
@@ -128,7 +124,6 @@ export class SyncCoordinator {
       if (
         this.dataService.getWalletSaveRequiredLock ||
         this.dataService.fetchWalletHeightLock ||
-        this.dataService.fetchWalletBirthdaySeedUfvkLock ||
         this.dataService.fetchInfoAndServerHeightLock ||
         this.dataService.fetchAddressesLock ||
         this.dataService.fetchTotalBalanceLock ||
@@ -144,7 +139,6 @@ export class SyncCoordinator {
       } else {
         taskPromises.push(this.fetchSyncPoll());
         taskPromises.push(this.dataService.fetchWalletHeight());
-        taskPromises.push(this.dataService.fetchWalletBirthdaySeedUfvk());
         taskPromises.push(this.dataService.fetchInfoAndServerHeight());
         taskPromises.push(this.dataService.fetchAddresses());
         taskPromises.push(this.dataService.fetchTotalBalance());
@@ -262,13 +256,13 @@ export class SyncCoordinator {
           );
         }
         console.log('sync RUN', syncStr);
-        this.syncLaunchFailures = 0;
+        this.config.onSyncLaunch?.({ kind: 'launched' });
       }
     } catch (error) {
       // runSyncProcess and runRescanProcess reject on failure (typed FFI
       // errors); this catch owns the error path for both.
       const { server } = this.config;
-      if (INDEXERLESS.test(String(error)) && server.kind === 'remote') {
+      if (lacksIndexer(error) && server.kind === 'remote') {
         // The wallet opened without an indexer because its server did not
         // answer then (leaving Offline mode on a network that was still
         // coming up). Attach the server again; the next tick syncs. Not an
@@ -280,11 +274,7 @@ export class SyncCoordinator {
         this.config.onError(`Error sync/rescan run: ${error}`);
       }
       if (!fullRescan) {
-        this.syncLaunchFailures += 1;
-        if (this.syncLaunchFailures >= PERSISTENT_SYNC_FAILURE_THRESHOLD) {
-          this.syncLaunchFailures = 0;
-          this.config.onPersistentSyncFailure?.();
-        }
+        this.config.onSyncLaunch?.(launchFailure(error));
       }
     } finally {
       this.refreshSyncLock = false;
@@ -346,12 +336,10 @@ export class SyncCoordinator {
             ? 99.99
             : Number(ss.percentage_total_blocks_scanned?.toFixed(2));
 
-      // Close the poll timer if the sync finished(checked via promise above)
-      const inR = scanInProgress(ss);
-      if (!inR) {
-        this.config.keepAwake(false);
-      } else {
-        this.config.keepAwake(true);
+      // Close the poll timer if the sync finished(checked via promise above).
+      // A status read with no session running leaves the screen as it is.
+      if (ss.total_blocks) {
+        this.config.keepAwake(scanInProgress(ss));
       }
 
       // store SyncStatus object for a new screen

@@ -4,8 +4,9 @@ import type {
   TranslateType,
   ValueTransferType,
 } from '@app/AppState';
-import { ValueTransferKindEnum } from '@app/AppState/enums/ValueTransferKindEnum';
+import { ValueTransferKindEnum } from '@app/wallet/enums';
 import Utils from '@app/utils';
+import { isSameZnsAlias } from '@app/uris/znsName';
 import { formatAmount } from '@app/utils/formatAmount';
 import type { ComputingSubject } from '@app/walletBackend/transforms/sendSettlement';
 
@@ -20,7 +21,13 @@ export function sendSubject(
   return {
     amount: formatAmount(Utils.parseStringLocaleToNumberFloat(to.amount)),
     who:
-      addressBook.find(entry => entry.address === to.to)?.label ||
+      addressBook.find(
+        entry =>
+          entry.address === to.to ||
+          (!!to.znsAlias &&
+            !!entry.znsAlias &&
+            isSameZnsAlias(entry.znsAlias, to.znsAlias)),
+      )?.label ||
       to.znsAlias ||
       Utils.trimToSmall(to.to, 6),
     kind: 'send',

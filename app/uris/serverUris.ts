@@ -1,5 +1,15 @@
 import { ServerUrisType, TranslateType, ChainNameEnum } from '@app/AppState';
 
+/** The host of Zingo's own server. */
+export const OUR_SERVER_HOST = 'zec.global';
+
+/** Whether `uri` points at Zingo's own server. */
+export const isOurServer = (uri: string): boolean =>
+  uri
+    .replace(/^[a-z]+:\/\//i, '')
+    .replace(/[:/].*$/, '')
+    .toLowerCase() === OUR_SERVER_HOST;
+
 const serverUris = (
   translate: (key: string) => TranslateType | void,
 ): ServerUrisType[] => {
@@ -7,7 +17,7 @@ const serverUris = (
     // default server, and a recommended Zaino server. It stays first: the
     // apps take entry 0 as the server before any setting is read.
     {
-      uri: 'https://mainnet.zainod.zingolabs.dev:443',
+      uri: 'https://zec.global:443',
       region: translate('settings.na') as string,
       chainName: ChainNameEnum.mainChainName,
       default: true,

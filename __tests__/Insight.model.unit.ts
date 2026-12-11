@@ -3,7 +3,7 @@ import {
   ChainNameEnum,
   ValueTransferKindEnum,
 } from '@app/AppState';
-import ValueTransferType from '@app/AppState/types/ValueTransferType';
+import { ValueTransferType } from '@app/wallet/types';
 import { RPCValueTransfersStatusEnum } from '@app/walletBackend/enums/RPCValueTransfersStatusEnum';
 import {
   buildInsight,
@@ -84,6 +84,24 @@ test('Tests that sends land in their week and receipts stay out when the history
   expect(insight.weeks).toBe(4);
   expect(insight.cells[0][last]).toEqual({ amount: 1, sends: 1, bytes: 2 });
   expect(insight.cells[0][last - 2].amount).toBe(2);
+});
+
+test('Tests that a failed send stays out of every total when it never reached a block.', () => {
+  const failed = {
+    ...sent('u1x', 5, 1, 'failed-tx'),
+    status: RPCValueTransfersStatusEnum.failed,
+  };
+  const insight = buildInsight(
+    [failed, sent('u1x', 1, 1, 'retry-tx')],
+    [],
+    NOW,
+  );
+  expect(insight.groups).toHaveLength(1);
+  expect(groupTotal(insight, 0, 0, insight.weeks - 1)).toEqual({
+    amount: 1,
+    sends: 1,
+    bytes: 0,
+  });
 });
 
 test('Tests that one transaction counts as one send per recipient when it has several outputs to that recipient.', () => {

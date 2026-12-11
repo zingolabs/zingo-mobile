@@ -85,6 +85,63 @@ export function isZecWrapper(token: TokenEntryType): boolean {
   );
 }
 
+/**
+ * The ids of the coins that share their chain and ticker with another entry, as
+ * `NEAR.ETH-eth.bridge.near` and `NEAR.ETH-miden-…` do. Different tokens, and
+ * the contract is the only thing the catalog says that tells them apart.
+ */
+export function repeatedCoins(tokens: TokenEntryType[]): Set<string> {
+  const seen = new Map<string, TokenEntryType[]>();
+  for (const token of tokens) {
+    const key = `${token.chain}|${token.ticker || token.symbol}`.toUpperCase();
+    seen.set(key, [...(seen.get(key) ?? []), token]);
+  }
+  return new Set(
+    [...seen.values()]
+      .filter(same => same.length > 1)
+      .flat()
+      .map(token => token.identifier),
+  );
+}
+
+/** A contract short enough for one line: `miden-0x419f…omft.near`. */
+export function shortContract(address: string): string {
+  return address.length <= 24
+    ? address
+    : `${address.slice(0, 12)}…${address.slice(-9)}`;
+}
+
+/** The coins a contact saved under `chain` can swap with. */
+export function chainCoins(
+  tokens: TokenEntryType[],
+  chain: string,
+): TokenEntryType[] {
+  return tokens.filter(
+    token =>
+      isQuotableToken(token) &&
+      !isZecWrapper(token) &&
+      token.chain.toUpperCase() === chain.toUpperCase(),
+  );
+}
+
+/**
+ * What a contact saved under `chain` swaps with by default: the chain's entry
+ * with no contract, or its first token where it routes only tokens (USDC on
+ * `HYPE`). Read from the catalog because this cannot be told from the chain
+ * (TON pays in GRAM, Base in ETH) and SwapKit can change it. The catalog comes
+ * sorted by popularity, so the first token is the likeliest one.
+ */
+export function chainCoin(
+  tokens: TokenEntryType[],
+  chain: string,
+): TokenEntryType | undefined {
+  const onChain = chainCoins(tokens, chain);
+  return (
+    onChain.find(token => !token.address && !token.identifier.includes('-')) ??
+    onChain[0]
+  );
+}
+
 export function tokenToSwapAsset(token: TokenEntryType): SwapAssetType {
   return {
     swapKitId: token.identifier,

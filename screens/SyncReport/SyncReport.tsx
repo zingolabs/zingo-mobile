@@ -37,10 +37,6 @@ import { ContextAppLoaded } from '@app/context';
 import { useSyncStatus } from '@app/hooks/useSyncStatus';
 import { createAlert } from '@app/services/createAlert';
 import { sendEmail } from '@app/services/sendEmail';
-import {
-  enactGateAnswer,
-  resolveTriggerGate,
-} from '@app/services/gateController';
 import { showConfirm } from '@app/services/showConfirm';
 import Utils from '@app/utils';
 import { formatInteger } from '@app/utils/formatAmount';
@@ -59,6 +55,8 @@ import {
   backgroundOutcome,
   CellState,
   chainTip,
+  hasSession,
+  scannedPercent,
   heights,
   MAP_COLS,
   MAP_ROWS,
@@ -68,6 +66,8 @@ import {
 import { themeTokens } from '@app/theme';
 import { useScrollEdges } from '@ui/widgets/ScrollEdges';
 import { useCompact } from '@app/hooks/useCompact';
+import { useSyncFreshness } from '@app/hooks/lastSynced';
+import { knownTip } from '@app/walletBackend/utils/knownTip';
 
 const SIDE = space20;
 const SOFT_INK = themeTokens.fgMuted;
@@ -157,7 +157,6 @@ const SyncReport: React.FunctionComponent<SyncReportProps> = ({
     netInfo,
     info,
     server,
-    biometrics,
     zingolibVersion,
     setBackgroundError,
     addLastSnackbar,
@@ -177,9 +176,25 @@ const SyncReport: React.FunctionComponent<SyncReportProps> = ({
   const toggle = (next: 'server' | 'wallet' | null) =>
     setFocus(prev => (next === null || prev === next ? null : next));
 
-  const serverTip = chainTip(syncingStatus, birthday, info.latestBlock || 0);
-  const synced = !syncInProgress && percentageOutputsScanned > 0;
-  const pct = synced ? 100 : Math.floor(percentageOutputsScanned);
+  const freshness = useSyncFreshness();
+  const liveTip = info.latestBlock || 0;
+  /** The server gave no height, and the one zingolib kept from the last sync stands in. */
+  const lastKnown =
+    !syncingStatus.total_blocks && liveTip === 0 && freshness.walletHeight > 0;
+  const serverTip = chainTip(
+    syncingStatus,
+    birthday,
+    knownTip(liveTip, freshness.walletHeight),
+  );
+  /** Without a sync session, as after a start without internet, the wallet's ranges tell the progress. */
+  const session = hasSession(syncingStatus);
+  const resting = scannedPercent(syncingStatus, birthday, serverTip);
+  const synced = session
+    ? !syncInProgress && percentageOutputsScanned > 0
+    : resting >= 100;
+  const pct = synced
+    ? 100
+    : Math.floor(session ? percentageOutputsScanned : resting);
   const h = heights(syncingStatus, birthday, serverTip, synced);
   const cells = mapCells(syncingStatus, birthday, serverTip, synced);
 
@@ -234,21 +249,6 @@ const SyncReport: React.FunctionComponent<SyncReportProps> = ({
       addLastSnackbar(translate('loadedapp.connection-error') as string);
       return;
     }
-    const answer = await resolveTriggerGate(undefined, biometrics, {
-      translate,
-    });
-    const proceed = enactGateAnswer(
-      answer,
-      {
-        lock: () =>
-          addLastSnackbar(translate('biometrics-failure-declined') as string),
-        notice: message => addLastSnackbar(message),
-      },
-      translate,
-    );
-    if (!proceed) {
-      return;
-    }
     await doRescan();
     addLastSnackbar(
       translate('sync.rescan-started') as string,
@@ -299,10 +299,15 @@ const SyncReport: React.FunctionComponent<SyncReportProps> = ({
   const sub = !netInfo.isConnected
     ? (translate('sync.offline') as string)
     : synced
-      ? fill(translate('sync.both-at') as string, {
-          tip: formatInteger(serverTip),
-        })
-      : fill(translate('sync.at') as string, {
+      ? fill(
+          translate(
+            lastKnown ? 'sync.both-at-known' : 'sync.both-at',
+          ) as string,
+          {
+            tip: formatInteger(serverTip),
+          },
+        )
+      : fill(translate(lastKnown ? 'sync.at-known' : 'sync.at') as string, {
           wallet: formatInteger(h.wallet),
           tip: formatInteger(serverTip),
         });
@@ -476,6 +481,7 @@ const SyncReport: React.FunctionComponent<SyncReportProps> = ({
       />
 
       <ScrollView
+        keyboardShouldPersistTaps="handled"
         {...edges}
         testID="syncreport.scroll-view"
         onTouchStart={() => tip && setTip(false)}
@@ -637,9 +643,12 @@ const SyncReport: React.FunctionComponent<SyncReportProps> = ({
                 fill={CODE_INK}
                 textAnchor="end"
               >
-                {fill(translate('sync.tip-at') as string, {
-                  n: formatInteger(serverTip),
-                })}
+                {fill(
+                  translate(
+                    lastKnown ? 'sync.tip-known' : 'sync.tip-at',
+                  ) as string,
+                  { n: formatInteger(serverTip) },
+                )}
               </SvgText>
             </Svg>
             {/* Over the chart: the wallet's green bar sits on the server's blue one. */}

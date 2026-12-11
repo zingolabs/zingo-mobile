@@ -8,12 +8,15 @@ import AppSheetModal, { SheetScrollView } from '@ui/primitives/AppSheetModal';
 import Text from '@ui/primitives/Text';
 import SearchField from '@ui/widgets/SearchField';
 import TitleBar from '@ui/widgets/TitleBar';
+import Tag from '@ui/widgets/Tag';
 import { XIcon } from '@ui/primitives/Icons/XIcon';
 import { CheckIcon } from '@ui/primitives/Icons/CheckIcon';
 
 export type SelectBottomSheetItem = {
   label: string;
   value: string;
+  /** A word shown after the label, as "Recommended". */
+  tag?: string;
 };
 
 type SelectBottomSheetProps = {
@@ -92,12 +95,23 @@ const SelectBottomSheet = forwardRef<BottomSheetModal, SelectBottomSheetProps>(
             paddingVertical: 14,
           }}
         >
-          <Text
-            variant={selected ? 'bodyStrong' : 'body'}
-            tone={selected ? 'accent' : 'default'}
+          <View
+            style={{
+              flex: 1,
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space8,
+            }}
           >
-            {item.label}
-          </Text>
+            <Text
+              variant={selected ? 'bodyStrong' : 'body'}
+              tone={selected ? 'accent' : 'default'}
+              style={{ flexShrink: 1 }}
+            >
+              {item.label}
+            </Text>
+            {!!item.tag && <Tag tone="accent">{item.tag}</Tag>}
+          </View>
           {selected && <CheckIcon size={iconSizeSm} color={colors.fgAccent} />}
         </Pressable>
       );
@@ -144,11 +158,7 @@ const SelectBottomSheet = forwardRef<BottomSheetModal, SelectBottomSheetProps>(
         }
       >
         {searchable ? (
-          <SheetScrollView
-            testID={testID}
-            keyboardShouldPersistTaps="handled"
-            style={{ flex: 1 }}
-          >
+          <SheetScrollView testID={testID} keyboardShouldPersistTaps="handled">
             {rows}
           </SheetScrollView>
         ) : (

@@ -69,3 +69,22 @@ export function quoteBindsAddress({
     boundAddress
   );
 }
+
+/**
+ * Whether the committed order uses the wallet's ZIP-320 address the quote
+ * carried. An order that names a new unified address on the wallet's side
+ * leaves it free, and reserving one nothing can pay would burn a refund index.
+ */
+export function orderNamesEphemeral({
+  isOutbound,
+  quoted,
+  ordered,
+}: {
+  isOutbound: boolean;
+  quoted: { sourceAddress: string; destinationAddress: string };
+  ordered: { sourceAddress: string; destinationAddress: string };
+}): boolean {
+  return isOutbound
+    ? ordered.sourceAddress === quoted.sourceAddress
+    : ordered.destinationAddress === quoted.destinationAddress;
+}

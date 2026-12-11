@@ -7,11 +7,11 @@
 
 let mockFile: string | null = null;
 
-jest.mock('react-native-fs', () => ({
-  DocumentDirectoryPath: '/settings-test',
-  exists: jest.fn(async () => mockFile !== null),
-  readFile: jest.fn(async () => mockFile as string),
-  writeFile: jest.fn(async (_path: string, contents: string) => {
+jest.mock('@app/services/appFiles', () => ({
+  readAppFile: jest.fn(async () =>
+    mockFile === null ? { kind: 'missing' } : { kind: 'text', text: mockFile },
+  ),
+  writeAppFile: jest.fn(async (_name: string, contents: string) => {
     mockFile = contents;
   }),
 }));
@@ -20,6 +20,12 @@ jest.mock('@app/uris', () => ({
   serverUris: () => [
     { uri: 'https://mainnet.example:9067', chainName: 'main' },
   ],
+}));
+
+// No wallet is active: the settings read and write the file alone.
+jest.mock('@app/walletBackend/utils/walletStore', () => ({
+  activeWalletEntry: jest.fn(async () => ({ kind: 'none' })),
+  updateWalletMeta: jest.fn(),
 }));
 
 import SettingsFileImpl from '@app/services/SettingsFileImpl';

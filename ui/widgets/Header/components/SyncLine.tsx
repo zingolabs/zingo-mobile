@@ -1,5 +1,5 @@
 /* eslint-disable react-native/no-inline-styles */
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
@@ -25,13 +25,27 @@ import Pressable from '@ui/primitives/Pressable';
 import { Route, ServerType, TranslateType } from '@app/AppState';
 import NetInfoType from '@app/AppState/types/NetInfoType';
 import { useSyncFreshness } from '@app/hooks/lastSynced';
+import { useNowMs } from '@app/hooks/useNowMs';
 import { isFallingBehind } from '@app/walletBackend/utils/syncFreshness';
 import Text from '@ui/primitives/Text';
-import { CARD_MARGIN_TOP } from './PriceRow';
 import { CloudDownloadIcon } from '@ui/primitives/Icons/CloudDownloadIcon';
+import { ServerHealthView } from '@app/services/serverHealthMonitor';
+import { showServerHealth } from '@app/services/showServerHealth';
+import { hostOf as hostOfUri } from '@screens/Server/useCustomServer';
+import { isOurServer } from '@app/uris/serverUris';
 
 type SyncState =
-  'noInternet' | 'offline' | 'starting' | 'syncing' | 'behind' | 'synced';
+  | 'opening'
+  | 'noInternet'
+  | 'offline'
+  | 'starting'
+  | 'syncing'
+  | 'behind'
+  | 'synced'
+  | 'serverSlow'
+  | 'serverDown'
+  | 'serverUnusable'
+  | 'defaultBack';
 
 const MINUTE_MS = 60 * 1000;
 
@@ -52,6 +66,38 @@ const hostOf = (server: ServerType): string =>
   server.kind === 'remote'
     ? server.uri.replace(/^[a-z]+:\/\//i, '').replace(/[:/].*$/, '')
     : '';
+
+/** The dot of a wallet being opened, beating in the syncing yellow. */
+function OpeningDot({ color }: { color: string }) {
+  const beat = useSharedValue(1);
+  useEffect(() => {
+    beat.value = withRepeat(
+      withTiming(0.25, {
+        duration: 900,
+        easing: Easing.inOut(Easing.ease),
+        reduceMotion: ReduceMotion.System,
+      }),
+      -1,
+      true,
+    );
+    return () => cancelAnimation(beat);
+  }, [beat]);
+  const style = useAnimatedStyle(() => ({ opacity: beat.value }));
+  return (
+    <Animated.View
+      testID="header.sync-opening"
+      style={[
+        {
+          width: 7,
+          height: 7,
+          borderRadius: radiusPill,
+          backgroundColor: color,
+        },
+        style,
+      ]}
+    />
+  );
+}
 
 /** A 12 pt ring turning while the first connection is made. */
 function Spinner({ track, arc }: { track: string; arc: string }) {
@@ -92,7 +138,11 @@ function Spinner({ track, arc }: { track: string; arc: string }) {
  * with a green dot, connecting with a spinner, syncing with a yellow bar.
  * How old the balance is shows only when the wallet stopped keeping up: no
  * internet, Offline, or a sync that falls behind the tip. Mobile data is
- * added at the end. Tapping it opens the Sync report.
+ * added at the end. While the server works, the line names it only when it
+ * is Zingo's own, and never beside the sync bar. Tapping it opens the Sync
+ * report, the Server screen when Offline, or, while the server is slow or
+ * down, the server health sheet. When the default server works again it says
+ * so, and a tap asks whether to go back.
  */
 export default function SyncLine({
   server,
@@ -100,6 +150,9 @@ export default function SyncLine({
   percentage,
   syncInProgress,
   translate,
+  opening,
+  health,
+  onDefaultBack,
 }: {
   server: ServerType;
   netInfo: NetInfoType;
@@ -107,6 +160,11 @@ export default function SyncLine({
   percentage: number;
   syncInProgress: boolean;
   translate: (key: string) => TranslateType;
+  /** The wallet being opened in place, '' when none is. */
+  opening: string;
+  health: ServerHealthView;
+  /** Asks whether to go back to the default server. */
+  onDefaultBack: () => void;
 }) {
   const navigation = useNavigation<WalletNavigation>();
   const { colors } = useTheme();
@@ -114,19 +172,29 @@ export default function SyncLine({
   const freshness = useSyncFreshness();
   /** Never wider than the screen inside its gutters; the words give way. */
   const maxWidth = useWindowDimensions().width - 2 * space20;
-  const [nowMs, setNowMs] = useState<number>(Date.now());
+  const nowMs = useNowMs();
 
-  const state: SyncState = !netInfo.isConnected
-    ? 'noInternet'
-    : server.kind === 'offline'
-      ? 'offline'
-      : percentage === 0
-        ? 'starting'
-        : syncInProgress
-          ? 'syncing'
-          : isFallingBehind(freshness, nowMs)
-            ? 'behind'
-            : 'synced';
+  const state: SyncState = opening
+    ? 'opening'
+    : !netInfo.isConnected
+      ? 'noInternet'
+      : server.kind === 'offline'
+        ? 'offline'
+        : health.level === 'down'
+          ? 'serverDown'
+          : health.level === 'unusable'
+            ? 'serverUnusable'
+            : health.level === 'slow'
+              ? 'serverSlow'
+              : health.defaultBack
+                ? 'defaultBack'
+                : percentage === 0
+                  ? 'starting'
+                  : syncInProgress
+                    ? 'syncing'
+                    : isFallingBehind(freshness, nowMs)
+                      ? 'behind'
+                      : 'synced';
   const metered =
     !!netInfo.isConnected &&
     (netInfo.type === NetInfoStateType.cellular ||
@@ -135,11 +203,6 @@ export default function SyncLine({
   const showMetered =
     metered &&
     (state === 'synced' || state === 'syncing' || state === 'starting');
-
-  useEffect(() => {
-    const timer = setInterval(() => setNowMs(Date.now()), 30 * 1000);
-    return () => clearInterval(timer);
-  }, []);
 
   /** The last moment the wallet was at the tip, which only stops moving when it falls behind. */
   const lastSynced = freshness.caughtUpAtMs;
@@ -155,6 +218,19 @@ export default function SyncLine({
       {text}
     </Text>
   );
+  /** Zingo's own server is named while it works, any other only when it fails. */
+  const ours = server.kind === 'remote' && isOurServer(server.uri);
+  const named = (head: React.ReactNode): React.ReactNode =>
+    ours ? (
+      <>
+        {`${hostOf(server)} · `}
+        {head}
+      </>
+    ) : (
+      head
+    );
+  const namedLabel = (text: string): string =>
+    ours ? `${hostOf(server)} · ${text}` : text;
   /** What the line says, the strong part first; " · " and the age follow. */
   const aged = (head: React.ReactNode): React.ReactNode => (
     <>
@@ -167,6 +243,14 @@ export default function SyncLine({
   let words: React.ReactNode;
   let label: string;
   switch (state) {
+    case 'opening':
+      lead = <OpeningDot color={colors.fgSyncing} />;
+      words = strong(
+        t('wallets.opening').replace('{name}', opening),
+        colors.fgSyncing,
+      );
+      label = t('wallets.opening').replace('{name}', opening);
+      break;
     case 'noInternet':
       lead = <CloudDownloadIcon size={iconSizeSm} color={colors.fgWarning} />;
       words = aged(strong(t('header.sync-no-internet'), colors.fgWarning));
@@ -200,13 +284,17 @@ export default function SyncLine({
           }}
         />
       );
-      words = aged(strong(t('header.sync-behind'), colors.fgWarning));
-      label = [t('header.sync-behind'), balanceAge].filter(Boolean).join('. ');
+      words = named(aged(strong(t('header.sync-behind'), colors.fgWarning)));
+      label = [namedLabel(t('header.sync-behind')), balanceAge]
+        .filter(Boolean)
+        .join('. ');
       break;
     case 'starting':
       lead = <Spinner track={colors.sheetHandle} arc={colors.fgMuted} />;
-      words = t('header.sync-connecting').replace('{host}', hostOf(server));
-      label = t('header.sync-connecting').replace('{host}', hostOf(server));
+      words = ours
+        ? t('header.sync-connecting').replace('{host}', hostOf(server))
+        : t('server.connecting');
+      label = words as string;
       break;
     case 'syncing':
       lead = (
@@ -229,6 +317,7 @@ export default function SyncLine({
           />
         </View>
       );
+      /** The bar and the percentage say enough: no server name here. */
       words = strong(
         t('header.sync-syncing').replace('{n}', String(Math.floor(percentage))),
         colors.fgSyncing,
@@ -238,6 +327,40 @@ export default function SyncLine({
         String(Math.floor(percentage)),
       );
       break;
+    case 'serverSlow':
+    case 'serverDown':
+    case 'serverUnusable':
+    case 'defaultBack': {
+      const key = {
+        serverSlow: 'header.sync-server-slow',
+        serverDown: 'header.sync-server-down',
+        serverUnusable: 'header.sync-server-unusable',
+        defaultBack: 'header.sync-server-back',
+      }[state];
+      const said = t(key).replace(
+        '{host}',
+        state === 'defaultBack' ? hostOfUri(health.defaultUri) : hostOf(server),
+      );
+      lead = (
+        <View
+          testID={`header.sync-${state}`}
+          style={{
+            width: 7,
+            height: 7,
+            borderRadius: radiusPill,
+            backgroundColor:
+              state === 'serverSlow'
+                ? colors.fgWarning
+                : state === 'defaultBack'
+                  ? colors.fgAccent
+                  : colors.fgDanger,
+          }}
+        />
+      );
+      words = said;
+      label = said;
+      break;
+    }
     default:
       lead = (
         <View
@@ -250,9 +373,29 @@ export default function SyncLine({
           }}
         />
       );
-      words = t('header.sync-synced');
-      label = t('header.sync-synced');
+      words = named(t('header.sync-synced'));
+      label = namedLabel(t('header.sync-synced'));
   }
+
+  const serverState =
+    state === 'serverSlow' ||
+    state === 'serverDown' ||
+    state === 'serverUnusable';
+  /** Offline has no sync to report on: the way out of it is the Server screen. */
+  const onPress = serverState
+    ? showServerHealth
+    : state === 'defaultBack'
+      ? onDefaultBack
+      : state === 'offline'
+        ? () => navigation.navigate(Route.Server)
+        : () => navigation.navigate(Route.SyncReport);
+  const action = serverState
+    ? t('header.sync-open-health')
+    : state === 'defaultBack'
+      ? ''
+      : state === 'offline'
+        ? t('header.sync-open-server')
+        : t('header.sync-open-report');
 
   return (
     <Pressable
@@ -262,18 +405,16 @@ export default function SyncLine({
       accessibilityLabel={[
         label,
         showMetered ? t('header.sync-mobile-data') : '',
-        t('header.sync-open-report'),
+        action,
       ]
         .filter(Boolean)
         .join('. ')}
-      onPress={() => navigation.navigate(Route.SyncReport)}
+      onPress={onPress}
       style={{
         flexDirection: 'row',
         alignItems: 'center',
         minHeight: 28,
         maxWidth,
-        /** The price card sits this far below; the same above centres the line. */
-        marginTop: CARD_MARGIN_TOP,
         paddingHorizontal: 12,
         borderRadius: radiusPill,
       }}

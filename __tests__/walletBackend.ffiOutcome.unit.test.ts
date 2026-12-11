@@ -21,7 +21,7 @@ jest.mock('@app/RPCModule', () => {
 });
 
 import RPCModule from '@app/RPCModule';
-import { FfiResult } from '@app/walletBackend/ffi';
+import { FfiResult, toFfiError } from '@app/walletBackend/ffi';
 import {
   createNewWallet,
   loadExistingWallet,
@@ -70,12 +70,12 @@ describe('init family wrappers pass resolutions through and type rejections', ()
     // A rejection carrying a ZingolibError variant name surfaces typed.
     bridge[bridgeMethod].mockRejectedValueOnce(
       Object.assign(new Error('Error: could not initialize'), {
-        code: 'Init',
+        code: 'Initialization',
       }),
     );
     await expect(call()).resolves.toEqual({
       ok: false,
-      error: { code: 'Init', message: 'Error: could not initialize' },
+      error: { code: 'Initialization', message: 'Error: could not initialize' },
     });
 
     // A rejection without a recognized code maps to 'Unknown'.
@@ -247,5 +247,31 @@ describe('read getter rejections are contained and reported, never sniffed', () 
 
     expect(onError).not.toHaveBeenCalled();
     expect(config.onZingolibVersionChanged).toHaveBeenCalledWith('error-1.2.3');
+  });
+});
+
+describe('a failed transmission rejects under its own code', () => {
+  it('Tests that a Transmission rejection keeps its code when the bridge rejects a failed transmission.', () => {
+    const rejection = Object.assign(new Error('Transmission error. refused'), {
+      code: 'Transmission',
+    });
+    expect(toFfiError(rejection)).toEqual({
+      code: 'Transmission',
+      message: 'Transmission error. refused',
+    });
+  });
+});
+
+describe('a node reject crosses in the userInfo', () => {
+  it('Tests that a Transmission rejection carries the node reject when the bridge puts it in the userInfo.', () => {
+    const rejection = Object.assign(new Error('code -25: Bad TX'), {
+      code: 'Transmission',
+      userInfo: { rejectCode: -25, rejectReason: 'Bad TX' },
+    });
+    expect(toFfiError(rejection)).toEqual({
+      code: 'Transmission',
+      message: 'code -25: Bad TX',
+      reject: { code: -25, reason: 'Bad TX' },
+    });
   });
 });

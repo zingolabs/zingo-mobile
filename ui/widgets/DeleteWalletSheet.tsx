@@ -1,8 +1,9 @@
 /* eslint-disable react-native/no-inline-styles */
-import React, { forwardRef, useCallback, useRef } from 'react';
+import React, { forwardRef, useCallback, useEffect, useRef } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, {
   Easing,
+  ReduceMotion,
   cancelAnimation,
   runOnJS,
   useAnimatedStyle,
@@ -23,12 +24,13 @@ import {
 } from '@app/theme';
 import { duration, ease } from '@app/theme/motion';
 import { TranslateType } from '@app/AppState';
-import { DeleteWalletContext } from '@app/AppState/types/DeleteWalletContext';
+import { DeleteWalletContext } from '@app/wallet/types';
 import Text from '@ui/primitives/Text';
 import AppSheetModal, { SheetFooter } from '@ui/primitives/AppSheetModal';
 import Button, { BUTTON_HEIGHT } from '@ui/primitives/Button';
 import { TriangleAlert } from '@ui/primitives/Icons/TriangleAlert';
 import { useCompact } from '@app/hooks/useCompact';
+import Banner from '@ui/widgets/Banner';
 
 type DeleteWalletSheetProps = {
   context: DeleteWalletContext;
@@ -49,6 +51,9 @@ const DeleteWalletSheet = forwardRef<BottomSheetModal, DeleteWalletSheetProps>(
     const progress = useSharedValue(0);
     const pulse = useSharedValue(1);
     const done = useRef(false);
+    const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+    useEffect(() => () => clearTimeout(settle.current), []);
 
     const dismiss = useCallback(() => {
       (ref as React.RefObject<BottomSheetModal>)?.current?.dismiss();
@@ -63,7 +68,7 @@ const DeleteWalletSheet = forwardRef<BottomSheetModal, DeleteWalletSheetProps>(
         withTiming(0.97, { duration: PULSE_MS / 2, easing: ease.spring }),
         withTiming(1, { duration: PULSE_MS / 2, easing: ease.spring }),
       );
-      setTimeout(() => {
+      settle.current = setTimeout(() => {
         dismiss();
         onConfirmed();
       }, SETTLE_MS);
@@ -77,7 +82,11 @@ const DeleteWalletSheet = forwardRef<BottomSheetModal, DeleteWalletSheetProps>(
       const remaining = duration.hold * (1 - progress.value);
       progress.value = withTiming(
         1,
-        { duration: remaining, easing: Easing.linear },
+        {
+          duration: remaining,
+          easing: Easing.linear,
+          reduceMotion: ReduceMotion.Never,
+        },
         finished => {
           if (finished) {
             runOnJS(complete)();
@@ -116,13 +125,7 @@ const DeleteWalletSheet = forwardRef<BottomSheetModal, DeleteWalletSheetProps>(
       transform: [{ scale: pulse.value }],
     }));
 
-    const sub = translate(
-      context === 'import'
-        ? 'deletesheet.import-sub'
-        : context === 'create'
-          ? 'deletesheet.create-sub'
-          : 'deletesheet.replace-sub',
-    ) as string;
+    const { sub, warning } = context;
 
     return (
       <AppSheetModal ref={ref} onDismiss={reset}>
@@ -151,13 +154,7 @@ const DeleteWalletSheet = forwardRef<BottomSheetModal, DeleteWalletSheetProps>(
             variant="bodyStrong"
             style={{ marginTop: space16, textAlign: 'center' }}
           >
-            {
-              translate(
-                context === 'replace'
-                  ? 'deletesheet.replace-title'
-                  : 'deletesheet.title',
-              ) as string
-            }
+            {translate('deletesheet.title') as string}
           </Text>
           <Text
             variant="caption"
@@ -166,6 +163,11 @@ const DeleteWalletSheet = forwardRef<BottomSheetModal, DeleteWalletSheetProps>(
           >
             {sub}
           </Text>
+          {!!warning && (
+            <View style={{ alignSelf: 'stretch', marginTop: gap(space16) }}>
+              <Banner tone="warning" title={warning} />
+            </View>
+          )}
           <Animated.View style={[{ alignSelf: 'stretch' }, holdStyle]}>
             <Pressable
               testID="deletesheet.hold"
@@ -199,13 +201,7 @@ const DeleteWalletSheet = forwardRef<BottomSheetModal, DeleteWalletSheetProps>(
                 ]}
               />
               <Text variant="button">
-                {
-                  translate(
-                    context === 'replace'
-                      ? 'deletesheet.hold-replace'
-                      : 'deletesheet.hold',
-                  ) as string
-                }
+                {translate('deletesheet.hold') as string}
               </Text>
             </Pressable>
           </Animated.View>

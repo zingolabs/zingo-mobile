@@ -1,6 +1,5 @@
 import { SendJsonToTypeType, ServerType } from '@app/AppState';
 import { WalletBackendConfig, isOffline } from './config/WalletBackendConfig';
-import { RPCPerformanceLevelEnum } from './enums/RPCPerformanceLevelEnum';
 import { DataService } from './modules/DataService';
 import { MixnetCoordinator } from './modules/MixnetCoordinator';
 import { SyncCoordinator } from './modules/SyncCoordinator';
@@ -8,7 +7,6 @@ import {
   SwapDepositArgs,
   TransactionService,
 } from './modules/TransactionService';
-import { WalletLifecycleService } from './modules/WalletLifecycleService';
 
 // Wires the sub-services together and exposes one API to LoadedApp.
 export default class WalletBackend {
@@ -16,7 +14,6 @@ export default class WalletBackend {
   private dataService: DataService;
   private syncCoordinator: SyncCoordinator;
   private transactionService: TransactionService;
-  private walletLifecycle: WalletLifecycleService;
   private mixnetCoordinator: MixnetCoordinator;
   // Whether the mixnet is currently armed for a connected session. Not a
   // one-shot latch: the transport follows connectivity in both directions.
@@ -33,16 +30,12 @@ export default class WalletBackend {
       config.startMixnetTransport,
       config.onMixnetViewChanged,
       config.stopMixnetTransport,
+      config.takeMixnetProxyDeath,
     );
-    this.dataService.onSyncError = async () => {
-      await this.syncCoordinator.clearTimers();
-      await this.syncCoordinator.configure();
-    };
     this.transactionService = new TransactionService(
       config,
       this.syncCoordinator,
     );
-    this.walletLifecycle = new WalletLifecycleService(this.syncCoordinator);
   }
 
   // The go-online / go-offline moment: the mixnet's lifetime follows the
@@ -131,15 +124,17 @@ export default class WalletBackend {
     }
     return this.mixnetCoordinator.reenable();
   }
+  /**
+   * A reopened wallet is a new client, born without the mixnet, and
+   * `configure` will not arm a session it already counts as armed.
+   */
+  walletReopened() {
+    if (this.config.mixnetSupported && this.mixnetOnline) {
+      this.mixnetCoordinator.reenable();
+    }
+  }
   stopMixnetPolling() {
     this.mixnetCoordinator.stop();
-  }
-
-  async changeWallet() {
-    return this.walletLifecycle.changeWallet();
-  }
-  async restoreBackup(replace: boolean) {
-    return this.walletLifecycle.restoreBackup(replace);
   }
 
   async getWalletVersion() {
@@ -163,9 +158,5 @@ export default class WalletBackend {
   // Mutates the shared config so every sub-service reads the new server.
   setServer(server: ServerType) {
     this.config.server = server;
-  }
-
-  setPerformanceLevel(performanceLevel: RPCPerformanceLevelEnum) {
-    this.config.performanceLevel = performanceLevel;
   }
 }

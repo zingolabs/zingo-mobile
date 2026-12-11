@@ -42,33 +42,36 @@ exports[`Confirm - snapshots Confirm privacy off 1`] = `
             {
               "alignItems": "center",
               "height": 57,
-              "justifyContent": "center",
-              "paddingTop": 12,
+              "paddingTop": 16,
             }
           }
-        />
+        >
+          <View
+            style={
+              {
+                "height": 25,
+                "justifyContent": "center",
+              }
+            }
+          />
+        </View>
       </View>
       <View
         style={
           {
-            "left": 0,
-            "paddingBottom": 11.5,
-            "paddingLeft": 20,
-            "paddingRight": 11.5,
+            "alignItems": "center",
+            "flexDirection": "row",
+            "gap": 14,
+            "paddingRight": 20,
             "paddingTop": 16,
             "position": "absolute",
+            "right": 0,
             "top": 0,
           }
         }
       >
         <View
-          style={
-            {
-              "alignItems": "center",
-              "flexDirection": "row",
-              "gap": 14,
-            }
-          }
+          collapsable={false}
         >
           <View
             accessibilityLabel="text translated"
@@ -116,79 +119,6 @@ exports[`Confirm - snapshots Confirm privacy off 1`] = `
               ]
             }
             testID="header.drawmenu"
-          />
-        </View>
-      </View>
-      <View
-        style={
-          [
-            {},
-            {
-              "padding": 13,
-              "position": "absolute",
-              "right": 0,
-              "top": 0,
-            },
-          ]
-        }
-      >
-        <View
-          style={
-            {
-              "alignItems": "center",
-              "flexDirection": "row",
-              "gap": 14,
-            }
-          }
-        >
-          <View
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            hitSlop={
-              {
-                "bottom": 10,
-                "left": 10,
-                "right": 10,
-                "top": 10,
-              }
-            }
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              [
-                {
-                  "marginRight": 5,
-                  "marginTop": 4.5,
-                },
-                {},
-              ]
-            }
-            testID="header.messages"
           />
         </View>
       </View>
@@ -336,20 +266,20 @@ exports[`Confirm - snapshots Confirm privacy off 1`] = `
       </View>
     </View>
     <View
-      collapsable={false}
-      onLayout={[Function]}
       style={
-        {
-          "flexGrow": 1,
-        }
+        [
+          {},
+          null,
+        ]
       }
     >
       <View
+        collapsable={false}
+        onLayout={[Function]}
         style={
-          [
-            {},
-            null,
-          ]
+          {
+            "flexGrow": 1,
+          }
         }
       >
         <View
@@ -436,21 +366,7 @@ exports[`Confirm - snapshots Confirm privacy off 1`] = `
               }
             }
           >
-            <Text
-              maxFontSizeMultiplier={2}
-              style={
-                {
-                  "color": "#c3c3c3",
-                  "fontFamily": "Menlo",
-                  "fontSize": 13,
-                  "fontWeight": "400",
-                  "lineHeight": 18,
-                }
-              }
-            >
-              UA-123...567890
-            </Text>
-             · text translated
+            text translated
           </Text>
           <Text
             maxFontSizeMultiplier={1.3}
@@ -859,6 +775,40 @@ memo10
         }
       }
     >
+      <View
+        pointerEvents="none"
+        style={
+          [
+            {
+              "height": 24,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": -24,
+            },
+            {},
+          ]
+        }
+      >
+        <View
+          colors={
+            [
+              "#03112400",
+              "#031124",
+            ]
+          }
+          pointerEvents="none"
+          style={
+            {
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            }
+          }
+        />
+      </View>
       <View>
         <View
           style={
@@ -1048,33 +998,36 @@ exports[`Confirm - snapshots Confirm privacy on 1`] = `
             {
               "alignItems": "center",
               "height": 57,
-              "justifyContent": "center",
-              "paddingTop": 12,
+              "paddingTop": 16,
             }
           }
-        />
+        >
+          <View
+            style={
+              {
+                "height": 25,
+                "justifyContent": "center",
+              }
+            }
+          />
+        </View>
       </View>
       <View
         style={
           {
-            "left": 0,
-            "paddingBottom": 11.5,
-            "paddingLeft": 20,
-            "paddingRight": 11.5,
+            "alignItems": "center",
+            "flexDirection": "row",
+            "gap": 14,
+            "paddingRight": 20,
             "paddingTop": 16,
             "position": "absolute",
+            "right": 0,
             "top": 0,
           }
         }
       >
         <View
-          style={
-            {
-              "alignItems": "center",
-              "flexDirection": "row",
-              "gap": 14,
-            }
-          }
+          collapsable={false}
         >
           <View
             accessibilityLabel="text translated"
@@ -1122,79 +1075,6 @@ exports[`Confirm - snapshots Confirm privacy on 1`] = `
               ]
             }
             testID="header.drawmenu"
-          />
-        </View>
-      </View>
-      <View
-        style={
-          [
-            {},
-            {
-              "padding": 13,
-              "position": "absolute",
-              "right": 0,
-              "top": 0,
-            },
-          ]
-        }
-      >
-        <View
-          style={
-            {
-              "alignItems": "center",
-              "flexDirection": "row",
-              "gap": 14,
-            }
-          }
-        >
-          <View
-            accessibilityState={
-              {
-                "busy": undefined,
-                "checked": undefined,
-                "disabled": undefined,
-                "expanded": undefined,
-                "selected": undefined,
-              }
-            }
-            accessibilityValue={
-              {
-                "max": undefined,
-                "min": undefined,
-                "now": undefined,
-                "text": undefined,
-              }
-            }
-            accessible={true}
-            collapsable={false}
-            focusable={true}
-            hitSlop={
-              {
-                "bottom": 10,
-                "left": 10,
-                "right": 10,
-                "top": 10,
-              }
-            }
-            onBlur={[Function]}
-            onClick={[Function]}
-            onFocus={[Function]}
-            onResponderGrant={[Function]}
-            onResponderMove={[Function]}
-            onResponderRelease={[Function]}
-            onResponderTerminate={[Function]}
-            onResponderTerminationRequest={[Function]}
-            onStartShouldSetResponder={[Function]}
-            style={
-              [
-                {
-                  "marginRight": 5,
-                  "marginTop": 4.5,
-                },
-                {},
-              ]
-            }
-            testID="header.messages"
           />
         </View>
       </View>
@@ -1342,20 +1222,20 @@ exports[`Confirm - snapshots Confirm privacy on 1`] = `
       </View>
     </View>
     <View
-      collapsable={false}
-      onLayout={[Function]}
       style={
-        {
-          "flexGrow": 1,
-        }
+        [
+          {},
+          null,
+        ]
       }
     >
       <View
+        collapsable={false}
+        onLayout={[Function]}
         style={
-          [
-            {},
-            null,
-          ]
+          {
+            "flexGrow": 1,
+          }
         }
       >
         <View
@@ -1442,21 +1322,7 @@ exports[`Confirm - snapshots Confirm privacy on 1`] = `
               }
             }
           >
-            <Text
-              maxFontSizeMultiplier={2}
-              style={
-                {
-                  "color": "#c3c3c3",
-                  "fontFamily": "Menlo",
-                  "fontSize": 13,
-                  "fontWeight": "400",
-                  "lineHeight": 18,
-                }
-              }
-            >
-              UA-123...567890
-            </Text>
-             · text translated
+            text translated
           </Text>
           <Text
             maxFontSizeMultiplier={1.3}
@@ -1865,6 +1731,40 @@ memo10
         }
       }
     >
+      <View
+        pointerEvents="none"
+        style={
+          [
+            {
+              "height": 24,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": -24,
+            },
+            {},
+          ]
+        }
+      >
+        <View
+          colors={
+            [
+              "#03112400",
+              "#031124",
+            ]
+          }
+          pointerEvents="none"
+          style={
+            {
+              "bottom": 0,
+              "left": 0,
+              "position": "absolute",
+              "right": 0,
+              "top": 0,
+            }
+          }
+        />
+      </View>
       <View>
         <View
           style={

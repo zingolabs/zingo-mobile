@@ -7,9 +7,9 @@ import {
   InfoType,
   ZecPriceType,
 } from '@app/AppState';
-import TotalBalanceClass from '@app/AppState/classes/TotalBalanceClass';
-import UnifiedAddressClass from '@app/AppState/classes/UnifiedAddressClass';
-import TransparentAddressClass from '@app/AppState/classes/TransparentAddressClass';
+import { TotalBalanceClass } from '@app/wallet/classes';
+import { UnifiedAddressClass } from '@app/wallet/classes';
+import { TransparentAddressClass } from '@app/wallet/classes';
 import AddressBookFileClass from '@app/AppState/classes/AddressBookFileClass';
 import { RPCAddressScopeEnum } from '@app/walletBackend/enums/RPCAddressScopeEnum';
 import { RPCMixnetIndicatorEnum } from '@app/walletBackend/enums/RPCMixnetIndicatorEnum';
@@ -18,6 +18,8 @@ import { deriveMixnetView } from '@app/walletBackend/transforms/mixnetView';
 export const mockZecPrice: ZecPriceType = {
   zecPrice: 33.75,
   date: 1_700_000_000_000,
+  currency: 'USD',
+  usd: 33.75,
 };
 
 export const mockInfo = {

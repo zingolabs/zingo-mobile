@@ -6,7 +6,12 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import {
+  GestureResponderEvent,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 /** What a tooltip asks its host to draw, and how to tell it the bubble closed. */
 export type TooltipSpec = {
@@ -26,19 +31,26 @@ type TooltipHostValue = {
   hide: (owner: object) => void;
 };
 
+/** How far a finger travels before the touch counts as a drag. */
+const DRAG_SLOP = 10;
+
 export const TooltipHostContext = createContext<TooltipHostValue | null>(null);
 
 /**
  * The layer a screen's tooltips open in: over everything else in the
- * screen, closed by a tap anywhere. It sits inside the panel or sheet it
+ * screen, closed by a tap or a drag anywhere. The bubble is placed once, so
+ * a scroll would leave it beside the wrong row. It sits inside the panel or sheet it
  * serves, so it moves with it: an icon measured against it keeps its true
  * place even while the sheet slides, since Reanimated's transforms, which
  * the layout tree does not see, move the host and the icon alike.
  */
 export default function TooltipHost({
   children,
+  center = false,
 }: {
   children: React.ReactNode;
+  /** Centres the content vertically in the room the host fills. */
+  center?: boolean;
 }) {
   const hostRef = useRef<View>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -58,6 +70,18 @@ export default function TooltipHost({
     apply(null);
     current?.onClose();
   }, [apply]);
+
+  const touchAt = useRef({ x: 0, y: 0 });
+  const touchStarted = (e: GestureResponderEvent) => {
+    touchAt.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
+  };
+  const touchMoved = (e: GestureResponderEvent) => {
+    const dx = e.nativeEvent.pageX - touchAt.current.x;
+    const dy = e.nativeEvent.pageY - touchAt.current.y;
+    if (Math.hypot(dx, dy) > DRAG_SLOP) {
+      dismiss();
+    }
+  };
 
   const value = useMemo<TooltipHostValue>(
     () => ({
@@ -85,7 +109,11 @@ export default function TooltipHost({
       <View
         ref={hostRef}
         collapsable={false}
-        style={{ flexGrow: 1 }}
+        style={
+          center ? { flexGrow: 1, justifyContent: 'center' } : { flexGrow: 1 }
+        }
+        onTouchStart={spec ? touchStarted : undefined}
+        onTouchMove={spec ? touchMoved : undefined}
         onLayout={e =>
           setSize({
             width: e.nativeEvent.layout.width,

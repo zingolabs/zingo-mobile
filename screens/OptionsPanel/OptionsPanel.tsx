@@ -13,6 +13,8 @@ import { MessagesIcon as BoltIcon } from '@ui/primitives/Icons/BoltIcon';
 import XSocial from '../../assets/img/options/x.svg';
 import Github from '../../assets/img/options/github.svg';
 import Mail from '../../assets/img/options/mail.svg';
+import { useScrollEdges } from '@ui/widgets/ScrollEdges';
+import { TourTarget } from '@app/context/spotlightTour';
 
 export type OptionsPanelAction = {
   /** Unique key for the action (typically a MenuItemEnum value). */
@@ -51,7 +53,7 @@ export type OptionsPanelProps = {
   onLinkCopied?: (url: string) => void;
   /** Triggered by the triple-chevron close button at top-left. */
   onClose: () => void;
-  /** Settings button at top-right, the one way into the Settings screen. */
+  /** Settings button at top-left, the one way into the Settings screen. */
   onSettings?: () => void;
 };
 
@@ -69,6 +71,7 @@ const OptionsPanel: React.FC<OptionsPanelProps> = ({
   onSettings,
 }) => {
   const { colors } = useTheme();
+  const { edges, fades } = useScrollEdges({ surface: 'canvas' });
   /**
    * Four cells fit 12 pt labels in two lines; past 1.3× text (or its
    * simulation in the visual review) the words outgrow them, so two.
@@ -108,6 +111,7 @@ const OptionsPanel: React.FC<OptionsPanelProps> = ({
     () => (
       <Pressable
         kind="icon"
+        testID="optionspanel.close"
         onPress={onClose}
         hitSlop={12}
         style={{ padding: 4 }}
@@ -139,15 +143,10 @@ const OptionsPanel: React.FC<OptionsPanelProps> = ({
           paddingBottom: 8,
         }}
       >
-        {tripleChevron}
-        <View
-          style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Text variant="subtitle">{title}</Text>
-        </View>
-        {/* The Settings door. Balances the chevron column, so the title
-            stays centred whether or not the button is there. */}
-        <View style={{ width: 27, alignItems: 'flex-end' }}>
+        {/* The Settings door, mirrored to the left: the chevrons sit where
+            the Header's menu morphs, at the right. It balances the chevron
+            column, so the title stays centred whether or not it is there. */}
+        <View style={{ width: 33, alignItems: 'flex-start' }}>
           {onSettings && (
             <Pressable
               kind="icon"
@@ -159,10 +158,18 @@ const OptionsPanel: React.FC<OptionsPanelProps> = ({
             </Pressable>
           )}
         </View>
+        <View
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}
+        >
+          <Text variant="subtitle">{title}</Text>
+        </View>
+        {tripleChevron}
       </View>
 
       {/* Grid of actions — 4 columns */}
       <ScrollView
+        keyboardShouldPersistTaps="handled"
+        {...edges}
         contentContainerStyle={{
           paddingTop: 28,
           paddingHorizontal: 8,
@@ -188,37 +195,42 @@ const OptionsPanel: React.FC<OptionsPanelProps> = ({
                 opacity: action.disabled ? 0.35 : 1,
               }}
             >
-              <PressTile
-                style={{
-                  width: 56,
-                  height: 56,
-                  borderRadius: radiusMd,
-                  backgroundColor: colors.bgSurface,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: 6,
-                }}
+              <TourTarget
+                id="seed"
+                active={action.testID === 'menu.walletseedufvk'}
+                style={{ marginBottom: 6 }}
               >
-                {action.icon}
-                {action.badge && (
-                  <View
-                    testID={`${action.testID}.badge`}
-                    pointerEvents="none"
-                    style={{
-                      position: 'absolute',
-                      top: -4,
-                      right: -4,
-                      width: 11,
-                      height: 11,
-                      borderRadius: radiusPill,
-                      borderWidth: 2.5,
-                      borderColor: colors.bgCanvas,
-                      backgroundColor: colors.fgWarning,
-                      boxSizing: 'content-box',
-                    }}
-                  />
-                )}
-              </PressTile>
+                <PressTile
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: radiusMd,
+                    backgroundColor: colors.bgSurface,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {action.icon}
+                  {action.badge && (
+                    <View
+                      testID={`${action.testID}.badge`}
+                      pointerEvents="none"
+                      style={{
+                        position: 'absolute',
+                        top: -4,
+                        right: -4,
+                        width: 11,
+                        height: 11,
+                        borderRadius: radiusPill,
+                        borderWidth: 2.5,
+                        borderColor: colors.bgCanvas,
+                        backgroundColor: colors.fgWarning,
+                        boxSizing: 'content-box',
+                      }}
+                    />
+                  )}
+                </PressTile>
+              </TourTarget>
               <Text
                 variant="caption"
                 numberOfLines={columns === 4 ? 2 : 3}
@@ -230,6 +242,7 @@ const OptionsPanel: React.FC<OptionsPanelProps> = ({
           ))}
         </View>
       </ScrollView>
+      {fades}
 
       {/* Footer: socials */}
       <View style={{ paddingHorizontal: 24, paddingBottom: 24 }}>

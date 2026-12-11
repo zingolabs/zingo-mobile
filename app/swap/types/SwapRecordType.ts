@@ -4,6 +4,7 @@ import { SwapKitProviderEnum } from '@app/swap/enums/SwapKitProviderEnum';
 import { SwapStatusEnum } from '@app/swap/enums/SwapStatusEnum';
 import { TrackingStatusEnum } from '@app/swap/enums/TrackingStatusEnum';
 import { FiatValueBasisType } from './FiatValueBasisType';
+import type { SettledCostType } from './SettledCostType';
 import { ProviderDataType } from './ProviderDataType';
 import { RefundInfoType } from './RefundInfoType';
 import { SwapAssetType } from './SwapAssetType';
@@ -67,7 +68,10 @@ export type SwapRecordType = {
   direction: SwapDirectionEnum;
   /** Per-route opaque identifier echoed back into `/v3/swap`. */
   routeId: string;
-  /** SwapKit-internal id when present (e.g. `transient.swapId`, Flashnet sk-id). */
+  /**
+   * SwapKit's `swapId` for the order. Its public API tracks nothing by it
+   * today, its own tracker does, and support asks for it.
+   */
   swapKitInternalId?: string;
 
   // Assets
@@ -91,6 +95,9 @@ export type SwapRecordType = {
    *  external chain address from which the user pays — the provider also uses
    *  it as the refund target for AML/expiry. */
   sourceAddress: string;
+  /** Where a refund goes when it is not `sourceAddress`: a Maya sale paid
+   *  with a shielded memo names a new unified address of the wallet. */
+  refundAddress?: string;
 
   // Lifecycle
   status: SwapStatusEnum;
@@ -250,6 +257,18 @@ export type SwapRecordType = {
 
   // Fiat-value snapshot at quote time
   fiatValueBasis: FiatValueBasisType;
+  /**
+   * What the swap cost once it completed, from `/track`: the fees charged and
+   * the USD values of the input and the output. The detail shows these over
+   * the quote's estimates. Absent while in flight and on swaps that have not
+   * been tracked since it was kept.
+   */
+  settledCost?: SettledCostType;
+
+  /** Set when the user removed a swap that had made an address of the wallet:
+   *  the record stays as a marker, without its swap ID, so the address still
+   *  reads as a swap's. readAll and every lookup leave it out. */
+  removedAtMs?: number;
 
   // Timestamps (all Unix-ms)
   createdAtMs: number;

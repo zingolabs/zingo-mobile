@@ -1,10 +1,8 @@
-import type { FfiResult } from '@app/walletBackend/ffi';
+import { FfiError, FfiFailure, FfiResult } from '@app/walletBackend/ffi';
 import { RPCShieldType } from '@app/walletBackend/types/RPCShieldType';
 import {
-  SendFailureClass,
   SendFailureText,
   classifySendFailure,
-  retryOnAnotherServer,
   sendFailureText,
 } from './sendFailureTransform';
 import type { SendOutcome } from './sendPermit';
@@ -68,6 +66,17 @@ export const sendStage = (error: string): SendStage =>
       ? 'rejected'
       : 'send';
 
+/**
+ * Where a send stopped, read from the typed rejection: a failed transmission
+ * by its code and whether the node answered it, anything else by its text.
+ */
+export const failureStage = (failure: FfiError): SendStage =>
+  failure.code === 'Transmission'
+    ? failure.reject
+      ? 'rejected'
+      : 'send'
+    : sendStage(failure.message);
+
 /** Now, in the seconds a value transfer's `time` counts in. */
 export const nowSeconds = (): number => Math.floor(Date.now() / 1000);
 
@@ -80,13 +89,10 @@ const txidsOf = (receipt: unknown): string[] =>
         .filter(Boolean)
     : [];
 
-type Attempted =
-  | SendSettlement
-  | { kind: 'rejected'; failure: SendFailureClass; since: number };
-
-const attemptOnce = async (
+/** Runs `attempt` once and settles it as sent or failed. */
+export async function settleSend(
   attempt: () => Promise<SendOutcome<unknown>>,
-): Promise<Attempted> => {
+): Promise<SendSettlement> {
   const since = nowSeconds();
   try {
     const outcome = await attempt();
@@ -94,39 +100,15 @@ const attemptOnce = async (
       ? { kind: 'failed', failure: outcome, stage: 'create', since }
       : { kind: 'sent', txids: txidsOf(outcome.receipt) };
   } catch (thrown) {
+    const typed = thrown instanceof FfiFailure ? thrown.failure : undefined;
+    const error = typed ? typed.message : String(thrown);
     return {
-      kind: 'rejected',
-      failure: classifySendFailure(String(thrown)),
+      kind: 'failed',
+      failure: sendFailureText(classifySendFailure(error)),
+      stage: typed ? failureStage(typed) : sendStage(error),
       since,
     };
   }
-};
-
-const failedWith = (
-  rejected: Extract<Attempted, { kind: 'rejected' }>,
-): SendSettlement => ({
-  kind: 'failed',
-  failure: sendFailureText(rejected.failure),
-  stage: sendStage(rejected.failure.error),
-  since: rejected.since,
-});
-
-/** Runs `attempt`, and runs it once more after `switchServer` when the backend rejects with a failure that another server can cure. */
-export async function settleSend(
-  attempt: () => Promise<SendOutcome<unknown>>,
-  switchServer: () => Promise<void>,
-  switchAllowed: boolean,
-): Promise<SendSettlement> {
-  const first = await attemptOnce(attempt);
-  if (first.kind !== 'rejected') {
-    return first;
-  }
-  if (!switchAllowed || !retryOnAnotherServer(first.failure)) {
-    return failedWith(first);
-  }
-  await switchServer();
-  const second = await attemptOnce(attempt);
-  return second.kind === 'rejected' ? failedWith(second) : second;
 }
 
 /** Maps the settlement of a send to the final phase of the Computing screen. */
@@ -145,19 +127,19 @@ export function shieldEnd(
   shield: FfiResult<string>,
   since: number,
 ): ComputingEnd {
-  const failed = (text: string): ComputingEnd => ({
+  const failed = (text: string, stage: SendStage): ComputingEnd => ({
     phase: 'failed',
     failure: { kind: 'verbatim', text },
-    stage: sendStage(text),
+    stage,
     since,
   });
   if (!shield.ok) {
-    return failed(shield.error.message);
+    return failed(shield.error.message, failureStage(shield.error));
   }
   try {
     const parsed: RPCShieldType = JSON.parse(shield.value);
     if (parsed.error) {
-      return failed(parsed.error);
+      return failed(parsed.error, sendStage(parsed.error));
     }
     if (!parsed.txids) {
       return { phase: 'failed', stage: 'create', since };

@@ -1,4 +1,5 @@
 import {
+  orderNamesEphemeral,
   quoteAddressPair,
   quoteBindsAddress,
 } from '@app/swap/quoteAddressBinding';
@@ -127,6 +128,47 @@ describe('quoteBindsAddress', () => {
         quoted: inbound,
         isOutbound: true,
         boundAddress: 'zingolabs.near',
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('orderNamesEphemeral', () => {
+  const sale = { sourceAddress: EPHEMERAL, destinationAddress: 'bc1quser' };
+  const purchase = { sourceAddress: 'bc1quser', destinationAddress: EPHEMERAL };
+
+  it('Tests that a sale uses the wallet address when the order kept the quoted source', () => {
+    expect(
+      orderNamesEphemeral({ isOutbound: true, quoted: sale, ordered: sale }),
+    ).toBe(true);
+  });
+
+  it('Tests that a sale leaves it free when NEAR refunds to a unified address', () => {
+    expect(
+      orderNamesEphemeral({
+        isOutbound: true,
+        quoted: sale,
+        ordered: { ...sale, sourceAddress: 'u1refund' },
+      }),
+    ).toBe(false);
+  });
+
+  it('Tests that a purchase uses it when the order kept the quoted destination', () => {
+    expect(
+      orderNamesEphemeral({
+        isOutbound: false,
+        quoted: purchase,
+        ordered: purchase,
+      }),
+    ).toBe(true);
+  });
+
+  it('Tests that a purchase leaves it free when the order pays a unified address', () => {
+    expect(
+      orderNamesEphemeral({
+        isOutbound: false,
+        quoted: purchase,
+        ordered: { ...purchase, destinationAddress: 'u1shielded' },
       }),
     ).toBe(false);
   });

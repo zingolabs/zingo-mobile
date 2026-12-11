@@ -7,10 +7,9 @@ import React, {
   useState,
 } from 'react';
 import { View } from 'react-native';
-import Clipboard from '@react-native-clipboard/clipboard';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { space12, space16, space8, useTheme } from '@app/theme';
-import { AppDrawerParamList } from '@app/types';
+import { space12, space8 } from '@app/theme';
+import { AppDrawerParamList, DepositFailure } from '@app/types';
 import { Route } from '@app/AppState';
 import { ContextAppLoaded, useSwapService } from '@app/context';
 import {
@@ -19,29 +18,28 @@ import {
   SwapStatusEnum,
   canResendSale,
   depositDeadlineMs,
-  formatAmountForDisplay,
   heldDeshield,
   isRefunding,
   isTerminalStatus,
+  isThorchainFamily,
   prefillFromRecord,
-  providerShortLabel,
   saleDepositRequest,
+  sentPaymentsFrom,
   unsentSale,
 } from '@app/swap';
 import { leaveFlow } from '@app/navigation/navigate';
 import Text from '@ui/primitives/Text';
 import Button from '@ui/primitives/Button';
 import ButtonStack from '@ui/primitives/ButtonStack';
-import TextField from '@ui/primitives/TextField';
-import { ClipboardPasteIcon } from '@ui/primitives/Icons/ClipboardPasteIcon';
 import Banner from '@ui/widgets/Banner';
+import ErrorDetails from '@ui/widgets/ErrorDetails';
 import SwapFlowScreen from '@screens/Swap/components/SwapFlowScreen';
 import DepositSlip from '@screens/Swap/components/DepositSlip';
 import DepositSentSheet from '@screens/Swap/components/DepositSentSheet';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useSwapRecord } from '@screens/Swap/useSwapRecord';
 import { useRemoveSwap } from '@screens/Swap/useRemoveSwap';
-import AuthorizeSheet from '@screens/SwapReview/AuthorizeSheet';
+import { useAuthorize } from '@app/hooks/useAuthorize';
 
 type SwapDepositProps = NativeStackScreenProps<
   AppDrawerParamList,
@@ -54,27 +52,26 @@ type SwapDepositProps = NativeStackScreenProps<
  * it is sent. Opened again from the tracking, the slip is read-only and the
  * arrow goes back there. No time shows. Selling ZEC, it is the sale whose
  * ZEC did not leave: sent again while its quote holds, a new quote after,
- * or deleted.
+ * or deleted. Maya and THORChain sales show no slip: `/track` follows them by
+ * the hash of the payment, which only this wallet's own send gives the app.
  */
 const SwapDeposit: React.FunctionComponent<SwapDepositProps> = ({
   navigation,
   route,
 }) => {
-  const { recordId, broadcastError } = route.params;
-  const { translate, biometrics, sendSwapDeposit, resumeSwapDeposit } =
+  const { recordId, broadcastFailure } = route.params;
+  const { translate, sendSwapDeposit, resumeSwapDeposit, valueTransfers } =
     useContext(ContextAppLoaded);
-  const { colors } = useTheme();
   const swapService = useSwapService();
   const record = useSwapRecord(recordId);
 
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
-  const [hash, setHash] = useState<string>('');
-  const [attaching, setAttaching] = useState<boolean>(false);
-  const [attachError, setAttachError] = useState<string>('');
-  const [retryError, setRetryError] = useState<string>(broadcastError ?? '');
+  const [failure, setFailure] = useState<DepositFailure>(
+    broadcastFailure ?? { kind: 'none' },
+  );
   const [retrying, setRetrying] = useState<boolean>(false);
   const sentSheetRef = useRef<BottomSheetModal>(null);
-  const authSheetRef = useRef<BottomSheetModal>(null);
+  const authorize = useAuthorize();
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 30_000);
@@ -124,33 +121,21 @@ const SwapDeposit: React.FunctionComponent<SwapDepositProps> = ({
     recordId,
   ]);
 
-  const attach = useCallback(async () => {
-    const trimmed = hash.trim();
-    if (!trimmed || !swapService || !record) {
-      return;
-    }
-    setAttaching(true);
-    setAttachError('');
-    try {
-      if (isOutbound) {
-        await swapService.markBroadcasted({ recordId, txId: trimmed });
-      } else {
-        await swapService.setObservedDepositTxHash({ recordId, hash: trimmed });
-      }
-      navigation.replace(Route.SwapTracking, { recordId });
-    } catch (e) {
-      setAttachError(`${e}`);
-    } finally {
-      setAttaching(false);
-    }
-  }, [hash, swapService, record, isOutbound, recordId, navigation]);
-
   const retry = useCallback(async () => {
     if (!record || !swapService) {
       return;
     }
     setRetrying(true);
-    setRetryError('');
+    setFailure({ kind: 'none' });
+    /** A deposit the wallet already shows leaving is this sale's: never pay twice. */
+    const found = await swapService
+      .claimSaleDeposits(sentPaymentsFrom(valueTransfers ?? []))
+      .catch(() => [] as string[]);
+    if (found.includes(recordId)) {
+      setRetrying(false);
+      navigation.replace(Route.SwapTracking, { recordId });
+      return;
+    }
     // Once this sale's deshield went out, zingolib holds its vault payment
     // for a resume until the app restarts; after that it is sent anew.
     const deshieldTxId =
@@ -189,12 +174,12 @@ const SwapDeposit: React.FunctionComponent<SwapDepositProps> = ({
       navigation.replace(Route.SwapTracking, { recordId });
     } catch (e) {
       // Another sale's held deposit refuses this one before anything leaves.
-      setRetryError(
+      setFailure(
         e instanceof DepositAfterDeshieldError &&
           e.kind === 'pending' &&
           e.deshieldTxId !== deshieldTxId
-          ? (translate('swap.deposit-other-held') as string)
-          : `${e}`,
+          ? { kind: 'heldByOther' }
+          : { kind: 'failed', text: `${e}` },
       );
     } finally {
       setRetrying(false);
@@ -206,11 +191,10 @@ const SwapDeposit: React.FunctionComponent<SwapDepositProps> = ({
     sendSwapDeposit,
     recordId,
     navigation,
-    translate,
+    valueTransfers,
   ]);
-  const onRetry = () => {
-    if (biometrics) {
-      authSheetRef.current?.present();
+  const onRetry = async () => {
+    if (!(await authorize())) {
       return;
     }
     retry();
@@ -218,37 +202,10 @@ const SwapDeposit: React.FunctionComponent<SwapDepositProps> = ({
   const leave = useCallback(() => leaveFlow(navigation), [navigation]);
   const removeSwap = useRemoveSwap(leave);
 
+  /** Not read yet: the screen stays clear, so the one under it shows until the panel rises. */
   if (!record) {
-    return <View style={{ flex: 1, backgroundColor: colors.bgCanvas }} />;
+    return <></>;
   }
-
-  const hashBox = (
-    <View style={{ rowGap: space8 }}>
-      <TextField
-        testID="swap.deposit.hash"
-        label={translate('swap.deposit-hash') as string}
-        value={hash}
-        onChangeText={setHash}
-        placeholder={translate('swap.deposit-hash-placeholder') as string}
-        mono
-        error={attachError || undefined}
-        trailingIcon={ClipboardPasteIcon}
-        trailingLabel={translate('paste') as string}
-        onTrailingPress={async () =>
-          setHash((await Clipboard.getString()).trim())
-        }
-      />
-      <Button
-        testID="swap.deposit.attach"
-        inline
-        variant="text"
-        title={translate('swap.deposit-follow') as string}
-        disabled={attaching || hash.trim().length === 0}
-        busy={attaching}
-        onPress={attach}
-      />
-    </View>
-  );
 
   if (isOutbound) {
     // Past its quote the ZEC is not sent again: a new quote takes over.
@@ -308,22 +265,22 @@ const SwapDeposit: React.FunctionComponent<SwapDepositProps> = ({
             ) as string
           }
         >
-          {(resendable && retryError) || undefined}
+          {resendable && failure.kind === 'heldByOther'
+            ? (translate('swap.deposit-other-held') as string)
+            : undefined}
         </Banner>
-        <View style={{ height: space12 }} />
-        <DepositSlip record={record} paid />
-        <View style={{ marginTop: space16 }}>
-          <Text variant="caption" tone="muted">
-            {translate('swap.deposit-left-anyway') as string}
-          </Text>
-          <View style={{ height: space8 }} />
-          {hashBox}
-        </View>
-        <AuthorizeSheet
-          ref={authSheetRef}
-          summary={`${translate('swap.auth-line-1') as string} ${formatAmountForDisplay(record.sellAmountHumanDecimal)} ${record.sellAsset.symbol} ${translate('swap.auth-line-2') as string} ${providerShortLabel(record.provider)}.`}
-          onAuthorized={retry}
-        />
+        {resendable && failure.kind === 'failed' && (
+          <ErrorDetails
+            subject={translate('swap.deposit-unsent-title') as string}
+            text={failure.text}
+          />
+        )}
+        {!isThorchainFamily(record.provider) && (
+          <>
+            <View style={{ height: space12 }} />
+            <DepositSlip record={record} paid />
+          </>
+        )}
       </SwapFlowScreen>
     );
   }

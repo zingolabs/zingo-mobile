@@ -121,6 +121,15 @@ describe('SwapStore binding', () => {
     await SwapStore.unbind();
     expect(await SwapStore.readAll()).toEqual([]);
   });
+
+  it("Tests that the snapshot holds the bound wallet's records after a change and empties when the wallet is unbound. A screen draws its first frame from it.", async () => {
+    await SwapStore.bindToWallet('wallet-aaa');
+    await SwapStore.upsert(makeRecord('rec-a'));
+    expect(SwapStore.snapshot().map(r => r.recordId)).toEqual(['rec-a']);
+
+    await SwapStore.unbind();
+    expect(SwapStore.snapshot()).toEqual([]);
+  });
 });
 
 describe('SwapStore mutations', () => {
@@ -245,18 +254,90 @@ describe('SwapStore corruption', () => {
     expect(disk.get('swap:records:wallet-aaa')).toBe('[]');
   });
 
-  // A read that fails is different from a bucket with no records in it, and
-  // the store must not let a swap in flight vanish from the history because a
-  // single read went wrong. It answers empty for that read and leaves the
-  // stored records where they are.
-  it('leaves the records on disk when a read fails', async () => {
+  it('Tests that readAll rejects when storage fails to read. The records stay on disk.', async () => {
     await SwapStore.bindToWallet('wallet-aaa');
     await SwapStore.upsert(makeRecord('rec-1'));
     const stored = disk.get('swap:records:wallet-aaa');
 
     mockStorage.getItem.mockRejectedValueOnce(new Error('storage unavailable'));
-    expect(await SwapStore.readAll()).toEqual([]);
+    await expect(SwapStore.readAll()).rejects.toThrow('storage unavailable');
 
     expect(disk.get('swap:records:wallet-aaa')).toBe(stored);
+  });
+
+  it('Tests that a write keeps the stored records when its read fails.', async () => {
+    await SwapStore.bindToWallet('wallet-aaa');
+    await SwapStore.upsert(makeRecord('rec-1'));
+    const stored = disk.get('swap:records:wallet-aaa');
+
+    mockStorage.getItem.mockRejectedValueOnce(new Error('storage unavailable'));
+    await expect(SwapStore.upsert(makeRecord('rec-2'))).rejects.toThrow(
+      'storage unavailable',
+    );
+
+    expect(disk.get('swap:records:wallet-aaa')).toBe(stored);
+    expect((await SwapStore.readAll()).map(r => r.recordId)).toEqual(['rec-1']);
+  });
+
+  it('Tests that a bind holds when its read fails. Later reads reach the bucket.', async () => {
+    await SwapStore.bindToWallet('wallet-aaa');
+    await SwapStore.upsert(makeRecord('rec-1'));
+    await SwapStore.unbind();
+
+    mockStorage.getItem.mockRejectedValueOnce(new Error('storage unavailable'));
+    await SwapStore.bindToWallet('wallet-aaa');
+
+    expect((await SwapStore.readAll()).map(r => r.recordId)).toEqual(['rec-1']);
+  });
+});
+
+/**
+ * A removed swap that made an address of the wallet stays as a marker without
+ * its swap ID, so the address still reads as a swap's; one that made none goes.
+ */
+describe('SwapStore removal markers', () => {
+  beforeEach(async () => {
+    await SwapStore.bindToWallet('wallet-aaa');
+  });
+
+  it('Tests that a removed swap that made an address is kept as a marker only readRemoved sees', async () => {
+    await SwapStore.upsert(
+      makeRecord('sale', {
+        refundAddress: 'u1refund',
+        swapKitInternalId: 'swap-1',
+      }),
+    );
+    const heard: SwapRecordType[][] = [];
+    const unsubscribe = SwapStore.subscribe(records => heard.push(records));
+
+    await SwapStore.deleteByRecordId('sale');
+    unsubscribe();
+
+    expect(await SwapStore.readAll()).toEqual([]);
+    expect(heard[heard.length - 1]).toEqual([]);
+    const [marker] = await SwapStore.readRemoved();
+    expect(marker.recordId).toBe('sale');
+    expect(marker.refundAddress).toBe('u1refund');
+    expect(marker.swapKitInternalId).toBeUndefined();
+    expect(marker.removedAtMs).toEqual(expect.any(Number));
+  });
+
+  it('Tests that a removed swap that made no address leaves nothing behind', async () => {
+    await SwapStore.upsert(makeRecord('plain'));
+
+    await SwapStore.deleteByRecordId('plain');
+
+    expect(await SwapStore.readAll()).toEqual([]);
+    expect(await SwapStore.readRemoved()).toEqual([]);
+  });
+
+  it('Tests that removing a marker again changes nothing', async () => {
+    await SwapStore.upsert(makeRecord('sale', { refundAddress: 'u1refund' }));
+    await SwapStore.deleteByRecordId('sale');
+    const [before] = await SwapStore.readRemoved();
+
+    await SwapStore.deleteByRecordId('sale');
+
+    expect(await SwapStore.readRemoved()).toEqual([before]);
   });
 });

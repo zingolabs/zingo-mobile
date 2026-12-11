@@ -2,6 +2,7 @@ import path from 'path';
 import { access, readFile } from 'fs/promises';
 import type { Plugin } from 'vite';
 import type { StorybookConfig } from '@storybook/react-native-web-vite';
+import reactCompiler from '../babel.react-compiler';
 
 const WORKLET_DEP = /react-native-(reanimated|worklets)[/\\].*\.[cm]?js$/;
 
@@ -86,10 +87,11 @@ const main: StorybookConfig = {
   framework: {
     name: '@storybook/react-native-web-vite',
     options: {
-      // The Worklets Babel plugin
+      // The React Compiler, then the Worklets Babel plugin
       pluginReactOptions: {
         babel: {
           plugins: [
+            reactCompiler,
             ['react-native-worklets/plugin', { disableSourceMaps: true }],
           ],
         },
@@ -103,9 +105,10 @@ const main: StorybookConfig = {
     config.plugins = [svgAsSvgXml(), scaledImages(), ...(config.plugins ?? [])];
     // Keep reanimated pre-bundled for correct interop, and run the worklet transform in the rolldown dep optimizer.
     config.optimizeDeps = config.optimizeDeps ?? {};
-    config.optimizeDeps.rollupOptions = config.optimizeDeps.rollupOptions ?? {};
-    const depPlugins = config.optimizeDeps.rollupOptions.plugins;
-    config.optimizeDeps.rollupOptions.plugins = [
+    config.optimizeDeps.rolldownOptions =
+      config.optimizeDeps.rolldownOptions ?? {};
+    const depPlugins = config.optimizeDeps.rolldownOptions.plugins;
+    config.optimizeDeps.rolldownOptions.plugins = [
       ...(Array.isArray(depPlugins) ? depPlugins : []),
       workletsBabel(),
     ];
@@ -125,14 +128,6 @@ const main: StorybookConfig = {
           __dirname,
           './shims/react-native-localize.ts',
         ),
-      },
-      {
-        find: 'react-native-fs',
-        replacement: path.resolve(__dirname, './shims/react-native-fs.ts'),
-      },
-      {
-        find: '@notifee/react-native',
-        replacement: path.resolve(__dirname, './shims/notifee.ts'),
       },
       {
         find: 'react-native-linear-gradient',

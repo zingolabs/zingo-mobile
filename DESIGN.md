@@ -15,6 +15,8 @@ colors:
   bgChrome: "#031124"
   bottomSheetBorder: "#05234C"
   borderFocus: "#0B3A75"
+  bgTour: "#0B3A75"
+  fgOnTour: "#F0F6FF"
   borderSubtle: "#FFFFFF0F"
   sheetHandle: "#1B3C6B"
   bgScrim: "#02060C9E"
@@ -87,6 +89,11 @@ colors:
   bgCategory4: "#F07A861F"
   fgCategory5: "#B79CF2"
   bgCategory5: "#B79CF21F"
+  # What's New version
+  fgRelease1: "#15803D"
+  fgRelease2: "#20C45C"
+  fgRelease3: "#1AE58A"
+  fgRelease4: "#A7F3D0"
   # Tab bar (exception A)
   bgTabBar: "#040C17"
   borderTabBar: "#0B1D36"
@@ -95,6 +102,12 @@ colors:
   fgTabSelected: "#F7F8FA"
   shadowTabBar: "#00000073"
 typography:
+  version:
+    fontFamily: system-ui
+    fontSize: 56px
+    fontWeight: 800
+    lineHeight: 62px
+    letterSpacing: -2.52px
   balance:
     fontFamily: system-ui
     fontSize: 36px
@@ -218,6 +231,13 @@ components:
     rounded: "{rounded.pill}"
     height: 32px
     padding: 16px
+  button-tour:
+    backgroundColor: "{colors.bgTour}"
+    textColor: "{colors.fgOnTour}"
+    typography: "{typography.bodySmall}"
+    rounded: "{rounded.pill}"
+    height: 32px
+    padding: 16px
   text-field:
     backgroundColor: "{colors.bgSurface}"
     textColor: "{colors.fgDefault}"
@@ -306,6 +326,12 @@ components:
   tag-view-only:
     backgroundColor: "{colors.bgViewOnlySubtle}"
     textColor: "{colors.fgViewOnly}"
+    typography: "{typography.caption}"
+    rounded: "{rounded.sm}"
+    padding: 8px
+  tag-tour:
+    backgroundColor: "{colors.bgTour}"
+    textColor: "{colors.fgDefault}"
     typography: "{typography.caption}"
     rounded: "{rounded.sm}"
     padding: 8px
@@ -479,6 +505,10 @@ actions only, never decoration.
   viewing key's rows: the viewing key is what makes a view-only wallet, so it
   takes that role's colour.
 - `fgSyncing` (#EBFF5A): sync progress.
+- `bgTour` / `fgOnTour`: the spotlight tour's regular card, its step counter
+  and its Next and Done. The transparent funds tip keeps the warning colours.
+  The brush and the leaves around the target are art (`app/theme/tourArt.ts`),
+  the brush in `borderFocus`.
 - `fgOptionIcon` (#B1BBC5): the artwork icons of the options panel (the side
   menu), so they all read at one weight and tone.
 - Pool families (`fgOrchard`, `fgSapling`, `fgIronwood` and their borders and
@@ -486,6 +516,11 @@ actions only, never decoration.
 - Categories 1–5: contact avatars and chart series. A contact keeps its
   category for life.
 - `fgQrInk` on `bgQrPaper`: every QR, whatever the theme, so it scans.
+- The version number of What's New is art: leaf-filled glyphs for `v`, the
+  digits and the period (`ui/widgets/ReleaseGlyphs.ts`, `assets/img/release/leaf.jpg`),
+  laid out on `version` 56/62 with its -2.52 tracking. A version with any
+  other character falls back to text in `fgRelease1`–`fgRelease4`
+  (#15803D, #20C45C, #1AE58A, #A7F3D0), its moving gradient.
 
 **Pools in Receive.** Only the icon carries the pool's colour (a green shield,
 a yellow eye); the pool's name is `fgDefault`.
@@ -496,6 +531,7 @@ One variant per role. Weight overrides are limited to the cases listed here.
 
 | Role | Style |
 |---|---|
+| The version number of What's New | `version` 56/62 800, letter spacing -2.52, in the release gradient |
 | Balance, the hero amount of a detail or review | `balance` 36/40; the unit after it in `subtitle`, `fgMuted` |
 | State title (sending, tracking, a result) | `subtitle` 18/24 |
 | Title of any bar: panels, sheets and menu screens | `barTitle` 16/28, through `TitleBar` or the menu screens' header |
@@ -504,7 +540,7 @@ One variant per role. Weight overrides are limited to the cases listed here.
 | Value typed in a field | `bodyStrong` (`address` for an address or a key) |
 | Chip label | `bodySmall` 600: `fgMuted`, `fgAccent` when selected |
 | Tag | `caption` 600 in the tone's colour |
-| Avatar initial | `bodyStrong` 700 (md), `subtitle` (lg); the own wallet's avatar is the wallet icon in `fgViewOnly` |
+| Avatar initial | `bodySmall` 700 (sm), `bodyStrong` 700 (md), `subtitle` (lg); a single own wallet's avatar is the wallet icon in `fgViewOnly`, and with several each wallet shows its initial on its category |
 | Row title, notice title, what happened in a detail hero | `bodyStrong` 15/21 |
 | Body text, empty state | `body` 15/21 (empty state in `fgMuted`) |
 | Label over a field or a card | `bodySmall` 600, `fgMuted` |
@@ -611,8 +647,10 @@ stays above the list.
 **History's icons.** A row leads with its kind's icon (`screens/History/transferIcon.ts`):
 received, sent, sent to yourself (a memo to yourself too), shielded, migration,
 swap. Until a transaction has the wallet's minimum confirmations it shows the
-clock instead, and its state word from `transferStatus` ("In mempool",
-"Confirming 1 of 3") before the time, as its detail's pill says it. A failed
+clock instead, and its state word from `transferStatus` ("Prepared",
+"Sending" or "In mempool" for zingolib's calculated, transmitted and mempool,
+then "Confirming 1 of 3") before
+the time, as its detail's pill says it. A failed
 or rejected one keeps its kind's icon, in red on the red tint. A send to a
 saved contact shows the contact's Avatar with the ZEC badge, pending or not.
 A swap shows its icon, or the clock while it moves, with the other coin's
@@ -657,9 +695,15 @@ bars, rows and fields), 24 (`iconSize`, navigation and standalone). Logos
 - Close is one `XIcon` at 20 in `fgMuted`.
 - A status icon takes its role's colour (`fgDanger` for a failure).
 
-**Avatars.** Contacts and the own wallet use `Avatar`: md 36, lg 48, the
-category's 12 % tint behind the initial, the chain badge in the corner when it
-matters.
+**The price pill.** The fiat value under the balance, 8 below it and 4 above
+what follows, sits on `bgSurface` in a `radiusPill` outline drawn `pillEdge` 1 wide at `pillEdgeOpacity` 0.5, over a `bgMutedSubtle`
+track. The edge is the refresh countdown, from 12 o'clock clockwise: `fgMuted`,
+`borderMuted` while paused or stale, a travelling run in `fgAccent` while the
+price is asked, and `fgPriceUp` or `fgPriceDown` while a move holds.
+
+**Avatars.** Contacts and the own wallets use `Avatar`: sm 28 (the Header's
+wallet switcher), md 36, lg 48, the category's 12 % tint behind the initial,
+the chain badge in the corner when it matters.
 
 ## Components
 
@@ -668,7 +712,7 @@ Use the shared component; never build a second one that looks the same.
 | For | Use |
 |---|---|
 | Any text | `Text` with a variant and a tone. `BoldText`, `RegText` and `FadeText` are legacy and leave the screens they are found in |
-| Any button | `Button`: `primary` (the one main action of a view), `secondary` (outlined, beside others of the same weight: Copy, Verify), `text` (green: Back, Skip, secondary moves), `quiet` (grey: only Cancel and a Close that leaves a flow), `danger` (the filled confirm of a delete, or of what cannot be undone, in its sheet), `dangerText` (Delete on a screen: the red label with no fill, which opens that sheet), `nym` (only through the mixnet), `viewOnly` (the view-only notice). `small` only inside notices and rows |
+| Any button | `Button`: `primary` (the one main action of a view), `secondary` (outlined, beside others of the same weight: Copy, Verify), `text` (green: Back, Skip, secondary moves), `quiet` (grey: only Cancel and a Close that leaves a flow), `danger` (the filled confirm of a delete, or of what cannot be undone, in its sheet), `dangerText` (Delete on a screen: the red label with no fill, which opens that sheet), `nym` (only through the mixnet), `viewOnly` (the view-only notice), `tour` (Next and Done on the spotlight tour's regular card). `small` only inside notices and rows |
 | A field | `TextField` with `FieldAction`s. With a prefix and a suffix (the custom server): same measures as every field, `fieldMinHeight` 48, `radiusMd` 12, the value's text variant; the prefix ("https://") and the suffix (":" and the port) in `fgMuted` |
 | A card | `Card` (tones `default`, `selected`, pools) |
 | Label and value rows | `DetailRows` |
@@ -678,9 +722,12 @@ Use the shared component; never build a second one that looks the same.
 | A delete | `dangerText` "Delete" on the screen; the confirmation sheet titled "Delete", with its own message, a filled `danger` "Delete" and Cancel under it. Every delete says "Delete", on the screen and in the sheet, the same word in every language. The Address Book's red bin opens the same sheet |
 | Leaving a sheet | Two kinds, one way out each. A sheet you pick from or fill in (lists, pickers, filters, forms: New address, Add tag, a contact) has a `TitleBar` with the X, no handle and no Cancel; closing it any way (the X, a swipe, the scrim) leaves it empty for next time. A sheet that asks a question (confirmations, Delete, Shield, Authorize, Delete wallet, the seed sheet, "I sent it") has the handle and ends with Cancel, no X. Confirm and the swap review keep the back arrow with Cancel: the arrow steps back, Cancel leaves the flow |
 | An on/off setting | `Switch` (exception D), the only toggle in the app |
-| A checkbox | `Checkbox`: box 16 × 16 (`iconSizeSm`), radius 4 as `radiusXs` (`radiusSm` 8 would read as a radio at that size), border 1.5 in `borderMuted` when off; `bgAccent` with the tick in `fgOnAccent` when on. The label next to it is part of the tap area, at least 44 high |
+| A checkbox | `Checkbox`: box 16 × 16 (`iconSizeSm`), radius 4 as `radiusXs` (`radiusSm` 8 would read as a radio at that size), border 1.5 in `borderMuted` when off; `bgAccent` with the tick in `fgOnAccent` when on. The label next to it is part of the tap area, at least 44 high. A label can be a node, for a row with its own icon and two lines |
 | An amount to type | `AmountCard` (exception C) |
 | A short status | `Tag` (read, not tapped) |
+| The fiat value under the balance | `PricePill`: the amount in `bodyStrong` and `ChevronDown` 16 in `fgMuted`, padding 4 by 12; a tap opens `CurrencySheet` and a choice applies at once |
+| Choosing the currency | `CurrencySheet`: the searchable `SelectBottomSheet` of currencies, the device region's first and tagged. Settings, the balance pill and the Start menu's chip (`chipMinHeight`, `radiusPill`, `bgSurface` with a `bottomSheetBorder` edge, the code in `bodySmall` 700) open it |
+| A recommended option in a picker | `SelectBottomSheet` item `tag`: an `accent` `Tag` after the label, the option listed first |
 | A person or the wallet | `Avatar` |
 | The bar of a panel or sheet | `TitleBar` |
 | Anything opened in depth | `FullPanel` |
@@ -698,7 +745,7 @@ the notice leaves.
 The body (`bodySmall` muted) goes under it from the notice's left edge. The
 action, a `small` button, stays on the right, vertically centred on the
 notice. Wallet Seed's backup strip is built the same way. A 36 tile stays for
-a list row's leading image (Import, Your swaps, Pools), titleless lists of
+a list row's leading image (Import, Your swaps, Pools, What's New), titleless lists of
 points and a sheet's centred hero icon; the compact notes outside Home have
 no tile. A notice the user can hide has an X: in the card's
 top-right corner, outside the row (the view-only notice, whose button is
@@ -741,6 +788,15 @@ and the button on one centred line.
 - Show a contact's name and avatar wherever their address appears, and offer
   "Save contact" wherever an outside address is not in the Address Book.
 - Write every new string in the five catalogs.
+- Mark an approximate amount or time with "≈", never "~". An estimated
+  amount takes no "+": the sign comes with the final amount.
+- Give every iOS number pad the round done key (`KeyboardDone`, or
+  `doneLabels` on `TextField`): a grey chevron hides the keyboard, a green
+  check confirms a good value.
+- Type into a field through `TextField`, `SearchField` or `FieldInput`, so a
+  sheet rises above the keyboard. Scroll a screen with fields in
+  `KeyboardAwareScrollView`, and give every scroll view with a field
+  `keyboardDismissMode={dismissOnDrag}`.
 - Keep the reserved space of text that is invisible for now (Launching's), so
   the logo doesn't jump, but hide it from screen readers while it's invisible
   (`importantForAccessibility="no-hide-descendants"` /
@@ -814,6 +870,9 @@ belongs to that action and keeps the press above.
   travels until the provider sees the payment (`SwapFlight`'s `waiting`).
 - The tab bar's capsule slides in 360 ms on (.2, 0, 0, 1), its colours change
   in 220 ms, and it shrinks and grows in 360 ms.
+- What's New: the leaf glyphs hold still. A version that falls back to text
+  has its gradient slide across it in `duration.releaseShimmer` (8 s, linear,
+  looping).
 - Every animation honours Reduce Motion (`ReduceMotion.System`).
 
 ## Exceptions

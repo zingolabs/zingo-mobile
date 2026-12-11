@@ -1,21 +1,26 @@
 package org.ZingoLabs.Zingo
 
+import com.facebook.react.bridge.JavaOnlyMap
 import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.WritableMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import uniffi.zingo.FailureKind
+import uniffi.zingo.NodeReject
+import uniffi.zingo.ZingolibException
 
 /**
  * The outcome of an FFI call, classified by channel alone
  * (zingo-mobile#1151): the value a call returns is Resolved verbatim —
  * never inspected for an error sentinel — and a thrown exception is
- * Rejected under a stable code, the ZingolibError variant name. Both
- * bridges reject the same shape: the variant code and the error's own
- * message verbatim; the FFI's call name rides the outcome only for
- * diagnostics. No outcome is ever encoded as prose inside the success
- * channel.
+ * Rejected under a stable code: the FailureKind name of a Failed error,
+ * otherwise the ZingolibError variant name. Both bridges reject the same
+ * shape: that code and the error detail; the FFI's call name rides the
+ * outcome only for diagnostics. No outcome is ever encoded as prose inside
+ * the success channel.
  *
  * Classification (`of`) is pure — no I/O, no logging, no Android
  * dependencies — so it runs under plain JVM unit tests. Settling touches
@@ -29,24 +34,44 @@ sealed class FfiOutcome {
     fun settle(promise: Promise) {
         when (this) {
             is Resolved -> promise.resolve(value)
-            // The code is the stable variant name the JS layer switches
-            // on; the message crosses verbatim, the shape the iOS bridge
-            // rejects with.
-            is Rejected -> promise.reject(code, error.message ?: code, error)
+            is Rejected -> when (val reject = rejectOf(error)) {
+                null -> promise.reject(code, messageOf(error) ?: code, error)
+                else -> promise.reject(code, messageOf(error) ?: code, error, userInfoOf(reject))
+            }
         }
     }
 
     companion object {
         /**
-         * The stable rejection code: the ZingolibError variant name, read
-         * off the generated exception subclass — uniffi names each
-         * subclass of the sealed ZingolibException exactly after its Rust
-         * variant, so a variant added in Rust is covered here without
-         * enumeration. The derivation is total: anything outside the
-         * typed family is "Unknown".
+         * The stable rejection code: the FailureKind name of a Failed error,
+         * otherwise the ZingolibException subclass name. Anything outside the
+         * typed family is "Unknown", except a full storage, "DiskFull".
          */
-        fun codeOf(error: Exception): String =
-            if (error is uniffi.zingo.ZingolibException) error.javaClass.simpleName else "Unknown"
+        fun codeOf(error: Exception): String = when (error) {
+            is ZingolibException.Failed -> codeOf(error.failure)
+            is ZingolibException -> error.javaClass.simpleName
+            is DiskFullException -> "DiskFull"
+            else -> "Unknown"
+        }
+
+        /** The PascalCase name of a FailureKind, the spelling of the Rust variant. */
+        fun codeOf(failure: FailureKind): String =
+            failure.name.split('_').joinToString("") { it.lowercase().replaceFirstChar(Char::uppercase) }
+
+        /** The node's refusal of a failed transmission, when the node answered one. */
+        fun rejectOf(error: Throwable): NodeReject? = (error as? ZingolibException.Transmission)?.reject
+
+        /** The userInfo that carries a node's refusal across to JavaScript. */
+        fun userInfoOf(reject: NodeReject): WritableMap =
+            JavaOnlyMap.of("rejectCode", reject.code, "rejectReason", reject.reason)
+
+        /** The detail of a Failed or Transmission error, otherwise the exception message. */
+        fun messageOf(error: Throwable): String? = when (error) {
+            is ZingolibException.Failed -> error.detail
+            is ZingolibException.Transmission -> error.detail
+            is ZingolibException -> null
+            else -> error.message
+        }
 
         fun of(call: String, ffi: () -> Any?): FfiOutcome = try {
             Resolved(ffi())

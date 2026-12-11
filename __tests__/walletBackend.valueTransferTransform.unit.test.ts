@@ -31,6 +31,7 @@ describe('transformValueTransfer — kind mapping', () => {
     [RPCValueTransfersKindEnum.migration, ValueTransferKindEnum.Migration],
     [RPCValueTransfersKindEnum.shield, ValueTransferKindEnum.Shield],
     [RPCValueTransfersKindEnum.rejection, ValueTransferKindEnum.Rejection],
+    [RPCValueTransfersKindEnum.texDeshield, ValueTransferKindEnum.TexDeshield],
   ];
 
   test.each(cases)('maps %s → %s', (rpcKind, appKind) => {
@@ -89,6 +90,19 @@ describe('transformValueTransfer — confirmations', () => {
       1100,
     );
     expect(result.confirmations).toBe(101);
+  });
+
+  test('Tests that a confirmed transfer counts from the wallet height when the server gave none', () => {
+    expect(
+      transformValueTransfer(makeVt({ blockheight: 1000 }), 0, 1100)
+        .confirmations,
+    ).toBe(101);
+  });
+
+  test('Tests that a confirmed transfer has 1 confirmation when no height is known. A count below its own block never shows.', () => {
+    expect(
+      transformValueTransfer(makeVt({ blockheight: 1000 }), 0, 0).confirmations,
+    ).toBe(1);
   });
 });
 
@@ -158,6 +172,20 @@ describe('transformValueTransfer — optional fields', () => {
       1100,
     );
     expect(result.address).toBe('zs1abc');
+  });
+
+  test('Tests that the OP_RETURN text reaches the transfer when zingolib reports one, and is undefined when it reports none', () => {
+    expect(
+      transformValueTransfer(
+        makeVt({ op_return_data: ['OUT:abc'] }),
+        1100,
+        1100,
+      ).opReturnData,
+    ).toEqual(['OUT:abc']);
+    expect(
+      transformValueTransfer(makeVt({ op_return_data: [] }), 1100, 1100)
+        .opReturnData,
+    ).toBeUndefined();
   });
 
   test('memos is undefined when memos array is absent', () => {

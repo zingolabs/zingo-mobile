@@ -44,9 +44,8 @@ type InboundAddress = {
 export async function fetchMayaShieldedMemoTarget(): Promise<ShieldedMemoTarget | null> {
   try {
     const response = await swapHttpRequest({
-      url: MAYANODE_INBOUND_URL,
       method: 'GET',
-      headers: { Accept: 'application/json' },
+      url: MAYANODE_INBOUND_URL,
       timeoutMs: MAYANODE_TIMEOUT_MS,
     });
     if (!response.ok) return null;

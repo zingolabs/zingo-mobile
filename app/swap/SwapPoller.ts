@@ -6,11 +6,13 @@ import { SwapDirectionEnum } from './enums/SwapDirectionEnum';
 import { SwapKitProviderEnum } from './enums/SwapKitProviderEnum';
 import { awaitsDeposit, depositOverdue } from './depositDeadline';
 import { acceptsLateUpdate, watchesLateDeposit } from './lateDeposit';
+import { lacksDelivery, watchesDelivery } from './deliveryWatch';
 import { isThorchainFamily } from './thorchainFamily';
 import { SwapStatusEnum, isTerminalStatus } from './enums/SwapStatusEnum';
 import { TrackingStatusEnum } from './enums/TrackingStatusEnum';
 import { SwapRecordType } from './types/SwapRecordType';
 import { TrackResponseType } from './types/TrackResponseType';
+import { saplingReceiverOf } from './saplingReceiver';
 
 /**
  * Polls SwapKit `/track` for in-flight `SwapRecord`s, mutates them via the
@@ -31,7 +33,7 @@ import { TrackResponseType } from './types/TrackResponseType';
  *     restart — persisting them would survive across launches but a fresh
  *     boot is the natural moment to retry transient failures anyway.
  *   - Dedupe: if the executor's update did not change any user-visible field,
- *     we skip the `SwapStore.upsert` write. This avoids hammering
+ *     we skip the `SwapStore` write. This avoids hammering
  *     storage when the provider returns the same `/track` response
  *     for many ticks.
  *
@@ -47,9 +49,10 @@ import { TrackResponseType } from './types/TrackResponseType';
  * Stop conditions:
  *   - Records reaching a terminal `SwapStatusEnum` are dropped from polling
  *     and never re-queried, even if `stop()` is never called.
- *   - `stop()` cancels the timer. Any in-flight `/track` request that
- *     completes after `stop()` is silently discarded by checking the
- *     generation token.
+ *   - `stop()` cancels the timer and bumps the generation token: a tick in
+ *     flight polls no further record, and a `/track` answer that lands after
+ *     `stop()` is discarded.
+ *   - One tick walks the records at a time; see `runTick`.
  */
 
 /**
@@ -108,6 +111,7 @@ export class SwapPoller {
 
   private timer: ReturnType<typeof setInterval> | null = null;
   private generation = 0;
+  private walking: { generation: number; done: Promise<void> } | null = null;
 
   /** Per-record poll bookkeeping (in-memory; resets on app restart). */
   private readonly lastPolledAtMs = new Map<string, number>();
@@ -149,8 +153,7 @@ export class SwapPoller {
     if (this.timer === null) return;
     clearInterval(this.timer);
     this.timer = null;
-    // generation++ would invalidate in-flight requests; we bump on the next
-    // start() to keep the math simple.
+    this.generation += 1;
   }
 
   /**
@@ -161,7 +164,27 @@ export class SwapPoller {
     await this.runTick(this.generation);
   }
 
-  private async runTick(callerGeneration: number): Promise<void> {
+  /**
+   * One walk at a time. A tick asked for while one of the same generation
+   * runs joins it, so a slow walk never doubles `/track` or a failure count;
+   * one asked for after a stop or a restart waits for the old walk to end.
+   */
+  private runTick(callerGeneration: number): Promise<void> {
+    const running = this.walking;
+    if (running && running.generation === callerGeneration) {
+      return running.done;
+    }
+    const done: Promise<void> = (running?.done ?? Promise.resolve())
+      .catch(() => {})
+      .then(() => this.walk(callerGeneration))
+      .finally(() => {
+        if (this.walking?.done === done) this.walking = null;
+      });
+    this.walking = { generation: callerGeneration, done };
+    return done;
+  }
+
+  private async walk(callerGeneration: number): Promise<void> {
     const all = await this.store.readAll();
     const now = Date.now();
     let hasPollableRecord = false;
@@ -170,6 +193,9 @@ export class SwapPoller {
       if (!this.isRunningForGeneration(callerGeneration)) return;
       if (depositOverdue(record, now)) {
         await this.expire(record, now);
+        /** It is watched for a late payment from here: stopping now never asked. */
+        if (this.isPollable(expiredAt(record, now), now))
+          hasPollableRecord = true;
         continue;
       }
       // An awaited deposit keeps the tick alive until its deadline, so it
@@ -191,18 +217,14 @@ export class SwapPoller {
 
   /** Ends an awaited deposit whose deadline passed with nothing seen. */
   private async expire(record: SwapRecordType, nowMs: number): Promise<void> {
-    const expired: SwapRecordType = {
-      ...record,
-      status: SwapStatusEnum.Expired,
-      terminalAtMs: nowMs,
-      updatedAtMs: nowMs,
-    };
     try {
-      await this.store.upsert(expired);
+      await this.store.update(record.recordId, current =>
+        depositOverdue(current, nowMs) ? expiredAt(current, nowMs) : current,
+      );
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : String(err);
       console.log(
-        `SwapPoller: store.upsert (expiry) failed for ${record.depositAddress}:`,
+        `SwapPoller: store.update (expiry) failed for ${record.depositAddress}:`,
         errMsg,
       );
     }
@@ -237,16 +259,20 @@ export class SwapPoller {
    *     `/track` keyed on the source-chain hash — the deposit address is a
    *     rotating vault, and passing it returns `Insufficient parameters for
    *     tracking method detection`. Outbound gets the hash from our broadcast,
-   *     inbound from the user or from Midgard, and Midgard only covers
+   *     inbound from Midgard, and Midgard only covers
    *     Maya/THORChain inbound. Anything left over has nothing to ask about,
    *     and asking anyway would fill the log with failures the user reads as
    *     something being broken.
    *
-   * The third is recoverable from outside: attaching a deposit transaction
-   * writes a hash and re-arms the poller through `SwapService`.
+   * The third is recoverable from outside: opening a finished swap asks Midgard
+   * and re-arms the poller through `SwapService` if it reopens.
    */
   private isPollable(record: SwapRecordType, nowMs: number): boolean {
-    if (isTerminalStatus(record.status) && !watchesLateDeposit(record, nowMs)) {
+    if (
+      isTerminalStatus(record.status) &&
+      !watchesLateDeposit(record, nowMs) &&
+      !watchesDelivery(record, nowMs)
+    ) {
       return false;
     }
     if (!this.registry.has(record.provider)) return false;
@@ -279,12 +305,19 @@ export class SwapPoller {
     return now - lastPolled >= requiredDelta;
   }
 
+  /** Asks Midgard about a finished swap the user has just opened. */
+  async discoverViaMidgard(
+    record: SwapRecordType,
+  ): Promise<SwapRecordType | null> {
+    return this.maybeDiscoverHashViaMidgard(record, Date.now());
+  }
+
   /**
-   * Try to discover the source-chain tx hash via Midgard when the record is
-   * an inbound Maya/THORChain swap that does not yet have one. Returns the
-   * updated record if Midgard surfaced a hash and we persisted it; returns
-   * `null` otherwise (record not eligible, indexer empty, transport error,
-   * memo mismatch).
+   * Try to discover the source-chain tx hash and the delivery via Midgard when
+   * the record is an inbound Maya/THORChain swap that lacks either. Returns the
+   * updated record if Midgard surfaced something new and we persisted it;
+   * returns `null` otherwise (record not eligible, indexer empty, transport
+   * error, memo mismatch).
    *
    * The Midgard probe is rate-limited independently of `/track`: even if
    * the record's poll interval is "now", we only re-probe Midgard at most
@@ -299,7 +332,8 @@ export class SwapPoller {
     record: SwapRecordType,
     now: number,
   ): Promise<SwapRecordType | null> {
-    if (!canDiscoverHashViaMidgard(record)) return null;
+    const wantsHash = canDiscoverHashViaMidgard(record);
+    if (!wantsHash && !lacksDelivery(record)) return null;
     const memo = extractInboundMemo(record);
     if (!memo) return null;
 
@@ -317,10 +351,16 @@ export class SwapPoller {
     let discovery;
     try {
       discovery = await this.midgardClient.findInboundActionByMemo({
-        destinationAddress: record.destinationAddress,
+        // Maya pays a unified address through its Sapling receiver, and
+        // Midgard knows the swap only under that one.
+        destinationAddress:
+          saplingReceiverOf(record.destinationAddress) ??
+          record.destinationAddress,
         memo,
         provider: record.provider,
         chainIdForNormalization: record.sellAsset.chainId,
+        receiveAssetId: record.receiveAsset.swapKitId,
+        receiveChainId: record.receiveAsset.chainId,
       });
     } catch (err) {
       // Midgard transport failures stay in the log: a sustained outage
@@ -337,40 +377,48 @@ export class SwapPoller {
 
     this.midgardFailureCounts.delete(record.recordId);
     if (!discovery) return null;
+    if (!wantsHash && !discovery.delivery) return null;
 
-    // A payment found on an expired purchase came late: it reads as
-    // refunding from now on, as a hash the user pastes does, so the record
-    // stays polled whatever this tick's /track answers.
-    const late = record.status === SwapStatusEnum.Expired;
-    const updated: SwapRecordType = {
-      ...record,
-      observedDepositTxHash: discovery.sourceTxHash,
-      // The provider has now observed our deposit on-chain — transition out
-      // of the pre-evidence "awaiting external" state into the same Pending
-      // state we use right after our own outbound broadcast. Subsequent
-      // /track responses promote it further (Processing → Completed).
-      status:
-        record.status === SwapStatusEnum.AwaitingExternalDeposit || late
-          ? SwapStatusEnum.Pending
-          : record.status,
-      lateDepositAtMs: late
-        ? (record.lateDepositAtMs ?? Date.now())
-        : record.lateDepositAtMs,
-      updatedAtMs: Date.now(),
+    const { sourceTxHash, delivery } = discovery;
+    const found = (current: SwapRecordType): SwapRecordType => {
+      const hashWanted = canDiscoverHashViaMidgard(current);
+      return {
+        ...current,
+        ...(delivery && {
+          destinationTxHash: delivery.txHash,
+          actualReceiveAmount: current.actualReceiveAmount ?? delivery.amount,
+        }),
+        observedDepositTxHash: hashWanted
+          ? sourceTxHash
+          : current.observedDepositTxHash,
+        // The provider has now observed our deposit on-chain — transition out
+        // of the pre-evidence "awaiting external" state into the same Pending
+        // state we use right after our own outbound broadcast. Subsequent
+        // /track responses promote it further (Processing → Completed). An
+        // expired purchase reopens the same way: it stays polled whatever this
+        // tick's /track answers.
+        status:
+          hashWanted &&
+          (current.status === SwapStatusEnum.AwaitingExternalDeposit ||
+            current.status === SwapStatusEnum.Expired)
+            ? SwapStatusEnum.Pending
+            : current.status,
+        updatedAtMs: Date.now(),
+      };
     };
     try {
-      await this.store.upsert(updated);
+      return (await this.store.update(record.recordId, found)) ?? null;
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : String(err);
       console.log(
-        `SwapPoller: store.upsert (Midgard discovery) failed for ${record.depositAddress}:`,
+        `SwapPoller: store.update (Midgard discovery) failed for ${record.depositAddress}:`,
         errMsg,
       );
       // Even if we could not persist, return the in-memory updated record so
       // this tick can still feed the hash to /track. The next tick will try
       // the persistence again via the same discovery path.
+      return found(record);
     }
-    return updated;
   }
 
   private async pollRecord(
@@ -394,10 +442,19 @@ export class SwapPoller {
     if (!this.isRunningForGeneration(callerGeneration)) return;
     const effectiveRecord = discoveredRecord ?? record;
 
+    this.lastPolledAtMs.set(effectiveRecord.recordId, Date.now());
+
+    // Maya and THORChain answer `/track` only by the source-chain hash. Asked
+    // before Midgard has it, it fails every time, and those failures backed
+    // the next Midgard probe off to twelve minutes: a purchase already paid
+    // out kept reading as awaiting its deposit.
+    const hasHash = !!(
+      effectiveRecord.broadcast?.txId || effectiveRecord.observedDepositTxHash
+    );
+    if (!hasHash && providerKeysOnTxHash(effectiveRecord.provider)) return;
+
     const executor = this.registry.get(effectiveRecord.provider);
     const trackParams = buildTrackParams(effectiveRecord);
-
-    this.lastPolledAtMs.set(effectiveRecord.recordId, Date.now());
 
     let response: TrackResponseType;
     try {
@@ -417,36 +474,45 @@ export class SwapPoller {
 
     if (!this.isRunningForGeneration(callerGeneration)) return;
 
-    let updated = executor.applyTrackUpdate(effectiveRecord, response);
-    if (!this.isRunningForGeneration(callerGeneration)) return;
-
-    // An expired purchase moves only on a payment the provider saw; that
-    // payment came late, and the swap reads as refunding until the verdict.
-    if (effectiveRecord.status === SwapStatusEnum.Expired) {
-      if (!acceptsLateUpdate(updated)) return;
-      if (!isTerminalStatus(updated.status)) {
-        updated = {
-          ...updated,
-          lateDepositAtMs: updated.lateDepositAtMs ?? Date.now(),
-        };
-      }
-    }
-
-    if (!hasMeaningfulChange(effectiveRecord, updated)) {
-      return;
-    }
-
+    // Worked out on the record as it stands now: the screens write to it while
+    // /track answers, and a copy from before that would undo them.
     try {
-      await this.store.upsert(updated);
+      await this.store.update(effectiveRecord.recordId, current => {
+        let updated = executor.applyTrackUpdate(current, response);
+
+        // An expired purchase moves only on a payment the provider saw; that
+        // payment came late, and the swap reads as refunding until the verdict.
+        if (current.status === SwapStatusEnum.Expired) {
+          if (!acceptsLateUpdate(updated)) return current;
+          if (!isTerminalStatus(updated.status)) {
+            updated = {
+              ...updated,
+              lateDepositAtMs: updated.lateDepositAtMs ?? Date.now(),
+            };
+          }
+        }
+
+        return hasMeaningfulChange(current, updated) ? updated : current;
+      });
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : String(err);
       console.log(
-        `SwapPoller: store.upsert failed for ${effectiveRecord.depositAddress}:`,
+        `SwapPoller: store.update failed for ${effectiveRecord.depositAddress}:`,
         errMsg,
         err,
       );
     }
   }
+}
+
+/** An awaited deposit whose deadline passed with nothing seen. */
+function expiredAt(record: SwapRecordType, nowMs: number): SwapRecordType {
+  return {
+    ...record,
+    status: SwapStatusEnum.Expired,
+    terminalAtMs: nowMs,
+    updatedAtMs: nowMs,
+  };
 }
 
 /**

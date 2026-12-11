@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo } from 'react';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 import { OptionsPanelHost } from '@screens/OptionsPanel';
@@ -20,7 +20,7 @@ import WalletSeedIcon from '../../assets/img/options/wallet-seed.svg';
 import SyncRescanReportIcon from '../../assets/img/options/sync-rescan-report.svg';
 import FundsPoolsIcon from '../../assets/img/options/funds-pools.svg';
 import FinancialInsightIcon from '../../assets/img/options/financial-insight.svg';
-import SwitchWalletIcon from '../../assets/img/options/switch-wallet.svg';
+import MessagesArt from '../../assets/img/options/messages.svg';
 import { themeTokens } from '@app/theme';
 
 const SOCIAL_X_URL = 'https://x.com/ZingoLabs';
@@ -35,7 +35,7 @@ const MENU_TEST_IDS: Partial<Record<MenuItemEnum, string>> = {
   [MenuItemEnum.SyncReport]: 'menu.syncreport',
   [MenuItemEnum.FundPools]: 'menu.fundpools',
   [MenuItemEnum.Insight]: 'menu.insight',
-  [MenuItemEnum.ChangeWallet]: 'menu.changewallet',
+  [MenuItemEnum.Messages]: 'menu.messages',
   [MenuItemEnum.Server]: 'menu.server',
 };
 
@@ -45,7 +45,7 @@ type PanelItem =
   | MenuItemEnum.SyncReport
   | MenuItemEnum.FundPools
   | MenuItemEnum.Insight
-  | MenuItemEnum.ChangeWallet
+  | MenuItemEnum.Messages
   | MenuItemEnum.Server
   | MenuItemEnum.Settings;
 
@@ -67,8 +67,8 @@ const walletScreen = (
       return { screen: Route.Pools };
     case MenuItemEnum.Insight:
       return { screen: Route.Insight };
-    case MenuItemEnum.ChangeWallet:
-      return { screen: Route.WalletSeed, params: { action: 'change' } };
+    case MenuItemEnum.Messages:
+      return { screen: Route.Messages };
     case MenuItemEnum.Server:
       return { screen: Route.Server };
     case MenuItemEnum.Settings:
@@ -98,12 +98,13 @@ const LoadedAppOptionsPanelHost: React.FC<LoadedAppOptionsPanelHostProps> = ({
     netInfo,
     seedBackedUp,
     zingolibVersion,
+    serverHealth,
+    reportServerProbe,
   } = context;
   const { isOpen, sink } = useOptionsPanel();
 
-  // The Server tile's dot turns red when the server doesn't answer; it is
-  // asked each time the panel opens.
-  const [unreachable, setUnreachable] = useState(false);
+  // The Server tile's dot is the server's health, and the server is asked
+  // each time the panel opens.
   useEffect(() => {
     if (!isOpen || server.kind !== 'remote' || !netInfo.isConnected) {
       return;
@@ -112,17 +113,16 @@ const LoadedAppOptionsPanelHost: React.FC<LoadedAppOptionsPanelHostProps> = ({
     (async () => {
       const probe = await probeUri(server.uri);
       if (live) {
-        setUnreachable(probe.latency === null);
+        reportServerProbe(server.uri, probe);
       }
     })();
     return () => {
       live = false;
     };
-  }, [isOpen, server, netInfo.isConnected]);
+  }, [isOpen, server, netInfo.isConnected, reportServerProbe]);
 
-  // Audit Issue D — bio gates moved into the destination screens
-  // themselves (WalletSeed.tsx, ViewingKey.tsx, SyncReport.tsx, Settings.tsx) so
-  // every navigation path is funnelled through the same check.
+  // Audit Issue D: the gates live in the destination screens, at the
+  // action that reveals or spends, so no navigation path skips them.
   const dispatch = useMemo(
     () => (item: PanelItem) => {
       sink();
@@ -187,15 +187,12 @@ const LoadedAppOptionsPanelHost: React.FC<LoadedAppOptionsPanelHostProps> = ({
       onPress: () => dispatch(MenuItemEnum.Insight),
     });
 
-    // Change wallet is a local operation (switch the loaded wallet, opened via
-    // init_from_b64 which works Offline), so it needs neither connectivity nor
-    // an online server.
     list.push({
-      id: MenuItemEnum.ChangeWallet,
-      testID: MENU_TEST_IDS[MenuItemEnum.ChangeWallet],
-      label: translate('loadedapp.changewallet') as string,
-      icon: <SwitchWalletIcon width={30} height={30} />,
-      onPress: () => dispatch(MenuItemEnum.ChangeWallet),
+      id: MenuItemEnum.Messages,
+      testID: MENU_TEST_IDS[MenuItemEnum.Messages],
+      label: translate('messages.title') as string,
+      icon: <MessagesArt width={30} height={30} />,
+      onPress: () => dispatch(MenuItemEnum.Messages),
     });
 
     // Server — always visible, always last; its dot says how Zingo connects.
@@ -208,7 +205,7 @@ const LoadedAppOptionsPanelHost: React.FC<LoadedAppOptionsPanelHostProps> = ({
           /** One more than its neighbours: the cylinder sits inside its box with more margin. */
           size={31}
           noInternet={!netInfo.isConnected}
-          unreachable={unreachable}
+          health={serverHealth.level}
           offline={isOffline}
           background={themeTokens.bgSurface}
         />
@@ -224,7 +221,7 @@ const LoadedAppOptionsPanelHost: React.FC<LoadedAppOptionsPanelHostProps> = ({
     seedBackedUp,
     server,
     netInfo,
-    unreachable,
+    serverHealth.level,
   ]);
 
   const socials = useMemo<OptionsPanelSocial[]>(

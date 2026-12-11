@@ -18,13 +18,20 @@ export {
   isPrePaymentStatus,
 } from './enums/SwapStatusEnum';
 export { TrackingStatusEnum } from './enums/TrackingStatusEnum';
-export { canRemoveSwap } from './canRemoveSwap';
+export { canRemoveSwap, hasUnknownHash } from './canRemoveSwap';
 export { hasDepositEvidence } from './depositEvidence';
 export { newlyExpired, newlyRefunding } from './swapTransitions';
-export { prefillFromRecord } from './swapPrefill';
+export { prefillFromContact, prefillFromRecord } from './swapPrefill';
 export { canResendSale, unsentSale } from './unsentSale';
 export { saleDepositRequest } from './saleDepositRequest';
 export type { SaleDepositRequestType } from './saleDepositRequest';
+export {
+  awaitsSaleDeposit,
+  claimSaleDeposit,
+  paysSale,
+  sentPaymentsFrom,
+} from './saleDeposits';
+export type { SentPaymentType } from './saleDeposits';
 export {
   DepositAfterDeshieldError,
   heldDeshield,
@@ -37,6 +44,7 @@ export {
   isRefunding,
   watchesLateDeposit,
 } from './lateDeposit';
+export { lacksDelivery, watchesDelivery } from './deliveryWatch';
 export { isThorchainFamily } from './thorchainFamily';
 export {
   DEPOSIT_WAIT_MS,
@@ -161,7 +169,6 @@ export type {
   CommitRouteResult,
   MarkBroadcastedArgs,
   MarkDepositSentArgs,
-  SetObservedDepositTxHashArgs,
 } from './SwapService';
 
 export {
@@ -184,9 +191,14 @@ export {
 export {
   depositCarriesMemo,
   depositSpendsSourceAddress,
+  saleTransactionCount,
   zecNetworkFeeReserve,
 } from './depositRouting';
-export { quoteAddressPair, quoteBindsAddress } from './quoteAddressBinding';
+export {
+  orderNamesEphemeral,
+  quoteAddressPair,
+  quoteBindsAddress,
+} from './quoteAddressBinding';
 export { renderSwapText, swapKey, swapRaw } from './swapText';
 export type { SwapTextType } from './swapText';
 export { unavailableProviders } from './unavailableProviders';
@@ -194,6 +206,7 @@ export type { UnavailableProviderType } from './unavailableProviders';
 export {
   buildDepositQr,
   exactAmountWarningText,
+  isTokenAsset,
   memoFieldHintForChain,
   providerRequiresMemo,
   requiresExactAmountWarning,
@@ -237,3 +250,12 @@ export {
   rateLimitedNotice,
   RATE_LIMITED_MESSAGE,
 } from './rateLimited';
+export {
+  chainCarriesShieldedPurchase,
+  ordersShieldedRefund,
+  paysPurchaseShielded,
+  routeIsShielded,
+  shieldedPool,
+  swapAddressOf,
+} from './shieldedPurchase';
+export { fetchMayaShieldedMemoTarget } from './mayaShieldedMemo';

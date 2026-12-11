@@ -13,12 +13,18 @@ const colorOf = (view: ReturnType<typeof render>) =>
 
 test('Tests that a stale price dims the amount, and a warning color overrides it', () => {
   const dimmed = render(
-    <CurrencyAmount amtZec={0} price={33.33} priceDate={1} />,
+    <CurrencyAmount currency="USD" amtZec={0} price={33.33} priceDate={1} />,
   );
   expect(colorOf(dimmed)).toBe('#888888');
 
   const warned = render(
-    <CurrencyAmount amtZec={0} price={33.33} priceDate={1} color="#ff0000" />,
+    <CurrencyAmount
+      currency="USD"
+      amtZec={0}
+      price={33.33}
+      priceDate={1}
+      color="#ff0000"
+    />,
   );
   expect(colorOf(warned)).toBe('#ff0000');
 });

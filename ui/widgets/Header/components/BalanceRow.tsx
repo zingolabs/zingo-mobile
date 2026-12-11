@@ -2,6 +2,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Pressable from '@ui/primitives/Pressable';
 import { View } from 'react-native';
+import { useOpeningFade } from '@app/hooks/useOpeningFade';
 import Animated, {
   Easing,
   EntryExitAnimationFunction,
@@ -16,19 +17,24 @@ import {
   slopFor,
   iconSizeMd,
   radiusSm,
+  space4,
+  space8,
   textVariants,
 } from '@app/theme';
 import { Route, ServerType, TranslateType } from '@app/AppState';
-import TotalBalanceClass from '@app/AppState/classes/TotalBalanceClass';
+import { TotalBalanceClass } from '@app/wallet/classes';
 import InfoType from '@app/AppState/types/InfoType';
 import { fiatQuote } from '@app/price/fiatQuote';
 import ZecPriceType from '@app/AppState/types/ZecPriceType';
 import Utils from '@app/utils';
-import { formatUsd } from '@app/utils/formatAmount';
+import { formatFiat } from '@app/utils/formatAmount';
 import CurrencyAmount, { PriceTint } from '@ui/widgets/CurrencyAmount';
 import { MASK } from '@ui/widgets/PrivateAmount';
 import { useTimedReveal } from '@app/hooks/useTimedReveal';
 import PriceFetcher, { usePriceRing } from '@ui/widgets/PriceFetcher';
+import PricePill from '@ui/widgets/PricePill';
+import CurrencySheet, { useLazySheet } from '@ui/widgets/CurrencySheet';
+import { FiatCode } from '@app/price/fiatCurrencies';
 import RegText from '@ui/primitives/RegText';
 import Text from '@ui/primitives/Text';
 import ZecAmount from '@ui/widgets/ZecAmount';
@@ -83,6 +89,7 @@ type BalanceRowProps = {
   server: ServerType;
   receivedLegend: boolean | undefined;
   onUsdRowLayout?: (height: number) => void;
+  onCurrencyChange?: (currency: FiatCode) => void;
 };
 
 /** The balance as the redesign sets it: 4 decimals, the unit after it. */
@@ -100,16 +107,30 @@ const BalanceRow: React.FC<BalanceRowProps> = React.memo(
     server,
     receivedLegend,
     onUsdRowLayout,
+    onCurrencyChange,
   }) => {
     const navigation = useNavigation<WalletNavigation>();
     const { colors } = useTheme();
     const reducedMotion = useReducedMotion();
+    const openingFade = useOpeningFade();
     const { visible: balanceVisible, reveal: revealBalance } =
       useTimedReveal(privacy);
     const balanceReveal = { hidden: !balanceVisible, reveal: revealBalance };
     const quote = fiatQuote(zecPrice, server, info.chainName);
     const showFiat = !noBalance && quote.kind === 'quote';
     const ring = usePriceRing();
+    const {
+      ref: sheetRef,
+      mounted: sheetMounted,
+      open: openSheet,
+    } = useLazySheet();
+    const amountStyle = {
+      marginTop: 0,
+      marginBottom: 0,
+      fontSize: textVariants.bodyStrong.fontSize,
+      lineHeight: textVariants.bodyStrong.lineHeight,
+      fontWeight: textVariants.bodyStrong.fontWeight,
+    };
     const tint = usePriceTint(quote.kind === 'quote' ? quote.price : 0);
     const fiatTotal = totalBalance
       ? totalBalance.totalIronwoodBalance +
@@ -127,7 +148,7 @@ const BalanceRow: React.FC<BalanceRowProps> = React.memo(
     const fiatLabel = [
       privacy || quote.kind !== 'quote'
         ? ''
-        : formatUsd(quote.price * fiatTotal),
+        : formatFiat(quote.price * fiatTotal, quote.currency),
       translate(ring.labelKey) as string,
       updatedAt
         ? (translate('header.lastupdate') as string) + ' ' + updatedAt
@@ -161,16 +182,19 @@ const BalanceRow: React.FC<BalanceRowProps> = React.memo(
           </View>
         )}
         {!noBalance && (
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'baseline',
-              justifyContent: 'center',
-              columnGap: 8,
-              marginTop: 4,
-              // Without the fiat row the balance keeps the same air below as above.
-              marginBottom: showFiat ? 0 : BALANCE_BOTTOM_GAP,
-            }}
+          <Animated.View
+            style={[
+              {
+                flexDirection: 'row',
+                alignItems: 'baseline',
+                justifyContent: 'center',
+                columnGap: 8,
+                marginTop: 4,
+                // Without the fiat row the balance keeps the same air below as above.
+                marginBottom: showFiat ? 0 : BALANCE_BOTTOM_GAP,
+              },
+              openingFade,
+            ]}
           >
             <Pressable
               kind="link"
@@ -219,7 +243,7 @@ const BalanceRow: React.FC<BalanceRowProps> = React.memo(
                 </View>
               </Pressable>
             )}
-          </View>
+          </Animated.View>
         )}
 
         {receivedLegend &&
@@ -260,26 +284,56 @@ const BalanceRow: React.FC<BalanceRowProps> = React.memo(
             onLayout={e => onUsdRowLayout?.(e.nativeEvent.layout.height)}
             accessible
             accessibilityLabel={fiatLabel}
-            style={{ flexDirection: 'row', alignItems: 'center' }}
+            style={[
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                paddingTop: space8,
+                paddingBottom: space4,
+              },
+              openingFade,
+            ]}
           >
-            <CurrencyAmount
-              style={{
-                marginTop: 0,
-                marginBottom: 0,
-                fontSize: textVariants.bodyStrong.fontSize,
-                lineHeight: textVariants.bodyStrong.lineHeight,
-                fontWeight: textVariants.bodyStrong.fontWeight,
-              }}
-              priceDate={quote.date}
-              price={quote.price}
-              amtZec={fiatTotal}
-              privacy={privacy}
-              tint={tint}
-            />
-            <View style={{ marginLeft: 8 }}>
-              <PriceFetcher />
-            </View>
+            {onCurrencyChange ? (
+              <PricePill
+                currency={zecPrice.currency}
+                amountStyle={amountStyle}
+                priceDate={quote.date}
+                price={quote.price}
+                amtZec={fiatTotal}
+                privacy={privacy}
+                tint={tint}
+                accessibilityLabel={fiatLabel}
+                accessibilityHint={
+                  translate('settings.select-currency-placeholder') as string
+                }
+                onPress={openSheet}
+              />
+            ) : (
+              <>
+                <CurrencyAmount
+                  currency={zecPrice.currency}
+                  style={amountStyle}
+                  priceDate={quote.date}
+                  price={quote.price}
+                  amtZec={fiatTotal}
+                  privacy={privacy}
+                  tint={tint}
+                />
+                <View style={{ marginLeft: 8 }}>
+                  <PriceFetcher />
+                </View>
+              </>
+            )}
           </Animated.View>
+        )}
+        {onCurrencyChange && sheetMounted && (
+          <CurrencySheet
+            ref={sheetRef}
+            translate={translate}
+            value={zecPrice.currency}
+            onChange={onCurrencyChange}
+          />
         )}
       </>
     );

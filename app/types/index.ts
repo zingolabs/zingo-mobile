@@ -14,6 +14,6 @@ export type {
   LoadedAppNavigationState,
   CardRect,
   SeedBackupEntry,
-  WalletSeedAction,
   ViewingKeyEntry,
+  DepositFailure,
 } from './NavigationTypes';

@@ -6,4 +6,5 @@ export enum RPCValueTransfersKindEnum {
   sendToSelf = 'send-to-self',
   migration = 'migration',
   rejection = 'rejection',
+  texDeshield = 'tex-deshield',
 }

@@ -50,12 +50,18 @@ import CustomServerBox from './CustomServerBox';
 import SaveSheet from '@ui/widgets/SaveSheet';
 import { LogLine } from './ServerLog';
 import { hostOf, useCustomServer } from './useCustomServer';
-import { useScrollEdges } from '@ui/widgets/ScrollEdges';
+import { EDGE_FADE, useScrollEdges } from '@ui/widgets/ScrollEdges';
+import { BUTTON_HEIGHT } from '@ui/primitives/Button';
+import { dismissOnDrag } from '@ui/primitives/keyboardDismiss';
 
 export type ServerProps = {
   translate: (key: string) => TranslateType;
   // The network the screen opens on; the server's own by default.
   initialChain?: ChainNameEnum;
+  /** The network is the wallet's for its whole life: the segments stay put. */
+  networkLocked?: boolean;
+  /** Why the network is set, over the servers: a viewing key carries its own. */
+  networkNote?: string;
   server: ServerType;
   selectServer: SelectServerEnum;
   status: ServerStatus;
@@ -204,6 +210,8 @@ const LOCKED_OPACITY = 0.4;
 const Server: React.FunctionComponent<ServerProps> = ({
   translate,
   initialChain,
+  networkLocked,
+  networkNote,
   server,
   selectServer,
   status,
@@ -251,6 +259,7 @@ const Server: React.FunctionComponent<ServerProps> = ({
   const custom = useCustomServer({
     translate,
     online,
+    networkLocked,
     savedUri: chain =>
       server.kind === 'remote' &&
       selectServer === SelectServerEnum.custom &&
@@ -370,6 +379,13 @@ const Server: React.FunctionComponent<ServerProps> = ({
     }
     setCustomOpen(null);
     setTab(chain);
+    if (
+      !offline &&
+      chain !== ChainNameEnum.regtestChainName &&
+      chain !== server.chainName
+    ) {
+      onAuto(chain);
+    }
   };
 
   const switchTo = (chain: ChainNameEnum) => {
@@ -429,6 +445,10 @@ const Server: React.FunctionComponent<ServerProps> = ({
         host: t('host-placeholder'),
         hostRegtest: t('host-placeholder-regtest'),
         port: t('port'),
+        done: {
+          confirm: translate('confirm') as string,
+          hide: translate('hide-keyboard') as string,
+        },
       }}
       onHost={text => custom.setHost(tab, text)}
       onPort={text => custom.setPort(tab, text)}
@@ -579,7 +599,7 @@ const Server: React.FunctionComponent<ServerProps> = ({
         }))}
         value={tab}
         onChange={changeTab}
-        disabled={locked}
+        disabled={locked || networkLocked}
         style={[
           {
             position: 'absolute',
@@ -607,18 +627,36 @@ const Server: React.FunctionComponent<ServerProps> = ({
           bottom: BODY_BOTTOM,
         }}
       >
+        {/** Done rides the keyboard, so the focused field stops above it
+            with Test and Save, the row below it, in view. */}
         <KeyboardAwareScrollView
           {...edges}
-          bottomOffset={16}
+          bottomOffset={
+            2 * BUTTON_HEIGHT + space8 + space12 + space16 + EDGE_FADE
+          }
           style={{ flex: 1 }}
           contentContainerStyle={{ paddingBottom: 16 }}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={dismissOnDrag}
           showsVerticalScrollIndicator={false}
         >
           <Animated.View
             style={[lockStyle, bodyFade]}
             pointerEvents={offline ? 'none' : 'auto'}
           >
+            {!!networkNote && (
+              <Text
+                variant="caption"
+                tone="muted"
+                style={{
+                  marginHorizontal: CARD_SIDE,
+                  marginTop: space8,
+                  marginBottom: space8,
+                }}
+              >
+                {networkNote}
+              </Text>
+            )}
             {body}
           </Animated.View>
           <Animated.View

@@ -26,6 +26,7 @@ const meta: Meta<typeof Button> = {
         'dangerText',
         'nym',
         'secondary',
+        'tour',
       ],
     },
   },
@@ -48,6 +49,10 @@ export const Nym: Story = { args: { variant: 'nym', title: 'Send via Nym' } };
 /** Outlined, on the inset fill of its surface; for actions of equal weight. */
 export const Secondary: Story = {
   args: { variant: 'secondary', title: 'Copy', icon: CopyIcon },
+};
+/** Next and Done on the spotlight tour's regular card. */
+export const Tour: Story = {
+  args: { variant: 'tour', size: 'small', inline: true, title: 'Next' },
 };
 export const Small: Story = { args: { size: 'small', title: 'Back up' } };
 export const Disabled: Story = { args: { disabled: true } };

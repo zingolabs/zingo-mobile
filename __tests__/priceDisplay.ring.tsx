@@ -46,7 +46,7 @@ type Ctx = typeof defaultAppContextLoaded;
 const makeCtx = (over?: Partial<Ctx>): Ctx => ({
   ...defaultAppContextLoaded,
   translate: (k: string) => k,
-  zecPrice: { zecPrice: 0, date: 0 },
+  zecPrice: { zecPrice: 0, date: 0, currency: 'USD', usd: 0 },
   info: mockInfo,
   selectServer: SelectServerEnum.auto,
   mixnetView: READY_VIEW,
@@ -85,7 +85,12 @@ const collect = (
 
 test('the stale arc keeps a color of its own, distinct from the track', () => {
   const staleCtx = makeCtx({
-    zecPrice: { zecPrice: 33.33, date: Date.now() - 11 * 60_000 },
+    zecPrice: {
+      zecPrice: 33.33,
+      date: Date.now() - 11 * 60_000,
+      currency: 'USD',
+      usd: 33.33,
+    },
   });
   const view = render(fetcherUi(staleCtx));
 
@@ -95,7 +100,12 @@ test('the stale arc keeps a color of its own, distinct from the track', () => {
 
 test('the display-only ring exposes no disabled tap stop', () => {
   const freshCtx = makeCtx({
-    zecPrice: { zecPrice: 33.33, date: Date.now() },
+    zecPrice: {
+      zecPrice: 33.33,
+      date: Date.now(),
+      currency: 'USD',
+      usd: 33.33,
+    },
   });
   const view = render(fetcherUi(freshCtx));
 
@@ -110,7 +120,12 @@ test('the display-only ring exposes no disabled tap stop', () => {
 
 test('a failed fetch reaches screen readers as a stale label', async () => {
   const ctx = makeCtx({
-    zecPrice: { zecPrice: 33.33, date: Date.now() },
+    zecPrice: {
+      zecPrice: 33.33,
+      date: Date.now(),
+      currency: 'USD',
+      usd: 33.33,
+    },
   });
   const view = render(fetcherUi(ctx));
   await waitFor(() =>
@@ -120,7 +135,12 @@ test('a failed fetch reaches screen readers as a stale label', async () => {
 
 test('a current price reaches screen readers as a label too', () => {
   const freshCtx = makeCtx({
-    zecPrice: { zecPrice: 33.33, date: Date.now() },
+    zecPrice: {
+      zecPrice: 33.33,
+      date: Date.now(),
+      currency: 'USD',
+      usd: 33.33,
+    },
   });
   const view = render(fetcherUi(freshCtx));
   expect(view.getByLabelText('price-ring-live')).toBeTruthy();
@@ -128,7 +148,12 @@ test('a current price reaches screen readers as a label too', () => {
 
 test('a paused surface reaches screen readers as paused, not current', () => {
   const pausedCtx = makeCtx({
-    zecPrice: { zecPrice: 33.33, date: Date.now() },
+    zecPrice: {
+      zecPrice: 33.33,
+      date: Date.now(),
+      currency: 'USD',
+      usd: 33.33,
+    },
     mixnetView: { ...READY_VIEW, statusKey: 'mixnet.status.died' },
   });
   const view = render(fetcherUi(pausedCtx));
@@ -138,7 +163,16 @@ test('a paused surface reaches screen readers as paused, not current', () => {
 test('the ring restarts on every refresh cycle, failed ones included', async () => {
   jest.useFakeTimers();
   const view = render(
-    fetcherUi(makeCtx({ zecPrice: { zecPrice: 33.33, date: Date.now() } })),
+    fetcherUi(
+      makeCtx({
+        zecPrice: {
+          zecPrice: 33.33,
+          date: Date.now(),
+          currency: 'USD',
+          usd: 33.33,
+        },
+      }),
+    ),
   );
   await jest.advanceTimersByTimeAsync(0);
   const firstCycle = view.UNSAFE_getByType(QuoteRefreshRing).props.resetKey;

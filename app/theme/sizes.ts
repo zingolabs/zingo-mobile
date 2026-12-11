@@ -15,6 +15,11 @@ export const iconSize = 24;
 /** The visible stroke of every icon, the same at 16, 20 and 24: the weight of regular text. */
 export const iconStroke = 1.75;
 
+/** The edge of the price pill, which is also its refresh countdown. */
+export const pillEdge = 1;
+/** How strongly the price pill's edge shows its colour. */
+export const pillEdgeOpacity = 0.5;
+
 /** The hitSlop that grows an icon-only button of `size` to `touchTarget`. */
 export const slopFor = (size: number) => {
   const d = Math.max(0, Math.ceil((touchTarget - size) / 2));

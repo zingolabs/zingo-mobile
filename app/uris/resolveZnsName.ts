@@ -1,12 +1,12 @@
 import { ZNS } from 'zcashname-sdk';
 import { ChainNameEnum } from '@app/AppState';
+import { znsName } from './znsName';
 
 // Zcash Name Service (ZNS) resolution for the Send recipient field.
 //
-// The lookup is a clearnet request to the ZNS indexer, on the same footing as
-// the server registry in `fetchServerList`: it does not go through the mixnet,
-// so it discloses to that indexer which name this IP is about to pay. That is
-// an accepted trade-off, taken deliberately and matching zingo-pc.
+// The lookup is a clearnet request to the ZNS indexer. It does not go through
+// the mixnet, so it discloses to that indexer which name this IP is about to
+// pay. That is an accepted trade-off, taken deliberately and matching zingo-pc.
 //
 // zingo-pc drives this same SDK from its Electron main process because its
 // renderer cannot reach the network (CSP, CORS from file://, sandboxing).
@@ -15,6 +15,7 @@ import { ChainNameEnum } from '@app/AppState';
 // details somebody else's to maintain.
 
 const RESOLVE_TIMEOUT_MS = 5000;
+const CACHE_TTL_MS = 5 * 60 * 1000;
 
 export type ZnsResolution =
   | { ok: true; address: string }
@@ -44,30 +45,13 @@ const clientFor = (chainName: ChainNameEnum): ZNS | null => {
   return client;
 };
 
-// The protocol's own name rule, wrapped in the suffix this app puts around
-// it. The SDK ships an `isValidName` but does not export it, so this is the
-// one piece of ZNS knowledge kept here; zingo-pc carries the same expression.
-//
-// The suffix is ours, not the protocol's: a registration is the bare name and
-// the rules forbid a dot inside it, so the indexer never sees ".zcash" or
-// ".zec" and cannot tell them apart.
-//
-// Which is why this list stays closed rather than becoming "anything after a
-// dot". Accepting any suffix would turn a fumbled address, a domain or half
-// an email into a silent lookup of whoever owns its first label, and hand
-// back a real address to send funds to. These two earn their place by being
-// in circulation — .zcash from zcashnames itself, .zec from Edge, which hands
-// out names in that form — and nothing else is.
-const ZNS_ALIAS = /^([a-z0-9]{1,62})\.(?:zcash|zec)$/;
+export { isSameZnsAlias, isZnsAlias } from './znsName';
 
-/** The registered name inside an alias, or null when `text` is not one. */
-const znsName = (text: string): string | null => {
-  const match = text.trim().toLowerCase().match(ZNS_ALIAS);
-  return match ? match[1] : null;
-};
+/** Found names and names nobody holds, by chain and name, for five minutes. */
+const cache: Map<string, { found: ZnsResolution; until: number }> = new Map();
 
-/** True when `text` reads as a ZNS alias, e.g. "alice.zcash" or "alice.zec". */
-export const isZnsAlias = (text: string): boolean => znsName(text) !== null;
+/** Forgets every cached answer. */
+export const clearZnsCache = (): void => cache.clear();
 
 /**
  * Resolve "alice.zcash" (or "alice.zec") to the unified address it points at.
@@ -75,10 +59,13 @@ export const isZnsAlias = (text: string): boolean => znsName(text) !== null;
  * Never throws. An unreachable indexer, a malformed answer or the 5s deadline
  * all come back as `network`. The SDK's fetch takes no abort signal, so the
  * deadline stops us waiting on the request rather than cancelling it.
+ * `fresh` skips the cache: the lookup right before a payment must see a
+ * change made a minute ago.
  */
 export const resolveZnsName = async (
   alias: string,
   chainName: ChainNameEnum,
+  { fresh = false }: { fresh?: boolean } = {},
 ): Promise<ZnsResolution> => {
   // A name the protocol would refuse cannot be registered, so it resolves to
   // nothing rather than being worth a round trip.
@@ -90,6 +77,19 @@ export const resolveZnsName = async (
   if (!client) {
     return { ok: false, reason: 'unsupported-chain' };
   }
+  const key = `${chainName}:${name}`;
+  const cached = cache.get(key);
+  if (!fresh && cached && cached.until > Date.now()) {
+    return cached.found;
+  }
+  const found = await ask(client, name);
+  if (found.ok || found.reason === 'not-found') {
+    cache.set(key, { found, until: Date.now() + CACHE_TTL_MS });
+  }
+  return found;
+};
+
+const ask = async (client: ZNS, name: string): Promise<ZnsResolution> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const registration = await Promise.race([

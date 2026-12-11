@@ -1,8 +1,7 @@
-import * as RNFS from 'react-native-fs';
-
-import { isWalletAddress } from '@app/walletBackend';
+import { readAppFile, writeAppFile } from '@app/services/appFiles';
 import Utils from '@app/utils';
 import { canonicalChainAddress } from '@app/swap';
+import { isSameZnsAlias } from '@app/uris/znsName';
 
 import {
   AddressBookFileClass,
@@ -11,15 +10,12 @@ import {
 } from '@app/AppState';
 
 export default class AddressBookFileImpl {
-  static async getFileName() {
-    return RNFS.DocumentDirectoryPath + '/addressbook.json';
-  }
-
   static async updateColorAndOwnItem(
     label: string,
     address: string,
     color: string,
     own: boolean,
+    znsAlias?: string,
   ): Promise<AddressBookFileClass[]> {
     const addressBook = await this.readAddressBook();
     const existing = addressBook.find(
@@ -37,6 +33,7 @@ export default class AddressBookFileImpl {
       address,
       color,
       own,
+      ...(znsAlias ? { znsAlias } : {}),
     };
     const newAddressBook: AddressBookFileClass[] = [
       ...addressBook.filter(
@@ -58,6 +55,7 @@ export default class AddressBookFileImpl {
     // the AbDetail chain selector) pass explicit values.
     chain: ChainNameEnum = ChainNameEnum.mainChainName,
     swapChain: string = GlobalConst.zecSwapChain,
+    znsAlias?: string,
   ): Promise<AddressBookFileClass[]> {
     const address = canonicalChainAddress(swapChain, typedAddress);
     const addressBook = await this.readAddressBook();
@@ -68,7 +66,13 @@ export default class AddressBookFileImpl {
     ) {
       // already exists the combination of label & address -> update fields
       // (updateColorAndOwnItem preserves chain/swapChain via spread).
-      return await this.updateColorAndOwnItem(label, address, color, own);
+      return await this.updateColorAndOwnItem(
+        label,
+        address,
+        color,
+        own,
+        znsAlias,
+      );
     }
 
     let newAddressBook: AddressBookFileClass[];
@@ -79,6 +83,7 @@ export default class AddressBookFileImpl {
       own,
       chain,
       swapChain,
+      ...(znsAlias ? { znsAlias } : {}),
     };
 
     if (addressBook.filter(item => item.label === label).length > 0) {
@@ -103,6 +108,17 @@ export default class AddressBookFileImpl {
   }
 
   // remove one item
+  /** Removes every entry of the given addresses, whatever its label. */
+  static async removeAddresses(
+    addresses: string[],
+  ): Promise<AddressBookFileClass[]> {
+    const book = await this.readAddressBook();
+    const kept = book.filter(item => !addresses.includes(item.address));
+    return kept.length === book.length
+      ? book
+      : await this.writeAddressBook(kept);
+  }
+
   static async removeAddressBookItem(
     label: string,
     address: string,
@@ -117,7 +133,7 @@ export default class AddressBookFileImpl {
 
   /**
    * Saves a contact on its chain, replacing the one it edits, and returns the
-   * book in name order. Only a Zcash address can be one of the wallet's own.
+   * book in name order. A contact is never one of the wallet's own, whatever its address.
    */
   static async saveContact(
     previous: AddressBookFileClass | undefined,
@@ -125,22 +141,47 @@ export default class AddressBookFileImpl {
     address: string,
     chain: ChainNameEnum,
     swapChain: string = GlobalConst.zecSwapChain,
+    znsAlias?: string,
   ): Promise<AddressBookFileClass[]> {
     if (previous) {
       await this.removeAddressBookItem(previous.label, previous.address);
     }
     const zcash = swapChain === GlobalConst.zecSwapChain;
-    const own = zcash && (await isWalletAddress(address));
     const book = await this.writeAddressBookItem(
       label,
       address,
       previous ? previous.color : Utils.generateColorList(1)[0],
-      own,
+      false,
       zcash ? chain : ChainNameEnum.mainChainName,
       swapChain,
+      zcash ? znsAlias : undefined,
     );
     const sorted = [...book].sort((a, b) => a.label.localeCompare(b.label));
     return await this.writeAddressBook(sorted);
+  }
+
+  /**
+   * Moves every Zcash contact on `chain` saved from `alias` to `address`, the
+   * address the name points to now and the payment went to.
+   */
+  static async followZnsAlias(
+    chain: ChainNameEnum,
+    alias: string,
+    address: string,
+  ): Promise<AddressBookFileClass[]> {
+    const book = await this.readAddressBook();
+    const follows = (entry: AddressBookFileClass) =>
+      entry.chain === chain &&
+      entry.swapChain === GlobalConst.zecSwapChain &&
+      !!entry.znsAlias &&
+      isSameZnsAlias(entry.znsAlias, alias) &&
+      entry.address !== address;
+    if (!book.some(follows)) {
+      return book;
+    }
+    return await this.writeAddressBook(
+      book.map(entry => (follows(entry) ? { ...entry, address } : entry)),
+    );
   }
 
   /** Saves another chain's address from a swap, and returns the book in name order. */
@@ -164,16 +205,12 @@ export default class AddressBookFileImpl {
   // Read the entire address book
   static async readAddressBook(): Promise<AddressBookFileClass[]> {
     try {
-      const fileName = await this.getFileName();
-      const fileExits: boolean = await RNFS.exists(fileName);
-      if (!fileExits) {
+      const file = await readAppFile('addressbook.json');
+      if (file.kind === 'missing') {
         console.log('address book read file: The file does not exists');
         return [] as AddressBookFileClass[];
       }
-
-      const addressBook: AddressBookFileClass[] = await JSON.parse(
-        (await RNFS.readFile(fileName, GlobalConst.utf8)).toString(),
-      );
+      const addressBook: AddressBookFileClass[] = JSON.parse(file.text);
       return addressBook;
     } catch {
       // The File doesn't exist, so return nothing
@@ -186,12 +223,7 @@ export default class AddressBookFileImpl {
     newAddressBook: AddressBookFileClass[],
   ): Promise<AddressBookFileClass[]> {
     try {
-      const fileName = await this.getFileName();
-      await RNFS.writeFile(
-        fileName,
-        JSON.stringify(newAddressBook),
-        GlobalConst.utf8,
-      );
+      await writeAppFile('addressbook.json', JSON.stringify(newAddressBook));
       return newAddressBook;
     } catch {
       return [] as AddressBookFileClass[];

@@ -5,8 +5,9 @@ export enum SettingsNameEnum {
   privacy = 'privacy',
   biometrics = 'biometrics',
   selectServer = 'selectServer',
-  performanceLevel = 'performanceLevel',
   blockExplorer = 'blockExplorer',
+  flipToHide = 'flipToHide',
+  fiatCurrency = 'fiatCurrency',
 
   // internal management
   firstInstall = 'firstInstall',

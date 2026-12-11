@@ -86,6 +86,24 @@ describe('mineEntries', () => {
     );
     expect(found.map(m => m.name)).toEqual(['Unified 1 · Savings']);
   });
+
+  test('Tests that an own address shows its tag and its contact joined by a slash when it has both.', () => {
+    const contact = new AddressBookFileClass(
+      'Mom',
+      'u1first',
+      '#000000',
+      false,
+      ChainNameEnum.mainChainName,
+      'ZEC',
+    );
+    const found = mineEntries(
+      addresses,
+      [contact, tag('Savings', 'u1first')],
+      NAMES,
+      '',
+    );
+    expect(found[0].name).toBe('Unified 1 · Savings / Mom');
+  });
 });
 
 describe('AddressBook as a picker', () => {
@@ -99,13 +117,13 @@ describe('AddressBook as a picker', () => {
   );
   const goBack = jest.fn();
 
-  const picker = () =>
+  const picker = (book = [contact]) =>
     render(
       <ContextAppLoadedProvider
         value={{
           ...defaultAppContextLoaded,
           translate: mockTranslate,
-          addressBook: [contact],
+          addressBook: book,
           walletChainName: ChainNameEnum.mainChainName,
           addresses: [
             {
@@ -149,6 +167,20 @@ describe('AddressBook as a picker', () => {
     fireEvent.press(screen.getByTestId('addressbook.mine.u1mine.head'));
     expect(deliver).toHaveBeenCalledWith('send.contact', 'u1mine');
     expect(goBack).toHaveBeenCalledTimes(1);
+  });
+
+  test('Tests that a contact on an address of the open wallet is hidden when the book lists contacts.', () => {
+    const mine = new AddressBookFileClass(
+      'Mine',
+      'u1mine',
+      '#FFFFFF',
+      false,
+      ChainNameEnum.mainChainName,
+      'ZEC',
+    );
+    const screen = picker([contact, mine]);
+    expect(screen.getByTestId('addressbook.row.u1lolo.head')).toBeTruthy();
+    expect(screen.queryByTestId('addressbook.row.u1mine.head')).toBeNull();
   });
 });
 

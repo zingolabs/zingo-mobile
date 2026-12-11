@@ -41,15 +41,17 @@ import {
   GlobalConst,
   Route,
   BlockExplorerEnum,
-  ChainNameEnum,
 } from '@app/AppState';
-import { fetchWallet, walletBackupExists } from '@app/walletBackend';
+import { fetchWallet } from '@app/walletBackend';
+import { faceDownAvailable } from '@app/services/faceDown';
 import {
   DeviceSecurityProbe,
   probeDeviceSecurity,
 } from '@app/services/gateController';
-import { useBiometricGate } from '@app/hooks/useBiometricGate';
+import { useAuthorize } from '@app/hooks/useAuthorize';
 import SelectBottomSheet from '@ui/widgets/SelectBottomSheet';
+import { FiatCode } from '@app/price/fiatCurrencies';
+import CurrencySheet from '@ui/widgets/CurrencySheet';
 import InfoTooltip from '@ui/widgets/InfoTooltip';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useDismissSheetsOnBlur } from '@app/hooks/useDismissSheetsOnBlur';
@@ -58,7 +60,6 @@ import {
   hasRecoveryWalletInfo,
   saveRecoveryWalletInfo,
 } from '@app/services/recoveryWalletInfo';
-import { RPCPerformanceLevelEnum } from '@app/walletBackend/enums/RPCPerformanceLevelEnum';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import {
   CommonActions,
@@ -66,16 +67,15 @@ import {
   usePreventRemove,
 } from '@react-navigation/native';
 import { createAlert } from '@app/services/createAlert';
-import { showConfirm } from '@app/services/showConfirm';
 import { sendEmail } from '@app/services/sendEmail';
 import SaveSheet from '@ui/widgets/SaveSheet';
 import Switch from '@ui/primitives/Switch';
 import { ChevronRight } from '@ui/primitives/Icons/Chevron';
-import { RadioOffIcon } from '@ui/primitives/Icons/RadioOffIcon';
-import { RadioOnIcon } from '@ui/primitives/Icons/RadioOnIcon';
 import { useBottomActionPad } from '@app/hooks/useBottomActionPad';
 import { useScrollEdges } from '@ui/widgets/ScrollEdges';
 import { useCompact } from '@app/hooks/useCompact';
+import { closeOptionsPanel } from '@app/context/optionsPanel';
+import { useStartInitialTour } from '@app/context/spotlightTour';
 
 type Options = {
   value: string;
@@ -83,7 +83,7 @@ type Options = {
 };
 
 type SettingName =
-  'language' | 'privacy' | 'biometrics' | 'performance' | 'blockexplorer';
+  'language' | 'currency' | 'privacy' | 'flip' | 'biometrics' | 'blockexplorer';
 
 const fill = (text: string, values: Record<string, string>) =>
   Object.entries(values).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), text);
@@ -92,24 +92,29 @@ type SettingsProps = NativeStackScreenProps<AppDrawerParamList, 'Settings'>;
 
 const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
   const context = useContext(ContextAppLoaded);
+  const startInitialTour = useStartInitialTour();
+  const replayTour = () => {
+    closeOptionsPanel();
+    navigation.navigate(Route.Home, { screen: Route.History }, { pop: true });
+    startInitialTour();
+  };
   const {
     setLanguageOption,
     setBiometricsOption,
-    setPerformanceLevelOption,
     setBlockExplorerOption,
-    restoreBackup,
+    setFiatCurrencyOption,
     translate,
     language: languageContext,
-    privacy: privacyContext,
+    privacySetting: privacySettingContext,
+    flipToHide: flipToHideContext,
     addLastSnackbar,
     biometrics: biometricsContext,
     mixnetView,
-    performanceLevel: performanceLevelContext,
     blockExplorer: blockExplorerContext,
+    fiatCurrency: currencyContext,
     readOnly,
-    server,
-    walletChainName,
     setPrivacyOption,
+    setFlipToHideOption,
     setBackgroundError,
     zingolibVersion,
     lastError,
@@ -128,12 +133,6 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
     PRIVACYS = privacysArray as Options[];
   }
 
-  const performanceLevelsArray = translate('settings.performancelevels');
-  let PERFORMANCELEVELMENU: Options[] = [];
-  if (typeof performanceLevelsArray === 'object') {
-    PERFORMANCELEVELMENU = performanceLevelsArray as Options[];
-  }
-
   const blockExplorersArray = translate('settings.blockexplorers');
   let BLOCKEXPLORERMENU: Options[] = [];
   if (typeof blockExplorersArray === 'object') {
@@ -145,22 +144,14 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
   const { gap } = useCompact();
   const bottomPad = useBottomActionPad();
 
-  // The requirement is read once, at mount: this screen's own save
-  // flips the switch, and that must not re-gate the open screen.
-  const [needsAuth] = useState<boolean>(biometricsContext);
-  const screenGate = useBiometricGate({
-    needsAuth,
-    translate,
-    addLastSnackbar,
-    onCancel: () => navigation.goBack(),
-  });
-  const authPassed = screenGate.kind === 'passed';
+  const authorize = useAuthorize();
 
   const [language, setLanguage] = useState<LanguageEnum>(languageContext);
-  const [privacy, setPrivacy] = useState<boolean>(privacyContext);
+  const [currency, setCurrency] = useState<FiatCode>(currencyContext);
+  const [privacy, setPrivacy] = useState<boolean>(privacySettingContext);
+  const [flipToHide, setFlipToHide] = useState<boolean>(flipToHideContext);
+  const [flipAvailable, setFlipAvailable] = useState<boolean>(false);
   const [biometrics, setBiometrics] = useState<boolean>(biometricsContext);
-  const [performanceLevel, setPerformanceLevel] =
-    useState<RPCPerformanceLevelEnum>(performanceLevelContext);
   const [blockExplorer, setBlockExplorer] =
     useState<BlockExplorerEnum>(blockExplorerContext);
 
@@ -168,14 +159,6 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
   const [disabledButton, setDisabledButton] = useState<boolean>(false);
   const [showDeveloperOptions, setShowDeveloperOptions] =
     useState<boolean>(false);
-  const [hasWalletBackup, setHasWalletBackup] = useState<boolean>(false);
-  // Backups only ever held mainnet wallets, and only a mainnet wallet is
-  // backed up: any other wallet is replaced by the backup and lost.
-  const openNet =
-    walletChainName !== ChainNameEnum.noneChainName
-      ? walletChainName
-      : server.chainName;
-  const backupReplaces = openNet !== ChainNameEnum.mainChainName;
   // Assumed stored until checked, so the warning doesn't flash on open.
   const [recoveryInfoStored, setRecoveryInfoStored] = useState<boolean>(true);
   const [savingRecoveryInfo, setSavingRecoveryInfo] = useState<boolean>(false);
@@ -233,29 +216,11 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
     };
   }, []);
 
-  // Older builds kept a backup of the previous mainnet wallet on every
-  // wallet change. Swapping it back in stays here for whoever has one.
-  useEffect(() => {
-    if (!showDeveloperOptions) {
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      const exists = await walletBackupExists();
-      if (!cancelled) {
-        setHasWalletBackup(exists);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [showDeveloperOptions]);
-
   const probedRef = useRef<boolean>(false);
   useEffect(() => {
-    // Probe once, after the gate first settles: the enrolled-lock answer
-    // cannot change while the user stays in this app.
-    if (!authPassed || probedRef.current) {
+    // Probe once: the enrolled-lock answer cannot change while the user
+    // stays in this app.
+    if (probedRef.current) {
       return;
     }
     probedRef.current = true;
@@ -270,14 +235,27 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
     return () => {
       cancelled = true;
     };
-  }, [authPassed]);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    faceDownAvailable().then(available => {
+      if (!cancelled) {
+        setFlipAvailable(available);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (
       languageContext === language &&
-      privacyContext === privacy &&
+      currencyContext === currency &&
+      privacySettingContext === privacy &&
+      flipToHideContext === flipToHide &&
       biometricsContext === biometrics &&
-      performanceLevelContext === performanceLevel &&
       blockExplorerContext === blockExplorer
     ) {
       setDisabledButton(true);
@@ -287,10 +265,12 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
   }, [
     language,
     languageContext,
+    currency,
+    currencyContext,
     privacy,
-    privacyContext,
-    performanceLevel,
-    performanceLevelContext,
+    privacySettingContext,
+    flipToHide,
+    flipToHideContext,
     blockExplorer,
     blockExplorerContext,
     biometrics,
@@ -311,9 +291,10 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
   const edited: SettingName[] = (
     [
       ['language', languageContext !== language],
-      ['privacy', privacyContext !== privacy],
+      ['currency', currencyContext !== currency],
+      ['privacy', privacySettingContext !== privacy],
+      ['flip', flipToHideContext !== flipToHide],
       ['biometrics', biometricsContext !== biometrics],
-      ['performance', performanceLevelContext !== performanceLevel],
       ['blockexplorer', blockExplorerContext !== blockExplorer],
     ] as const
   )
@@ -375,6 +356,10 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
       addLastSnackbar(translate('settings.islanguage') as string);
       return false;
     }
+    /** Turning the device lock off is the one setting that asks for it. */
+    if (biometricsContext && !biometrics && !(await authorize())) {
+      return false;
+    }
 
     // ───────────────────────────────────────────────────────────────
     // Phase 2: Persist the settings (AsyncStorage only, no backend
@@ -383,17 +368,20 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
     // ───────────────────────────────────────────────────────────────
     setDisabled(true);
     try {
-      if (privacyContext !== privacy) {
+      if (privacySettingContext !== privacy) {
         await setPrivacyOption(privacy);
+      }
+      if (flipToHideContext !== flipToHide) {
+        await setFlipToHideOption(flipToHide);
       }
       if (biometricsContext !== biometrics) {
         await setBiometricsOption(biometrics);
       }
-      if (performanceLevelContext !== performanceLevel) {
-        await setPerformanceLevelOption(performanceLevel);
-      }
       if (blockExplorerContext !== blockExplorer) {
         await setBlockExplorerOption(blockExplorer);
+      }
+      if (currencyContext !== currency) {
+        await setFiatCurrencyOption(currency);
       }
       // Language: applied in place — the i18n update propagates without
       // an app reset.
@@ -463,52 +451,8 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const optionsRadio = (
-    DATA: Options[],
-    setOption: React.Dispatch<React.SetStateAction<string | boolean>>,
-    typeOption: StringConstructor | BooleanConstructor,
-    valueOption: string | boolean,
-    label: string, // in lowercase to match with the translation json files.
-  ) => {
-    return DATA.map(item => {
-      const infoSection = `${label}-${item.value}`;
-      return (
-        <View key={'view-' + item.value}>
-          <View style={{ justifyContent: 'center', minHeight: rowMinHeight }}>
-            <InfoTooltip
-              testID={`settings.${infoSection}-info`}
-              label={
-                translate(`settings.value-${label}-${item.value}`) as string
-              }
-              text={item.text}
-              open={openInfoSection === infoSection}
-              onToggle={open => setOpenInfoSection(open ? infoSection : null)}
-              alignStart
-            >
-              <Pressable
-                kind="row"
-                testID={`settings.${label}-${item.value}`}
-                disabled={disabled}
-                style={{ flexDirection: 'row', alignItems: 'center' }}
-                onPress={() => setOption(typeOption(item.value))}
-              >
-                {typeOption(item.value) === valueOption ? (
-                  <RadioOnIcon size={iconSizeMd} color={colors.fgAccent} />
-                ) : (
-                  <RadioOffIcon size={iconSizeMd} color={colors.fgMuted} />
-                )}
-                <Text variant="body" style={{ marginLeft: space12 }}>
-                  {translate(`settings.value-${label}-${item.value}`) as string}
-                </Text>
-              </Pressable>
-            </InfoTooltip>
-          </View>
-        </View>
-      );
-    });
-  };
-
   const languageSelectRef = useRef<BottomSheetModal>(null);
+  const currencySelectRef = useRef<BottomSheetModal>(null);
   const blockExplorerSelectRef = useRef<BottomSheetModal>(null);
   useDismissSheetsOnBlur();
 
@@ -527,19 +471,22 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
   };
 
   /** A section: its label over one card that holds its rows. */
+  const sectionTitle = (key: string) => (
+    <Text
+      variant="caption"
+      tone="muted"
+      style={{
+        fontWeight: '600',
+        textTransform: 'uppercase',
+        marginBottom: space8,
+      }}
+    >
+      {translate(key) as string}
+    </Text>
+  );
   const section = (key: string, rows: React.ReactNode) => (
     <View style={{ marginHorizontal: space20, marginTop: gap(space24) }}>
-      <Text
-        variant="caption"
-        tone="muted"
-        style={{
-          fontWeight: '600',
-          textTransform: 'uppercase',
-          marginBottom: space8,
-        }}
-      >
-        {translate(key) as string}
-      </Text>
+      {sectionTitle(key)}
       <Card flush>{rows}</Card>
     </View>
   );
@@ -554,10 +501,6 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
     borderTopWidth: first ? 0 : 1,
     borderTopColor: colors.borderSubtle,
   });
-
-  if (!authPassed) {
-    return <View style={{ flex: 1, backgroundColor: colors.bgCanvas }} />;
-  }
 
   return (
     <KeyboardAvoidingView
@@ -620,26 +563,49 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
           {/* SECTION: Preferences */}
           {section(
             'settings.section-preferences',
-            <Pressable
-              kind="row"
-              disabled={disabled}
-              onPress={() => languageSelectRef.current?.present()}
-              style={rowStyle(true)}
-            >
-              <Text variant="bodyStrong">
-                {translate('settings.language-title') as string}
-              </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text
-                  variant="body"
-                  tone="muted"
-                  style={{ marginRight: space4 }}
-                >
-                  {translate(`settings.value-language-${language}`) as string}
+            <>
+              <Pressable
+                kind="row"
+                disabled={disabled}
+                onPress={() => languageSelectRef.current?.present()}
+                style={rowStyle(true)}
+              >
+                <Text variant="bodyStrong">
+                  {translate('settings.language-title') as string}
                 </Text>
-                <ChevronRight size={iconSizeMd} color={colors.fgMuted} />
-              </View>
-            </Pressable>,
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Text
+                    variant="body"
+                    tone="muted"
+                    style={{ marginRight: space4 }}
+                  >
+                    {translate(`settings.value-language-${language}`) as string}
+                  </Text>
+                  <ChevronRight size={iconSizeMd} color={colors.fgMuted} />
+                </View>
+              </Pressable>
+              <Pressable
+                kind="row"
+                testID="settings.currency"
+                disabled={disabled}
+                onPress={() => currencySelectRef.current?.present()}
+                style={rowStyle(false)}
+              >
+                <Text variant="bodyStrong">
+                  {translate('settings.currency-title') as string}
+                </Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                  <Text
+                    variant="body"
+                    tone="muted"
+                    style={{ marginRight: space4 }}
+                  >
+                    {currency}
+                  </Text>
+                  <ChevronRight size={iconSizeMd} color={colors.fgMuted} />
+                </View>
+              </Pressable>
+            </>,
           )}
 
           {/* SECTION: Privacy & Security */}
@@ -681,6 +647,36 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
                   }
                 />
               </View>
+
+              {flipAvailable && (
+                <View style={rowStyle(false)}>
+                  <View style={{ flex: 1 }}>
+                    <InfoTooltip
+                      testID="settings.flip-info"
+                      label={translate('settings.flip-to-hide-title') as string}
+                      text={translate('settings.flip-to-hide-hint') as string}
+                      open={openInfoSection === 'flip'}
+                      onToggle={open =>
+                        setOpenInfoSection(open ? 'flip' : null)
+                      }
+                      alignStart
+                    >
+                      <Text variant="bodyStrong">
+                        {translate('settings.flip-to-hide-title') as string}
+                      </Text>
+                    </InfoTooltip>
+                  </View>
+                  <Switch
+                    testID="settings.flip"
+                    value={flipToHide}
+                    disabled={disabled}
+                    onValueChange={next => setFlipToHide(next)}
+                    accessibilityLabel={
+                      translate('settings.flip-to-hide-title') as string
+                    }
+                  />
+                </View>
+              )}
 
               <View
                 style={[
@@ -781,18 +777,31 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
           {/* SECTION: Other */}
           {section(
             'settings.section-other',
-            <Pressable
-              kind="row"
-              testID="settings.about"
-              disabled={disabled}
-              onPress={() => navigation.navigate(Route.About)}
-              style={rowStyle(true)}
-            >
-              <Text variant="bodyStrong">
-                {translate('loadedapp.about') as string}
-              </Text>
-              <ChevronRight size={iconSizeMd} color={colors.fgMuted} />
-            </Pressable>,
+            <>
+              <Pressable
+                kind="row"
+                testID="settings.replay-tour"
+                disabled={disabled}
+                onPress={replayTour}
+                style={rowStyle(true)}
+              >
+                <Text variant="bodyStrong">
+                  {translate('tour.replay') as string}
+                </Text>
+              </Pressable>
+              <Pressable
+                kind="row"
+                testID="settings.about"
+                disabled={disabled}
+                onPress={() => navigation.navigate(Route.About)}
+                style={rowStyle(false)}
+              >
+                <Text variant="bodyStrong">
+                  {translate('loadedapp.about') as string}
+                </Text>
+                <ChevronRight size={iconSizeMd} color={colors.fgMuted} />
+              </Pressable>
+            </>,
           )}
 
           {(!recoveryInfoStored || recoveryInfoSave) && (
@@ -846,25 +855,11 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
           {/* SECTION: Developer */}
           {showDeveloperOptions && (
             <>
-              {section(
-                'settings.section-developer',
-                <View
-                  style={{ paddingHorizontal: space16, paddingTop: space12 }}
-                >
-                  <Text variant="bodyStrong">
-                    {translate('settings.performancelevel-title') as string}
-                  </Text>
-                  {optionsRadio(
-                    PERFORMANCELEVELMENU,
-                    setPerformanceLevel as React.Dispatch<
-                      React.SetStateAction<string | boolean>
-                    >,
-                    String,
-                    performanceLevel,
-                    'performancelevel',
-                  )}
-                </View>,
-              )}
+              <View
+                style={{ marginHorizontal: space20, marginTop: gap(space24) }}
+              >
+                {sectionTitle('settings.section-developer')}
+              </View>
               <View
                 style={{ marginHorizontal: space20, marginBottom: space20 }}
               >
@@ -884,61 +879,6 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
                         onPress={() => {
                           reportError(lastError);
                         }}
-                      />
-                    </View>
-                  </>
-                )}
-                {hasWalletBackup && (
-                  <>
-                    <Text
-                      variant="bodyStrong"
-                      style={{ marginTop: space16, marginBottom: space8 }}
-                    >
-                      {translate('loadedapp.restorebackupwallet') as string}
-                    </Text>
-
-                    <View>
-                      <Button
-                        testID="settings.restorebackupwallet"
-                        variant="text"
-                        title={translate('settings.restorebackup') as string}
-                        onPress={() =>
-                          showConfirm({
-                            title: translate(
-                              'loadedapp.restorebackupwallet',
-                            ) as string,
-                            message: backupReplaces
-                              ? (
-                                  translate(
-                                    readOnly
-                                      ? 'settings.restorebackup-replace-vo'
-                                      : 'settings.restorebackup-replace',
-                                  ) as string
-                                ).replace(
-                                  '{net}',
-                                  translate(
-                                    `settings.value-chainname-${openNet}`,
-                                  ) as string,
-                                )
-                              : (translate(
-                                  'settings.restorebackup-warning',
-                                ) as string),
-                            buttons: [
-                              {
-                                text: translate(
-                                  backupReplaces
-                                    ? 'settings.restorebackup-switch'
-                                    : 'confirm',
-                                ) as string,
-                                onPress: restoreBackup,
-                              },
-                              {
-                                text: translate('cancel') as string,
-                                style: 'cancel',
-                              },
-                            ],
-                          })
-                        }
                       />
                     </View>
                   </>
@@ -981,6 +921,12 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
         }))}
         value={language}
         onChange={v => setLanguage(v as LanguageEnum)}
+      />
+      <CurrencySheet
+        ref={currencySelectRef}
+        translate={translate}
+        value={currency}
+        onChange={setCurrency}
       />
       <SelectBottomSheet
         ref={blockExplorerSelectRef}

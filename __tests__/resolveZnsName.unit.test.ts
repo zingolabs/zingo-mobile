@@ -7,7 +7,12 @@
  */
 import { ZNS } from 'zcashname-sdk';
 import { ChainNameEnum } from '@app/AppState';
-import { isZnsAlias, resolveZnsName } from '@app/uris/resolveZnsName';
+import {
+  clearZnsCache,
+  isSameZnsAlias,
+  isZnsAlias,
+  resolveZnsName,
+} from '@app/uris/resolveZnsName';
 
 const UA = 'u1abcdefghijklmnopqrstuvwxyz0123456789';
 
@@ -47,6 +52,7 @@ describe('isZnsAlias', () => {
 describe('resolveZnsName', () => {
   afterEach(() => {
     jest.restoreAllMocks();
+    clearZnsCache();
   });
 
   it('answers the address a registered name points at', async () => {
@@ -122,5 +128,48 @@ describe('resolveZnsName', () => {
       resolveZnsName('al_ice.zcash', ChainNameEnum.mainChainName),
     ).resolves.toEqual({ ok: false, reason: 'not-found' });
     expect(resolveName).not.toHaveBeenCalled();
+  });
+
+  it('Tests that a found name is answered from the cache when it is asked again', async () => {
+    const resolveName = jest
+      .spyOn(ZNS.prototype, 'resolveName')
+      .mockResolvedValue({ address: UA } as never);
+
+    await resolveZnsName('alice.zec', ChainNameEnum.mainChainName);
+    await resolveZnsName('ALICE.zcash', ChainNameEnum.mainChainName);
+
+    expect(resolveName).toHaveBeenCalledTimes(1);
+  });
+
+  it('Tests that the indexer is asked again when the lookup is fresh', async () => {
+    const resolveName = jest
+      .spyOn(ZNS.prototype, 'resolveName')
+      .mockResolvedValue({ address: UA } as never);
+
+    await resolveZnsName('alice.zec', ChainNameEnum.mainChainName);
+    await resolveZnsName('alice.zec', ChainNameEnum.mainChainName, {
+      fresh: true,
+    });
+
+    expect(resolveName).toHaveBeenCalledTimes(2);
+  });
+
+  it('Tests that a network failure is asked again on the next lookup', async () => {
+    const resolveName = jest
+      .spyOn(ZNS.prototype, 'resolveName')
+      .mockRejectedValue(new Error('ECONNREFUSED'));
+
+    await resolveZnsName('alice.zec', ChainNameEnum.mainChainName);
+    await resolveZnsName('alice.zec', ChainNameEnum.mainChainName);
+
+    expect(resolveName).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('isSameZnsAlias', () => {
+  it('Tests that one name under either suffix and any case is the same registration', () => {
+    expect(isSameZnsAlias('Pepe.zcash', 'pepe.zec')).toBe(true);
+    expect(isSameZnsAlias('pepe.zec', 'pepa.zec')).toBe(false);
+    expect(isSameZnsAlias('pepe', 'pepe')).toBe(false);
   });
 });

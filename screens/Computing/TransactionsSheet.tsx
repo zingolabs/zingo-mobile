@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { GlobalConst, ValueTransferType } from '@app/AppState';
 import { ContextAppLoaded } from '@app/context';
-import { fiatQuote } from '@app/price/fiatQuote';
+import { fiatQuote, showsPastFiat } from '@app/price/fiatQuote';
 import Utils from '@app/utils';
 import { space20, useTheme, iconSizeMd } from '@app/theme';
 import AppSheetModal from '@ui/primitives/AppSheetModal';
@@ -14,9 +14,13 @@ import TitleBar from '@ui/widgets/TitleBar';
 import { XIcon } from '@ui/primitives/Icons/XIcon';
 import { shortWhen, transferRowText } from '@screens/History/historyRowText';
 import { transferIcon } from '@screens/History/transferIcon';
+import { useNowMs } from '@app/hooks/useNowMs';
 import HistoryRowBody from '@screens/History/components/HistoryRowBody';
 import HistoryAvatar from '@screens/History/components/HistoryAvatar';
-import { usdText } from '@screens/History/components/ValueTransferLine';
+import {
+  fiatText,
+  usdText,
+} from '@screens/History/components/ValueTransferLine';
 
 /**
  * The transactions a TEX send made, as History shows them, each opening its
@@ -34,6 +38,7 @@ const TransactionsSheet = forwardRef<
     useContext(ContextAppLoaded);
   const { colors } = useTheme();
   const t = (key: string) => (translate(key) as string).trim();
+  const nowMs = useNowMs();
   const quote = fiatQuote(zecPrice, server, server.chainName);
 
   return (
@@ -66,12 +71,12 @@ const TransactionsSheet = forwardRef<
                   entry.swapChain === GlobalConst.zecSwapChain,
               )
             : undefined;
-          const price =
-            vt.zecPrice && vt.zecPrice > 0
-              ? vt.zecPrice
+          const fiat =
+            showsPastFiat(zecPrice) && vt.zecPrice && vt.zecPrice > 0
+              ? usdText(vt.amount, vt.zecPrice)
               : quote.kind === 'quote'
-                ? quote.price
-                : 0;
+                ? fiatText(vt.amount, quote.price, quote.currency)
+                : '';
           const { icon: KindIcon } = transferIcon(vt);
           return (
             <Pressable
@@ -90,11 +95,11 @@ const TransactionsSheet = forwardRef<
                 }
                 text={transferRowText({
                   vt,
-                  when: shortWhen(vt.time * 1000, Date.now(), t, ms =>
+                  when: shortWhen(vt.time * 1000, nowMs, t, ms =>
                     Utils.formatDate(ms, 'MMM d', language),
                   ),
                   currency: info.currencyName,
-                  usd: usdText(vt.amount, price),
+                  usd: fiat,
                   t,
                   contactName: contact?.label,
                 })}

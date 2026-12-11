@@ -13,7 +13,10 @@ jest.mock('@app/RPCModule', () =>
 );
 
 import RPCModule from '@app/RPCModule';
-import { SyncCoordinator } from '@app/walletBackend/modules/SyncCoordinator';
+import {
+  SyncCoordinator,
+  lacksIndexer,
+} from '@app/walletBackend/modules/SyncCoordinator';
 import type { DataService } from '@app/walletBackend/modules/DataService';
 import type { ServerType } from '@app/AppState';
 import {
@@ -26,14 +29,14 @@ const mockedBridge = RPCModule as unknown as Record<string, jest.Mock>;
 
 function coordinatorFor(server: ServerType) {
   const onError = jest.fn();
-  const onPersistentSyncFailure = jest.fn();
+  const onSyncLaunch = jest.fn();
   const config = mockWalletBackendConfig({
     onError,
-    onPersistentSyncFailure,
+    onSyncLaunch,
     server,
   });
   const coordinator = new SyncCoordinator(config, {} as DataService);
-  return { coordinator, onError, onPersistentSyncFailure };
+  return { coordinator, onError, onSyncLaunch };
 }
 
 afterEach(() => {
@@ -66,17 +69,16 @@ describe('the sync follows the session connectivity', () => {
     expect(mockedBridge.pollSyncInfo).not.toHaveBeenCalled();
   });
 
-  // The refusal used to count towards the threshold that replaces a broken
-  // server. Offline has no server to replace.
-  it('never spends a persistent-failure strike on an absent server', async () => {
-    const { coordinator, onPersistentSyncFailure } = coordinatorFor(OFFLINE);
+  // Offline has no server whose health a refusal could speak for.
+  it('never reports a sync launch for an absent server', async () => {
+    const { coordinator, onSyncLaunch } = coordinatorFor(OFFLINE);
 
     await coordinator.refreshSync();
     await coordinator.refreshSync();
     await coordinator.refreshSync();
     await coordinator.refreshSync();
 
-    expect(onPersistentSyncFailure).not.toHaveBeenCalled();
+    expect(onSyncLaunch).not.toHaveBeenCalled();
   });
 
   // The control: a connected session still syncs.
@@ -88,20 +90,42 @@ describe('the sync follows the session connectivity', () => {
 
     expect(mockedBridge.runSyncProcess).toHaveBeenCalledTimes(1);
   });
+
+  it('reports each launch to the server health, launched or failed', async () => {
+    const { coordinator, onSyncLaunch } = coordinatorFor(ONLINE);
+    mockedBridge.runSyncProcess.mockResolvedValueOnce('Launching sync task...');
+    await coordinator.refreshSync();
+    mockedBridge.runSyncProcess.mockRejectedValueOnce(new Error('boom'));
+    await coordinator.refreshSync();
+
+    expect(onSyncLaunch.mock.calls).toEqual([
+      [{ kind: 'launched' }],
+      [{ kind: 'failed', error: 'Error: boom' }],
+    ]);
+  });
+
+  it('Tests that the launch is reported as faulted when it rejects with the Panic code', async () => {
+    const { coordinator, onSyncLaunch } = coordinatorFor(ONLINE);
+    mockedBridge.runSyncProcess.mockRejectedValueOnce(
+      Object.assign(new Error('the launch ended'), { code: 'Panic' }),
+    );
+
+    await coordinator.refreshSync();
+
+    expect(onSyncLaunch).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'faulted' }),
+    );
+  });
 });
 
 // Leaving Offline on a network still coming up can open the wallet with no
 // indexer while the session is already online.
 describe('an online session whose wallet opened with no indexer', () => {
-  const refusal = Object.assign(
-    new Error(
-      'Error: sync: Offline: no indexer configured. Call set_indexer_uri() to connect.',
-    ),
-    { code: 'Sync' },
-  );
+  const rejection = (code: string) =>
+    Object.assign(new Error('the launch failed'), { code });
 
-  it('attaches its server again instead of recording an error', async () => {
-    mockedBridge.runSyncProcess.mockRejectedValue(refusal);
+  it('Tests that the server is attached again when the launch rejects with the Offline code', async () => {
+    mockedBridge.runSyncProcess.mockRejectedValue(rejection('Offline'));
     mockedBridge.changeServerProcess.mockResolvedValue('server set');
     const { coordinator, onError } = coordinatorFor(ONLINE);
 
@@ -113,15 +137,58 @@ describe('an online session whose wallet opened with no indexer', () => {
     );
   });
 
-  it('still records any other sync failure', async () => {
-    mockedBridge.runSyncProcess.mockRejectedValue(
-      new Error('Error: indexer: boom'),
-    );
+  it('Tests that the failure is recorded when the launch rejects with another code', async () => {
+    mockedBridge.runSyncProcess.mockRejectedValue(rejection('Indexer'));
     const { coordinator, onError } = coordinatorFor(ONLINE);
 
     await coordinator.refreshSync();
 
     expect(onError).toHaveBeenCalledTimes(1);
     expect(mockedBridge.changeServerProcess).not.toHaveBeenCalled();
+  });
+});
+
+test('Tests that a rejection lacks an indexer when it carries the Offline code', () => {
+  expect(lacksIndexer({ code: 'Offline' })).toBe(true);
+});
+
+test('Tests that a rejection has an indexer when it carries another code', () => {
+  expect(lacksIndexer({ code: 'Sync' })).toBe(false);
+});
+
+test('Tests that a rejection has an indexer when it carries no code', () => {
+  expect(lacksIndexer(new Error('the launch failed'))).toBe(false);
+});
+
+describe('the screen stays awake only for a running sync', () => {
+  const ranges = [{ priority: 'Historic', start_block: 0, end_block: 100 }];
+
+  it('leaves the screen as it is for a status read with no session running', async () => {
+    mockedBridge.statusSyncInfo.mockResolvedValue(
+      JSON.stringify({
+        scan_ranges: ranges,
+        percentage_total_outputs_scanned: 0,
+      }),
+    );
+    const { coordinator } = coordinatorFor(ONLINE);
+
+    await coordinator.fetchSyncStatus();
+
+    expect(coordinator.config.keepAwake).not.toHaveBeenCalled();
+  });
+
+  it('keeps the screen awake while a session scans', async () => {
+    mockedBridge.statusSyncInfo.mockResolvedValue(
+      JSON.stringify({
+        scan_ranges: ranges,
+        total_blocks: 100,
+        percentage_total_outputs_scanned: 40,
+      }),
+    );
+    const { coordinator } = coordinatorFor(ONLINE);
+
+    await coordinator.fetchSyncStatus();
+
+    expect(coordinator.config.keepAwake).toHaveBeenCalledWith(true);
   });
 });

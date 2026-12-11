@@ -18,6 +18,10 @@ appId: org.ZingoLabs.Zingo
       id: "settings.scroll-view"
     timeout: 10000
 
+# The currency row sits under Language in Preferences
+- assertVisible:
+    id: "settings.currency"
+
 # Scroll to bottom to verify the full Settings screen loaded
 - scrollUntilVisible:
     element:

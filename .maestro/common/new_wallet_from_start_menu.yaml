@@ -11,23 +11,46 @@ appId: org.ZingoLabs.Zingo
     timeout: 120000
 - waitForAnimationToEnd:
     timeout: 5000
-- tapOn:
-    id: "loadingapp.createnewwallet"
-    retryTapIfNoChange: true
-
-# A recovery phrase left in the Keychain, by the wallet a flow just left
-# or by an earlier install on iOS, makes Create ask first: the button is
-# held until it fills.
-- waitForAnimationToEnd:
-    timeout: 5000
-- runFlow:
-    when:
+# The currency chip sits beside the server icon.
+- assertVisible:
+    id: "loadingapp.currency"
+# Create ignores a tap while the menu is still busy, and the card of a
+# phrase left by an earlier install can come in at that moment, which
+# Maestro takes for the tap's effect. Create is tapped again while the
+# menu still shows it.
+- repeat:
+    times: 3
+    while:
       visible:
-        id: "deletesheet.hold"
+        id: "loadingapp.createnewwallet"
     commands:
-      - longPressOn:
-          id: "deletesheet.hold"
+      - tapOn:
+          id: "loadingapp.createnewwallet"
+          retryTapIfNoChange: true
+      - waitForAnimationToEnd:
+          timeout: 5000
+
+# The name step: left empty, the wallet takes the name it offers.
+- extendedWaitUntil:
+    visible:
+      id: "namewallet.go"
+    timeout: 30000
+- tapOn:
+    id: "namewallet.go"
+    retryTapIfNoChange: true
 - extendedWaitUntil:
     visible:
       id: "header.drawmenu"
     timeout: 120000
+
+# A fresh install opens the guided tour on History. Every flow skips it.
+- extendedWaitUntil:
+    visible:
+      id: "tour.skip"
+    timeout: 30000
+- tapOn:
+    id: "tour.skip"
+- extendedWaitUntil:
+    notVisible:
+      id: "tour"
+    timeout: 10000

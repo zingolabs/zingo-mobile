@@ -2,11 +2,7 @@
 import React, { useContext, useState } from 'react';
 import { View, Keyboard } from 'react-native';
 import { space8, space16, space20 } from '@app/theme';
-import {
-  AddressBookFileClass,
-  ReceiverEnum,
-  SnackbarDurationEnum,
-} from '@app/AppState';
+import { ReceiverEnum, SnackbarDurationEnum } from '@app/AppState';
 import { ContextAppLoaded } from '@app/context';
 import Text from '@ui/primitives/Text';
 import Button from '@ui/primitives/Button';
@@ -19,7 +15,6 @@ import {
 import { RPCUnifiedAddressType } from '@app/walletBackend/types/RPCUnifiedAddressType';
 import { RPCTransparentAddressType } from '@app/walletBackend/types/RPCTransparentAddressType';
 import Utils from '@app/utils';
-import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
 import TextField from '@ui/primitives/TextField';
 import { SheetFooter } from '@ui/primitives/AppSheetModal';
 
@@ -35,15 +30,15 @@ const KINDS: {
 }[] = [
   {
     kind: 'orchard',
-    title: 'receive.shielded-orchard',
-    sub: 'receive.new-orchard-sub',
+    title: 'receive.shielded-ironwood',
+    sub: 'receive.new-ironwood-sub',
     receivers: ReceiverEnum.o,
     pill: 'best',
   },
   {
     kind: 'orchardSapling',
-    title: 'receive.shielded-orchard-sapling',
-    sub: 'receive.new-orchard-sapling-sub',
+    title: 'receive.shielded-ironwood-sapling',
+    sub: 'receive.new-ironwood-sapling-sub',
     receivers: ReceiverEnum.o + ReceiverEnum.z,
   },
   {
@@ -63,7 +58,6 @@ const KINDS: {
 
 type NewAddressProps = {
   closeSheet: () => void;
-  setAddressBook: (ab: AddressBookFileClass[]) => void;
 };
 
 /**
@@ -73,7 +67,6 @@ type NewAddressProps = {
  */
 const NewAddress: React.FunctionComponent<NewAddressProps> = ({
   closeSheet,
-  setAddressBook,
 }) => {
   const context = useContext(ContextAppLoaded);
   const { translate, addLastSnackbar } = context;
@@ -98,14 +91,11 @@ const NewAddress: React.FunctionComponent<NewAddressProps> = ({
       } else if (label.trim()) {
         const parsed: RPCUnifiedAddressType | RPCTransparentAddressType =
           JSON.parse(result.value);
-        const ab = await AddressBookFileImpl.writeAddressBookItem(
-          label.trim(),
+        await context.saveAddressTag(
           parsed.encoded_address,
+          label.trim(),
           Utils.generateColorList(1)[0],
-          true,
-          context.walletChainName || context.server.chainName,
         );
-        setAddressBook(ab);
       }
     } catch (error) {
       console.log(`Critical Error new address ${error}`);
@@ -138,12 +128,12 @@ const NewAddress: React.FunctionComponent<NewAddressProps> = ({
             first={index === 0}
             title={t(k.title)}
             sub={t(k.sub)}
-            pill={
+            pills={
               k.pill === 'best'
-                ? { text: t('receive.best'), tone: 'accent' }
+                ? [{ text: t('receive.best'), tone: 'accent' }]
                 : k.pill === 'public'
-                  ? { text: t('receive.public'), tone: 'transparent' }
-                  : undefined
+                  ? [{ text: t('receive.public'), tone: 'transparent' }]
+                  : []
             }
             selected={kind === k.kind}
             onPress={() => setKind(k.kind)}

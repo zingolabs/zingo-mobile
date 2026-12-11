@@ -14,13 +14,15 @@ import {
   GlobalConst,
 } from '@app/AppState';
 import { ContextAppLoaded } from '@app/context';
-import { fiatQuote } from '@app/price/fiatQuote';
 import Utils from '@app/utils';
-import { formatUsd } from '@app/utils/formatAmount';
+import { formatFiat, formatUsd } from '@app/utils/formatAmount';
+import { FiatCode } from '@app/price/fiatCurrencies';
+import { showsPastFiat } from '@app/price/fiatQuote';
 import { FileTextIcon } from '@ui/primitives/Icons/FileTextIcon';
 import { PlaneIcon } from '@ui/primitives/Icons/PlaneIcon';
 import { shortWhen, transferRowText } from '@screens/History/historyRowText';
 import { transferIcon } from '@screens/History/transferIcon';
+import { useNowMs } from '@app/hooks/useNowMs';
 import HistoryAvatar from './HistoryAvatar';
 import Avatar, { avatarCategoryOf } from '@ui/widgets/Avatar';
 import HistoryRowBody from './HistoryRowBody';
@@ -39,6 +41,15 @@ type ValueTransferLineProps = {
 /** USD for a ZEC amount, at the transfer's own price when it carries one. */
 export function usdText(amount: number, price: number): string {
   return price > 0 ? formatUsd(amount * price) : '';
+}
+
+/** A ZEC amount in `currency` at `price`, or '' without a price. */
+export function fiatText(
+  amount: number,
+  price: number,
+  currency: FiatCode,
+): string {
+  return price > 0 ? formatFiat(amount * price, currency) : '';
 }
 
 /**
@@ -64,11 +75,12 @@ const ValueTransferLine: React.FunctionComponent<ValueTransferLineProps> = ({
     readOnly,
     server,
     setSendPageState,
-    zecPrice,
     addressBook,
+    zecPrice,
   } = context;
   const { colors } = useTheme();
   const t = (key: string) => (translate(key) as string).trim();
+  const nowMs = useNowMs();
 
   // A recycled row keeps its Swipeable open unless it is closed on rebind.
   const swipeableRef = useRef<Swipeable | null>(null);
@@ -83,13 +95,9 @@ const ValueTransferLine: React.FunctionComponent<ValueTransferLineProps> = ({
     swipeableRef.current?.close();
   }, [vt.txid]);
 
-  const quote = fiatQuote(zecPrice, server, server.chainName);
+  /** Dollars only at the price the transfer kept: today's would read as what it was worth then. */
   const price =
-    vt.zecPrice && vt.zecPrice > 0
-      ? vt.zecPrice
-      : quote.kind === 'quote'
-        ? quote.price
-        : 0;
+    showsPastFiat(zecPrice) && vt.zecPrice && vt.zecPrice > 0 ? vt.zecPrice : 0;
   /** The Zcash contact the row's address belongs to. */
   const contact = vt.address
     ? addressBook.find(
@@ -100,7 +108,7 @@ const ValueTransferLine: React.FunctionComponent<ValueTransferLineProps> = ({
     : undefined;
   const text = transferRowText({
     vt,
-    when: shortWhen(vt.time * 1000, Date.now(), t, ms =>
+    when: shortWhen(vt.time * 1000, nowMs, t, ms =>
       Utils.formatDate(ms, 'MMM d', language),
     ),
     currency: info.currencyName,

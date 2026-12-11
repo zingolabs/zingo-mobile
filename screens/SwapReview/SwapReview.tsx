@@ -1,46 +1,49 @@
 /* eslint-disable react-native/no-inline-styles */
-import React, { useCallback, useContext, useRef, useState } from 'react';
+import React, { useCallback, useContext, useState } from 'react';
 import { View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { space8, useTheme, iconSizeSm } from '@app/theme';
 import { AppDrawerParamList } from '@app/types';
-import { Route } from '@app/AppState';
+import { Route, SnackbarDurationEnum } from '@app/AppState';
 import { ContextAppLoaded, useSwapService } from '@app/context';
 import {
   DepositAfterDeshieldError,
   SwapDirectionEnum,
   canonicalChainAddress,
   commitRefusalCondemnsRoute,
-  depositCarriesMemo,
   depositSpendsSourceAddress,
   describeCommitFailure,
   formatAmountForDisplay,
+  isTokenAsset,
+  orderNamesEphemeral,
+  providerRequiresMemo,
   providerShortLabel,
   renderSwapText,
+  saleTransactionCount,
   zecNetworkFeeReserve,
+  swapAddressOf,
+  shieldedPool,
 } from '@app/swap';
 import type { DepositInstructionsType } from '@app/swap';
 import { reserveRefundAddress } from '@app/walletBackend';
 import { sendGateOpen } from '@app/walletBackend/transforms/mixnetView';
 import { deliver } from '@app/navigation/results';
-import { BottomSheetModal } from '@gorhom/bottom-sheet';
-import AuthorizeSheet from './AuthorizeSheet';
+import { useAuthorize } from '@app/hooks/useAuthorize';
 import Utils from '@app/utils';
 import Text from '@ui/primitives/Text';
 import Button from '@ui/primitives/Button';
+import Checkbox from '@ui/primitives/Checkbox';
 import { chainDisplayName } from '@ui/widgets/chainDisplayName';
 import { ClockIcon } from '@ui/primitives/Icons/ClockIcon';
+import { ShieldIcon } from '@ui/primitives/Icons/ShieldIcon';
 import SwapFlowScreen from '@screens/Swap/components/SwapFlowScreen';
 import PairHero from '@screens/Swap/components/PairHero';
-import NymNote from '@screens/Swap/components/NymNote';
 import DetailRows from '@screens/Swap/components/DetailRows';
-import Avatar, { avatarCategoryOf } from '@ui/widgets/Avatar';
+import { routeFeeValue } from '@screens/Swap/routeFeeValue';
+import { useShieldedRoutes } from '@screens/Swap/useShieldedRoutes';
 import { formatSlippagePercent } from '@screens/Swap/components/SwapSettingsSheet';
-import {
-  formatAmount,
-  formatPercent,
-  formatUsd,
-} from '@app/utils/formatAmount';
+import { formatAmount } from '@app/utils/formatAmount';
+import { formatFromUsd, usdRate } from '@app/price/fiatQuote';
 
 type SwapReviewProps = NativeStackScreenProps<
   AppDrawerParamList,
@@ -74,11 +77,14 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
   const context = useContext(ContextAppLoaded);
   const {
     translate,
-    biometrics,
     mixnetView,
     info,
     sendSwapDeposit,
     addressBook,
+    addLastSnackbar,
+    saveAddressTag,
+    language,
+    zecPrice,
   } = context;
   const { colors } = useTheme();
   const swapService = useSwapService();
@@ -95,12 +101,18 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
 
   // Spending from this wallet asks for the device lock when Confirm is
   // pressed. A deposit paid from the other wallet takes nothing here.
-  const authSheetRef = useRef<BottomSheetModal>(null);
+  const authorize = useAuthorize();
 
   const [committing, setCommitting] = useState<boolean>(false);
   const [error, setError] = useState<string>('');
+  const [memoAcknowledged, setMemoAcknowledged] = useState<boolean>(false);
 
   const { route: chosen, quoteInput, fiatValueBasis } = review;
+  const shielded = useShieldedRoutes({
+    direction,
+    sellChain: quoteInput.sellAsset.chain,
+    providers: [chosen.provider],
+  }).isShielded(chosen.provider);
   const sellSymbol = quoteInput.sellAsset.ticker ?? quoteInput.sellAsset.symbol;
   const receiveSymbol =
     quoteInput.receiveAsset.ticker ?? quoteInput.receiveAsset.symbol;
@@ -111,15 +123,20 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
     counterparty.chain !== counterparty.symbol
       ? chainDisplayName(counterparty.chain) || counterparty.chain
       : '';
+  /** Buying ZEC, the other wallet pays: to an address alone, or with a memo it must add. */
+  const paysWithMemo = !isOutbound && providerRequiresMemo(chosen.provider);
+  /**
+   * A token transfer has no room for the memo, so paying one to Maya or
+   * THORChain takes a wallet that can add it some other way: the user says so
+   * before the address is reserved.
+   */
+  const memoAckNeeded = paysWithMemo && isTokenAsset(quoteInput.sellAsset);
   const slippage = quoteInput.slippageBps ?? 0;
-  const feeReserve = isOutbound ? zecNetworkFeeReserve(chosen.provider) : 0;
-  const feeText = isOutbound
-    ? chosen.totalFeesInSellAsset
-      ? `${formatAmountForDisplay(chosen.totalFeesInSellAsset)} ${sellSymbol}`
-      : '—'
-    : chosen.totalFeesInReceiveAsset
-      ? `${formatAmountForDisplay(chosen.totalFeesInReceiveAsset)} ${receiveSymbol}`
-      : '—';
+  /** Selling through Maya, a shielded route means Maya takes the memo in a shielded note. */
+  const saleTransactions = saleTransactionCount(chosen.provider, shielded);
+  const feeReserve = isOutbound
+    ? zecNetworkFeeReserve(chosen.provider, shielded)
+    : 0;
   // Inbound, the far side is the source: where the sold asset returns.
   const address = isOutbound
     ? quoteInput.destinationAddress
@@ -159,7 +176,12 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
     const claimedByDeposit =
       isOutbound &&
       depositSpendsSourceAddress(depositRequest(committed.instructions));
-    if (!claimedByDeposit) {
+    const named = orderNamesEphemeral({
+      isOutbound,
+      quoted: quoteInput,
+      ordered: committed.ordered,
+    });
+    if (named && !claimedByDeposit) {
       const reserved = await reserveRefundAddress();
       if (!reserved.ok) {
         console.error(
@@ -169,6 +191,21 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
     }
     leave('done');
     const recordId = committed.record.recordId;
+    /** The new shielded address is tagged with its swap, as any tag. */
+    const madeAddress = swapAddressOf(committed.record);
+    if (madeAddress) {
+      const { sellAsset, receiveAsset, createdAtMs } = committed.record;
+      const tag = `${sellAsset.ticker ?? sellAsset.symbol} → ${
+        receiveAsset.ticker ?? receiveAsset.symbol
+      } · ${Utils.formatDate(createdAtMs, 'MMM d, h:mm aaa', language)}`;
+      saveAddressTag(madeAddress, tag, Utils.generateColorList(1)[0]).catch(
+        err => console.log(`SwapReview: could not tag ${err}`),
+      );
+      addLastSnackbar(
+        translate('swap.shielded-created') as string,
+        SnackbarDurationEnum.short,
+      );
+    }
     if (!isOutbound) {
       navigation.replace(Route.SwapDeposit, { recordId });
       return;
@@ -197,14 +234,14 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
             console.log(`SwapReview: markDeshielded failed ${err}`),
           );
       }
-      // The swap is reserved and payable by hand, so the deposit screen takes
-      // over with the address and the way to try again.
+      // The swap is reserved, so the deposit screen takes over with the way to
+      // try again.
       navigation.replace(Route.SwapDeposit, {
         recordId,
-        broadcastError:
+        broadcastFailure:
           e instanceof DepositAfterDeshieldError && e.kind === 'pending'
-            ? (translate('swap.deposit-other-held') as string)
-            : `${e}`,
+            ? { kind: 'heldByOther' }
+            : { kind: 'failed', text: `${e}` },
       });
     }
   }, [
@@ -218,38 +255,32 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
     navigation,
     leave,
     translate,
+    addLastSnackbar,
+    saveAddressTag,
+    language,
   ]);
 
-  const onConfirm = () => {
-    if (isOutbound && biometrics) {
-      authSheetRef.current?.present();
+  const onConfirm = async () => {
+    if (isOutbound && !(await authorize())) {
       return;
     }
     commit();
   };
 
-  /** The fee as a share of what is sold, with its dollars; the amount when no share can be told. */
-  const sellAmount = parseFloat(quoteInput.sellAmountHumanDecimal);
-  const feesInSell = parseFloat(chosen.totalFeesInSellAsset ?? '');
-  const feesInReceive = parseFloat(chosen.totalFeesInReceiveAsset ?? '');
+  const rate = usdRate(zecPrice);
+  const feeValue = routeFeeValue({
+    route: chosen,
+    quoteInput,
+    fiatValueBasis,
+    isOutbound,
+    rate,
+  });
   const receiveAmount = parseFloat(chosen.expectedReceiveAmount);
-  const feeShare = Number.isFinite(feesInSell)
-    ? feesInSell / sellAmount
-    : Number.isFinite(feesInReceive)
-      ? feesInReceive / (receiveAmount + feesInReceive)
-      : NaN;
-  const feeUsd = Number.isFinite(feesInSell)
-    ? feesInSell * fiatValueBasis.sellUsdUnitPrice
-    : feesInReceive * fiatValueBasis.receiveUsdUnitPrice;
-  const feeValue = Number.isFinite(feeShare)
-    ? [
-        `${formatPercent(feeShare * 100)}%`,
-        Number.isFinite(feeUsd) && feeUsd > 0 ? `≈ ${formatUsd(feeUsd)}` : '',
-      ]
-        .filter(Boolean)
-        .join(' · ')
-    : feeText;
   const receiveUsd = receiveAmount * fiatValueBasis.receiveUsdUnitPrice;
+  const sellUsd =
+    parseFloat(quoteInput.sellAmountHumanDecimal) *
+    fiatValueBasis.sellUsdUnitPrice;
+  const minReceive = `${formatAmountForDisplay(chosen.minReceiveAmount)} ${receiveSymbol}`;
 
   const counterpartyChain = counterparty.chain;
   const contact = address
@@ -267,6 +298,18 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
           {error}
         </Text>
       )}
+      {memoAckNeeded && (
+        <Checkbox
+          testID="swap.review.memo-ack"
+          label={(translate('swap.review-memo-ack') as string).replace(
+            '{provider}',
+            providerShortLabel(chosen.provider),
+          )}
+          checked={memoAcknowledged}
+          onChange={setMemoAcknowledged}
+          disabled={committing}
+        />
+      )}
       <Button
         testID="swap.review.confirm"
         variant={isOutbound ? 'nym' : 'primary'}
@@ -278,7 +321,12 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
             : (translate('swap.review-generate') as string)
         }
         busy={committing}
-        disabled={committing || !swapService || (isOutbound && !mixnetReady)}
+        disabled={
+          committing ||
+          !swapService ||
+          (isOutbound && !mixnetReady) ||
+          (memoAckNeeded && !memoAcknowledged)
+        }
         onPress={onConfirm}
       />
       <Button
@@ -299,11 +347,12 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
       footer={footer}
     >
       <PairHero
-        from={quoteInput.sellAsset}
-        to={quoteInput.receiveAsset}
         processing={
           isOutbound
-            ? (translate('send.nym-processing-title') as string)
+            ? {
+                label: translate('send.nym-processing-title') as string,
+                note: translate('swap.review-nym-note') as string,
+              }
             : undefined
         }
         title={(
@@ -311,33 +360,58 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
             isOutbound ? 'swap.review-swap-to' : 'swap.review-swap-from',
           ) as string
         ).replace('{coin}', isOutbound ? receiveSymbol : sellSymbol)}
-        amount={formatAmountForDisplay(chosen.expectedReceiveAmount)}
-        unit={receiveSymbol}
-        line={[
-          (translate('swap.review-for') as string).replace(
-            '{amount}',
-            `${formatAmountForDisplay(quoteInput.sellAmountHumanDecimal)} ${sellSymbol}`,
-          ),
-          fiatValueBasis.receiveUsdUnitPrice > 0 && Number.isFinite(receiveUsd)
-            ? `≈ ${formatUsd(receiveUsd)}`
-            : '',
-        ]
-          .filter(Boolean)
-          .join(' · ')}
+        sent={{
+          asset: quoteInput.sellAsset,
+          label: translate('swap.you-send') as string,
+          amount: formatAmountForDisplay(quoteInput.sellAmountHumanDecimal),
+          unit: sellSymbol,
+          fiat:
+            fiatValueBasis.sellUsdUnitPrice > 0 && Number.isFinite(sellUsd)
+              ? `≈ ${formatFromUsd(sellUsd, rate)}`
+              : '',
+        }}
+        received={{
+          asset: quoteInput.receiveAsset,
+          label: translate('swap.you-receive') as string,
+          amount: `≈ ${formatAmountForDisplay(chosen.expectedReceiveAmount)}`,
+          unit: receiveSymbol,
+          fiat:
+            fiatValueBasis.receiveUsdUnitPrice > 0 &&
+            Number.isFinite(receiveUsd)
+              ? `≈ ${formatFromUsd(receiveUsd, rate)}`
+              : '',
+        }}
       />
       <View style={{ marginTop: 24 }}>
         <DetailRows
           rows={[
-            {
-              label: translate('swap.you-send') as string,
-              value: `${formatAmountForDisplay(quoteInput.sellAmountHumanDecimal)} ${sellSymbol}`,
-            },
-            {
-              label: translate('swap.review-min') as string,
-              value: `${formatAmountForDisplay(chosen.minReceiveAmount)} ${receiveSymbol}`,
-              tone: 'positive',
-              tip: translate('swap.tip-min') as string,
-            },
+            ...(isOutbound
+              ? []
+              : [
+                  {
+                    label: translate('swap.review-you-get') as string,
+                    value: translate(
+                      shielded
+                        ? 'swap.review-get-shielded'
+                        : 'swap.review-get-transparent',
+                    ) as string,
+                    leading: shielded ? (
+                      <ShieldIcon size={iconSizeSm} color={colors.fgAccent} />
+                    ) : undefined,
+                    tip: (
+                      translate(
+                        shielded
+                          ? 'swap.tip-get-shielded'
+                          : 'swap.tip-get-transparent',
+                      ) as string
+                    )
+                      .replace(
+                        '{provider}',
+                        providerShortLabel(chosen.provider),
+                      )
+                      .replace('{pool}', shieldedPool(chosen.provider)),
+                  },
+                ]),
             {
               label: translate('swap.review-fees') as string,
               value: feeValue,
@@ -349,7 +423,7 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
                     label: translate('swap.review-zcash-fee') as string,
                     value: `${formatAmount(feeReserve)} ${info.currencyName} · ${
                       translate(
-                        depositCarriesMemo(chosen.provider)
+                        saleTransactions === 2
                           ? 'swap.review-two-tx'
                           : 'swap.review-one-tx',
                       ) as string
@@ -372,29 +446,34 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
               : []),
             {
               label: translate('swap.review-arrives') as string,
-              value: [
-                chosen.estimatedTimeText ?? '',
-                providerShortLabel(chosen.provider),
-              ]
-                .filter(Boolean)
-                .join(' · '),
+              value: chosen.estimatedTimeText || '—',
+              tip: isOutbound
+                ? undefined
+                : (translate('swap.tip-arrives') as string)
+                    .replace('{min}', minReceive)
+                    .replace('{sellCoin}', sellSymbol),
             },
+            {
+              label: translate('swap.provider') as string,
+              value: providerShortLabel(chosen.provider),
+            },
+            ...(paysWithMemo
+              ? [
+                  {
+                    label: translate('swap.review-how-you-pay') as string,
+                    value: translate('swap.pay-address-memo') as string,
+                    tone: 'warning' as const,
+                  },
+                ]
+              : []),
             {
               label: translate(
                 isOutbound ? 'swap.review-to' : 'swap.refund-address',
               ) as string,
               value: contact
-                ? `${contact.label}  ${Utils.trimToSmall(address ?? '', 6)}`
+                ? contact.label
                 : Utils.trimToSmall(address ?? '', 6),
               mono: !contact,
-              leading: contact ? (
-                <Avatar
-                  kind="contact"
-                  name={contact.label}
-                  category={avatarCategoryOf(contact.color)}
-                  size="md"
-                />
-              ) : undefined,
             },
             {
               label: translate('swap.slippage') as string,
@@ -406,7 +485,9 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
                   {
                     label: translate('swap.review-if-refunded') as string,
                     value: translate(
-                      'swap.review-refund-new-address',
+                      shielded
+                        ? 'swap.review-refund-new-shielded'
+                        : 'swap.review-refund-new-address',
                     ) as string,
                   },
                 ]
@@ -428,20 +509,6 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
           {translate('swap.review-price-fixed') as string}
         </Text>
       </View>
-      <View style={{ marginTop: 16 }}>
-        {isOutbound ? (
-          <NymNote text={translate('swap.review-nym-note') as string} />
-        ) : (
-          <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
-            {translate('swap.review-next-address') as string}
-          </Text>
-        )}
-      </View>
-      <AuthorizeSheet
-        ref={authSheetRef}
-        summary={`${translate('swap.auth-line-1') as string} ${formatAmountForDisplay(quoteInput.sellAmountHumanDecimal)} ${sellSymbol} ${translate('swap.auth-line-2') as string} ${providerShortLabel(chosen.provider)}.`}
-        onAuthorized={commit}
-      />
     </SwapFlowScreen>
   );
 };

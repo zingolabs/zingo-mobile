@@ -25,6 +25,8 @@ import { RPCZecPriceType } from '@app/walletBackend/types/RPCZecPriceType';
 import { RPCSeedType } from '@app/walletBackend/types/RPCSeedType';
 import { RPCUfvkType } from '@app/walletBackend/types/RPCUfvkType';
 import { RPCMigrationStatusType } from '@app/walletBackend/types/RPCMigrationStatusType';
+import { RPCWalletKindType } from '@app/walletBackend/types/RPCWalletKindType';
+import { RPCWalletKindEnum } from '@app/walletBackend/enums/RPCWalletKindEnum';
 
 export type ZecPriceErrorKey =
   'info.error-price-fetch' | 'info.error-price-payload';
@@ -156,11 +158,6 @@ export async function loadExistingWallet(
   );
 }
 
-// Removes the wallet file from the device; the keys stay in the Keychain.
-export async function deleteExistingWallet(): Promise<FfiResult<string>> {
-  return callFfi(RPCModule.deleteExistingWallet());
-}
-
 /**
  * Whether a native save resolution reports success. The bridges are
  * trimodal (zingo-mobile#1151): Android resolves boolean true/false, iOS
@@ -235,6 +232,48 @@ export async function getVersionInfo(): Promise<FfiResult<string>> {
 // caller parses.
 export async function getWalletKind(): Promise<FfiResult<string>> {
   return callFfi(RPCModule.walletKindInfo());
+}
+
+export type WalletKind = {
+  readOnly: boolean;
+  orchardPool: boolean;
+  saplingPool: boolean;
+  transparentPool: boolean;
+};
+
+/**
+ * What the loaded wallet can do: a viewing key, or no keys at all, makes it
+ * watch-only. A kind that cannot be read is an error, never a guess, because
+ * the session keeps whatever the load decides.
+ */
+export async function readWalletKind(): Promise<FfiResult<WalletKind>> {
+  const result = await getWalletKind();
+  if (!result.ok) {
+    return result;
+  }
+  let json: RPCWalletKindType;
+  try {
+    json = JSON.parse(result.value);
+  } catch {
+    return {
+      ok: false,
+      error: {
+        code: 'Unknown',
+        message: `unexpected wallet kind: ${result.value}`,
+      },
+    };
+  }
+  return {
+    ok: true,
+    value: {
+      readOnly:
+        json.kind === RPCWalletKindEnum.LoadedFromUnifiedFullViewingKey ||
+        json.kind === RPCWalletKindEnum.NoKeysFound,
+      orchardPool: json.orchard,
+      saplingPool: json.sapling,
+      transparentPool: json.transparent,
+    },
+  };
 }
 
 // The fee and validation of a send, without broadcasting, storing a proposal
@@ -470,13 +509,6 @@ export async function isWalletAddress(address: string): Promise<boolean> {
   } catch {
     return false;
   }
-}
-
-// True iff a wallet backup file exists on disk. zingolib reports the answer
-// as the string "true"/"false"; we collapse it to a real boolean here so
-// callers don't have to repeat the GlobalConst.false comparison.
-export async function walletBackupExists(): Promise<boolean> {
-  return resolvedTrue(await callFfi(RPCModule.walletBackupExists()));
 }
 
 // Returns the latest block height the given server reports; the success

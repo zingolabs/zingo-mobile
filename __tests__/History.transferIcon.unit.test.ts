@@ -19,6 +19,7 @@ test('Tests that a confirmed transaction shows its kind icon when it has the wal
   expect(at(ValueTransferKindEnum.Sent, 3).icon).toBe(TxSentIcon);
   expect(at(ValueTransferKindEnum.SendToSelf, 3).icon).toBe(TxSelfIcon);
   expect(at(ValueTransferKindEnum.MemoToSelf, 3).icon).toBe(TxSelfIcon);
+  expect(at(ValueTransferKindEnum.TexDeshield, 3).icon).toBe(TxSelfIcon);
   expect(at(ValueTransferKindEnum.Shield, 3).icon).toBe(ShieldCheckIcon);
   expect(at(ValueTransferKindEnum.Migration, 3).icon).toBe(TxMigrationIcon);
   expect(at(ValueTransferKindEnum.Sent, 3).danger).toBe(false);

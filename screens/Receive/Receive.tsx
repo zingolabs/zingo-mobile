@@ -21,6 +21,7 @@ import AppSheet from '@ui/primitives/AppSheet';
 import AppSheetModal from '@ui/primitives/AppSheetModal';
 
 import { Route, SnackbarDurationEnum } from '@app/AppState';
+import { addressName } from '@app/services/addressTags';
 import BottomSheet, { BottomSheetModal } from '@gorhom/bottom-sheet';
 import NewAddress from './components/NewAddress';
 import VerifyAddress from './components/VerifyAddress';
@@ -37,8 +38,10 @@ import { ListIcon } from '@ui/primitives/Icons/ListIcon';
 import { PlusIcon } from '@ui/primitives/Icons/PlusIcon';
 import { useOwnAddresses } from './ownAddresses';
 import { onTabScroll } from '@app/navigation/tabBarScroll';
+import { useScrollEdges } from '@ui/widgets/ScrollEdges';
 import { PANEL_TOP } from '@ui/widgets/Header/Header';
 import { useReceiveSelection } from './useReceiveSelection';
+import { useSwapAddresses } from './useSwapAddresses';
 import { useCompact } from '@app/hooks/useCompact';
 
 type ReceiveProps = HomeTabScreenProps<'Receive'>;
@@ -51,10 +54,13 @@ type SheetType = 'NA' | 'VA' | 'NAT';
  * the current one. The list icon opens Your addresses, the "+" a new one.
  */
 const Receive: React.FunctionComponent<ReceiveProps> = () => {
+  const { edges, fades } = useScrollEdges({
+    sides: 'top',
+    surface: 'surface',
+  });
   const navigation = useNavigation<WalletNavigation>();
   const context = useContext(ContextAppLoaded);
   const {
-    setAddressBook,
     translate,
     addresses,
     addressBook,
@@ -86,19 +92,25 @@ const Receive: React.FunctionComponent<ReceiveProps> = () => {
     [containerH],
   );
 
+  const swapAddresses = useSwapAddresses();
+  const swapAddressSet = useMemo(
+    () => new Set(swapAddresses.keys()),
+    [swapAddresses],
+  );
   const [selected, setSelected] = useReceiveSelection(
     shielded,
     transparent,
     pin,
     pinLoaded,
+    swapAddressSet,
   );
   useResult('receive.pick', setSelected);
 
   const current = all.find(a => a.address === selected) ?? all[0];
-  const tag = current
-    ? (addressBook.find(entry => entry.address === current.address)?.label ??
-      '')
-    : '';
+  const tag =
+    current && addressBook.some(e => e.own && e.address === current.address)
+      ? addressName(addressBook, current.address)
+      : '';
 
   const show = useCallback((type: SheetType) => {
     setSheetType(type);
@@ -187,7 +199,6 @@ const Receive: React.FunctionComponent<ReceiveProps> = () => {
           noPrivacy={true}
           setPrivacyOption={setPrivacyOption}
           addLastSnackbar={addLastSnackbar}
-          showMessagesIcon={true}
         />
       </View>
       <Animated.View
@@ -202,7 +213,12 @@ const Receive: React.FunctionComponent<ReceiveProps> = () => {
             header={receiveHeader}
           >
             <ScrollView
-              onScroll={onTabScroll}
+              keyboardShouldPersistTaps="handled"
+              onScroll={e => {
+                onTabScroll(e);
+                edges.onScroll(e);
+              }}
+              onLayout={edges.onLayout}
               scrollEventThrottle={16}
               bounces={false}
               alwaysBounceVertical={false}
@@ -232,6 +248,7 @@ const Receive: React.FunctionComponent<ReceiveProps> = () => {
                 </Text>
               )}
             </ScrollView>
+            {fades}
           </AppSheet>
         )}
       </Animated.View>
@@ -241,15 +258,9 @@ const Receive: React.FunctionComponent<ReceiveProps> = () => {
         onDismiss={() => setSheetType(null)}
         header={xHeader}
       >
-        {sheetType === 'NA' && (
-          <NewAddress closeSheet={hide} setAddressBook={setAddressBook} />
-        )}
+        {sheetType === 'NA' && <NewAddress closeSheet={hide} />}
         {sheetType === 'NAT' && (
-          <NewAddressTag
-            address={current?.address ?? ''}
-            closeSheet={hide}
-            setAddressBook={setAddressBook}
-          />
+          <NewAddressTag address={current?.address ?? ''} closeSheet={hide} />
         )}
         {sheetType === 'VA' && <VerifyAddress />}
       </AppSheetModal>
