@@ -152,8 +152,8 @@ android {
         applicationId = "org.ZingoLabs.Zingo" // Real
         minSdk = rootProject.extra["minSdkVersion"] as Int
         targetSdk = rootProject.extra["targetSdkVersion"] as Int
-        versionCode = 324 // Real (prod baseline; beta flavor overrides below)
-        versionName = "3.0.0" // Real
+        versionCode = 325 // Real (prod baseline; beta flavor overrides below)
+        versionName = "3.1.0" // Real
         testBuildType = System.getProperty("testBuildType", "debug")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "zm_descriptor", zmDescriptor)
