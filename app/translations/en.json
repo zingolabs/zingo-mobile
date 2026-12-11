@@ -121,7 +121,9 @@
     "in-use": "In use",
     "mine-unified": "Unified",
     "mine-transparent": "Transparent",
-    "no-chain": "No {chain} contacts yet."
+    "no-chain": "No {chain} contacts yet.",
+    "chain-address": "{chain} address",
+    "not-chain-address": "Not a {chain} address"
   },
   "change-privacy-legend": ".\nTap to reveal the hidden values.",
   "txtcopied": "Text copied to clipboard",

@@ -121,7 +121,9 @@
     "in-use": "Используется",
     "mine-unified": "Унифицированный",
     "mine-transparent": "Прозрачный",
-    "no-chain": "Пока нет контактов в сети {chain}."
+    "no-chain": "Пока нет контактов в сети {chain}.",
+    "chain-address": "Адрес {chain}",
+    "not-chain-address": "Это не адрес {chain}"
   },
   "change-privacy-legend": ".\nНажмите, чтобы раскрыть скрытые значения.",
   "txtcopied": "Текст скопирован в буфер обмена",

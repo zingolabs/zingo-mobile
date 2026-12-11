@@ -121,7 +121,9 @@
     "in-use": "Em uso",
     "mine-unified": "Unificado",
     "mine-transparent": "Transparente",
-    "no-chain": "Ainda não há contatos de {chain}."
+    "no-chain": "Ainda não há contatos de {chain}.",
+    "chain-address": "Endereço de {chain}",
+    "not-chain-address": "Não é um endereço de {chain}"
   },
   "change-privacy-legend": ".\nToque para revelar os valores ocultos.",
   "txtcopied": "Texto copiado para a área de transferência",
