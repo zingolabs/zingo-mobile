@@ -13,7 +13,10 @@ import {
 } from '@app/theme';
 import { ContextAppLoaded } from '@app/context';
 import { WhatsNewIcon, WhatsNewItem } from '@app/releases/whatsNew';
-import AppSheetModal, { SheetFooter } from '@ui/primitives/AppSheetModal';
+import AppSheetModal, {
+  SheetFooter,
+  SheetScrollView,
+} from '@ui/primitives/AppSheetModal';
 import Button from '@ui/primitives/Button';
 import Text from '@ui/primitives/Text';
 import ReleaseVersion from '@ui/widgets/ReleaseVersion';
@@ -59,6 +62,8 @@ function ItemIcon({ icon }: { icon: WhatsNewIcon }) {
   }
 }
 
+const SNAP_POINTS = ['88%'];
+
 /** A release's news in a sheet: the version, its changes and Close. */
 const WhatsNewSheet = React.forwardRef<
   BottomSheetModal,
@@ -74,8 +79,16 @@ const WhatsNewSheet = React.forwardRef<
   const t = (key: string) => translate(key) as string;
 
   return (
-    <AppSheetModal ref={ref} handle onDismiss={onDismiss}>
-      <View testID="whatsnew" style={{ paddingHorizontal: space24 }}>
+    <AppSheetModal
+      ref={ref}
+      handle
+      snapPoints={SNAP_POINTS}
+      onDismiss={onDismiss}
+    >
+      <SheetScrollView
+        testID="whatsnew"
+        contentContainerStyle={{ paddingHorizontal: space24 }}
+      >
         <ReleaseVersion version={`v${version}`} />
         <View
           style={{ borderTopWidth: 1, borderTopColor: colors.borderSubtle }}
@@ -115,7 +128,7 @@ const WhatsNewSheet = React.forwardRef<
             </View>
           ))}
         </View>
-      </View>
+      </SheetScrollView>
       <SheetFooter
         style={{
           paddingTop: space16,
