@@ -35,6 +35,7 @@ const OWN: readonly ValueTransferKindEnum[] = [
   ValueTransferKindEnum.Sent,
   ValueTransferKindEnum.SendToSelf,
   ValueTransferKindEnum.MemoToSelf,
+  ValueTransferKindEnum.TexDeshield,
   ValueTransferKindEnum.Shield,
 ];
 

@@ -152,7 +152,9 @@ function transferRowTextOf(args: {
                 ? 'history.migration'
                 : vt.kind === ValueTransferKindEnum.Rejection
                   ? 'history.rejection'
-                  : 'history.swap',
+                  : vt.kind === ValueTransferKindEnum.TexDeshield
+                    ? 'history.texdeshield'
+                    : 'history.swap',
         ).trim(),
         line: when,
         top: amount,

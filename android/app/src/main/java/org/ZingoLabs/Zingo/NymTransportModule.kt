@@ -8,6 +8,7 @@ import com.facebook.react.bridge.ReactMethod
 import uniffi.zingo_nym_proxy_ffi.MixnetProxyHandle
 import uniffi.zingo_nym_proxy_ffi.ProxyDeathObserver
 import uniffi.zingo_nym_proxy_ffi.ProxyDeathReason
+import uniffi.zingo_nym_proxy_ffi.discoverExitNodes
 
 /**
  * The platform half of Mixnet Mode on Android (send-over-nym step 3,
@@ -128,6 +129,11 @@ class NymTransportModule internal constructor(reactContext: ReactApplicationCont
         throw IllegalStateException("the nym proxy shim is unavailable", error)
     }
 
+    /** One Exit Node drawn uniformly from those the Nym directory declares. */
+    private fun drawExitNode(): String =
+        discoverExitNodes().randomOrNull()
+            ?: throw IllegalStateException("the Nym directory declared no exit node")
+
     @ReactMethod
     fun startMixnetTransport(promise: Promise) {
         FfiOutcome.settling(promise, "start_mixnet_transport") {
@@ -135,7 +141,7 @@ class NymTransportModule internal constructor(reactContext: ReactApplicationCont
                 synchronized(handleLock) {
                     releaseHandle()
                     val observer = HandleClearingObserver()
-                    val started = MixnetProxyHandle.start(observer)
+                    val started = MixnetProxyHandle.start(drawExitNode(), observer)
                     observer.watched = started
                     handle = started
                     val endpoint = started.socks5Endpoint()

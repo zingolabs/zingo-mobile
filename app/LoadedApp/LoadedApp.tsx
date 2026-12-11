@@ -1520,7 +1520,8 @@ export class LoadedAppClass extends Component<
                     : '');
                 title = this.state.translate('loadedapp.send-menu') as string;
               } else if (
-                vtNew[0].kind === ValueTransferKindEnum.SendToSelf &&
+                (vtNew[0].kind === ValueTransferKindEnum.SendToSelf ||
+                  vtNew[0].kind === ValueTransferKindEnum.TexDeshield) &&
                 vtNew[0].fee &&
                 vtNew[0].fee > 0
               ) {
@@ -1528,7 +1529,11 @@ export class LoadedAppClass extends Component<
                   (this.state.translate(
                     'loadedapp.valuetransfer-confirmed',
                   ) as string) +
-                  (this.state.translate('history.sendtoself') as string) +
+                  (this.state.translate(
+                    vtNew[0].kind === ValueTransferKindEnum.TexDeshield
+                      ? 'history.texdeshield'
+                      : 'history.sendtoself',
+                  ) as string) +
                   (vtNew[0].fee
                     ? ((' ' + this.state.translate('send.fee')) as string) +
                       ' ' +
@@ -2614,20 +2619,19 @@ export class LoadedAppClass extends Component<
     this.setState({ lastError: error });
   };
 
-  // Determines `own` via RPC, then opens the shared modal so the user can
-  // attach a label without leaving their current screen. Used from AddressItem
-  // anywhere an address is displayed with a tappable "+ contact" icon.
   /**
    * The add button next to an address opens the New contact sheet, or the own
    * tag sheet when the address is one of this wallet's: a self-send shows one,
    * and the contact sheet refuses it.
    */
-  launchAddTagModal = async (
+  launchAddTagModal = (
     address: string,
     swapChain: string = GlobalConst.zecSwapChain,
     initialLabel?: string,
   ) => {
-    const own = await isWalletAddress(address);
+    const own =
+      (this.state.addresses ?? []).some(a => a.address === address) ||
+      this.state.addressBook.some(e => e.own && e.address === address);
     showAddTag({
       address,
       own,

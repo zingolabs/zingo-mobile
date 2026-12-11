@@ -93,6 +93,16 @@ class NymTransportModule: NSObject {
     }
   }
 
+  /// One Exit Node drawn uniformly from those the Nym directory declares.
+  private static func drawExitNode() throws -> String {
+    guard let exitNode = try discoverExitNodes().randomElement() else {
+      throw NSError(domain: "start_mixnet_transport", code: 2, userInfo: [
+        NSLocalizedDescriptionKey: "the Nym directory declared no exit node",
+      ])
+    }
+    return exitNode
+  }
+
   // Proxy start/stop bootstraps and tears down the mixnet client, which can
   // run for seconds. Offload to a background queue so it never occupies the
   // module's method queue (mirrors RPCModule's FFI dispatch); the promise
@@ -106,7 +116,8 @@ class NymTransportModule: NSObject {
       do {
         NymTransportModule.releaseHandle()
         let observer = HandleClearingObserver()
-        let started = try MixnetProxyHandle.start(observer: observer)
+        let started = try MixnetProxyHandle.start(exitNode: try NymTransportModule.drawExitNode(),
+                                                  observer: observer)
         observer.watched = started
         NymTransportModule.handle = started
         let endpoint = started.socks5Endpoint()

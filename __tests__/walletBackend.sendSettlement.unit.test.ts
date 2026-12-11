@@ -1,6 +1,8 @@
 import { errorKeyed } from '@app/AppState/types/Result';
+import { FfiFailure } from '@app/walletBackend/ffi';
 import {
   computingEnd,
+  failureStage,
   sendStage,
   settleSend,
   shieldEnd,
@@ -100,6 +102,49 @@ describe('settleSend', () => {
       failed({ kind: 'verbatim', text: unreached }, 'send'),
     );
     expect(attempt).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('a typed transmission failure', () => {
+  const reply = 'Transmission error.: Transmission failed. code -25: Bad TX';
+  test('Tests that a send settles as rejected when the node answered the transmission with a reject, whatever its text.', async () => {
+    const attempt = jest.fn().mockRejectedValue(
+      new FfiFailure({
+        code: 'Transmission',
+        message: reply,
+        reject: { code: -25, reason: 'Bad TX' },
+      }),
+    );
+
+    const settlement = await settleSend(attempt);
+
+    expect(settlement).toEqual(
+      failed({ kind: 'verbatim', text: reply }, 'rejected'),
+    );
+  });
+
+  test('Tests that a send settles as failed while sending when the transmission failed with no reply from the node.', async () => {
+    const attempt = jest
+      .fn()
+      .mockRejectedValue(
+        new FfiFailure({ code: 'Transmission', message: unreached }),
+      );
+
+    const settlement = await settleSend(attempt);
+
+    expect(settlement).toEqual(
+      failed({ kind: 'verbatim', text: unreached }, 'send'),
+    );
+  });
+
+  test('Tests that a failed shield settles as rejected when the node answered its transmission with a reject.', () => {
+    expect(
+      failureStage({
+        code: 'Transmission',
+        message: reply,
+        reject: { code: -25, reason: 'Bad TX' },
+      }),
+    ).toBe('rejected');
   });
 });
 

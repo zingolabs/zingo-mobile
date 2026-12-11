@@ -121,7 +121,9 @@
     "in-use": "Kullanımda",
     "mine-unified": "Birleşik",
     "mine-transparent": "Şeffaf",
-    "no-chain": "Henüz {chain} kişisi yok."
+    "no-chain": "Henüz {chain} kişisi yok.",
+    "chain-address": "{chain} adresi",
+    "not-chain-address": "{chain} adresi değil"
   },
   "change-privacy-legend": ".\nGizli değerleri göstermek için dokunun.",
   "txtcopied": "Metin panoya kopyalandı",
@@ -1084,6 +1086,7 @@
     "shielding": "…Koruma İşlemi Yapılıyor… ",
     "rejection": "Reddetme ",
     "migration": "Geçiş ",
+    "texdeshield": "TEX ilk adımı ",
     "migrating": "…Geçiş yapılıyor… ",
     "swap": "Takas ",
     "swapping": "…Takas yapılıyor… ",

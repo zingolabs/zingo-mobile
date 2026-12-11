@@ -31,6 +31,7 @@ describe('transformValueTransfer — kind mapping', () => {
     [RPCValueTransfersKindEnum.migration, ValueTransferKindEnum.Migration],
     [RPCValueTransfersKindEnum.shield, ValueTransferKindEnum.Shield],
     [RPCValueTransfersKindEnum.rejection, ValueTransferKindEnum.Rejection],
+    [RPCValueTransfersKindEnum.texDeshield, ValueTransferKindEnum.TexDeshield],
   ];
 
   test.each(cases)('maps %s → %s', (rpcKind, appKind) => {

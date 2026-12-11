@@ -9,6 +9,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import uniffi.zingo.FailureKind
+import uniffi.zingo.NodeReject
 import uniffi.zingo.ZingolibException
 
 /**
@@ -23,6 +25,7 @@ class FfiOutcomeSettleTest {
     private class RecordingPromise : Promise {
         var resolved: MutableList<Any?> = mutableListOf()
         var rejections: MutableList<Triple<String?, String?, Throwable?>> = mutableListOf()
+        var userInfos: MutableList<WritableMap?> = mutableListOf()
         val latch = CountDownLatch(1)
 
         val settleCount: Int
@@ -63,7 +66,10 @@ class FfiOutcomeSettleTest {
             message: String?,
             throwable: Throwable?,
             userInfo: WritableMap?,
-        ) = record(code, message, throwable)
+        ) {
+            userInfos.add(userInfo)
+            record(code, message, throwable)
+        }
 
         @Deprecated("Deprecated in the React Native Promise interface")
         override fun reject(message: String) = record(null, message, null)
@@ -82,13 +88,26 @@ class FfiOutcomeSettleTest {
     @Test
     fun rejectedSettlesCodeMessageAndThrowable() {
         val promise = RecordingPromise()
-        val failure = ZingolibException.MigrationConsentStale("plan hash moved")
+        val failure = ZingolibException.Failed(FailureKind.MIGRATION_CONSENT_STALE, "plan hash moved")
         FfiOutcome.of("start_ironwood_migration") { throw failure }.settle(promise)
         val (code, message, throwable) = promise.rejections.single()
         assertEquals("MigrationConsentStale", code)
         assertEquals("the message must cross verbatim", "plan hash moved", message)
         assertSame(failure, throwable)
         assertEquals(1, promise.settleCount)
+    }
+
+    @Test
+    fun aTransmissionTheNodeRejectedCarriesTheRejectInItsUserInfo() {
+        val promise = RecordingPromise()
+        val failure = ZingolibException.Transmission("code -25: Bad TX", NodeReject(-25, "Bad TX"))
+        FfiOutcome.of("confirm") { throw failure }.settle(promise)
+        val (code, message, _) = promise.rejections.single()
+        val userInfo = promise.userInfos.single()
+        assertEquals("Transmission", code)
+        assertEquals("code -25: Bad TX", message)
+        assertEquals(-25, userInfo?.getInt("rejectCode"))
+        assertEquals("Bad TX", userInfo?.getString("rejectReason"))
     }
 
     @Test

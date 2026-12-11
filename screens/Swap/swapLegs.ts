@@ -47,6 +47,7 @@ export function isHop(leg: ValueTransferType, record: SwapRecordType): boolean {
   const hops = record.broadcast?.allTxIds;
   return (
     leg.kind === ValueTransferKindEnum.SendToSelf ||
+    leg.kind === ValueTransferKindEnum.TexDeshield ||
     (!!hops && hops.length > 1 && hops[0] === leg.txid)
   );
 }
