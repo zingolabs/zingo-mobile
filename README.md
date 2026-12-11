@@ -35,6 +35,8 @@ zingodisclosure@proton.me
 - A birthday below Sapling activation is raised to it, and the app says so once
 - A wallet file that cannot be opened is classified (missing, encrypted…) and explained; Try Again
   retries without changing any setting
+- After an update, What's New lists the release's changes once over History, and About opens it again. A
+  fresh install gets a guided tour instead, replayed from Settings
 
 **Transactions**
 
