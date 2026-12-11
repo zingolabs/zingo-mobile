@@ -191,8 +191,8 @@ android {
         create("beta") {
             dimension = "channel"
             applicationIdSuffix = ".Beta"
-            versionCode = 358 // beta override
-            versionName = "3.0.0" // beta override
+            versionCode = 359 // beta override
+            versionName = "3.1.0" // beta override
             resValue("string", "app_name", "Zingo Beta")
         }
     }
