@@ -40,7 +40,7 @@ test('Tests that a send declines nothing when confirm ran, because confirm consu
 
   await expect(send()).resolves.toBe('tx');
   bridge.confirmProcess.mockRejectedValueOnce(new Error('broadcast failed'));
-  await expect(send()).rejects.toMatch('broadcast failed');
+  await expect(send()).rejects.toThrow('broadcast failed');
 
   expect(bridge.declineProcess).not.toHaveBeenCalled();
 });
@@ -48,7 +48,7 @@ test('Tests that a send declines nothing when confirm ran, because confirm consu
 test('Tests that a send declines nothing when the proposal itself was refused', async () => {
   bridge.sendProcess.mockRejectedValue(new Error('refused'));
 
-  await expect(send()).rejects.toMatch('refused');
+  await expect(send()).rejects.toThrow('refused');
 
   expect(bridge.declineProcess).not.toHaveBeenCalled();
 });

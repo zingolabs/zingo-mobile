@@ -17,7 +17,7 @@ import {
   depositAfterDeshieldError,
   holdDeshield,
 } from '@app/swap/depositAfterDeshield';
-import { toFfiError } from '@app/walletBackend/ffi';
+import { FfiError, FfiFailure, toFfiError } from '@app/walletBackend/ffi';
 import { SyncCoordinator } from './SyncCoordinator';
 import { withSyncStopped } from '@app/walletBackend/utils/syncBracket';
 import { Buffer } from 'buffer';
@@ -66,6 +66,8 @@ export class TransactionService {
       this.config.keepAwake(true);
 
       let sendError: string = '';
+      /** The typed rejection of the native send, when the native call rejected. */
+      let sendFailure: FfiError | undefined;
       let sendTxids: string = '';
       /** A proposal is stored and `confirm`, which always consumes it, has not run. */
       let stored = false;
@@ -113,7 +115,7 @@ export class TransactionService {
         });
       } catch (error) {
         console.log(`Critical Error send ${error}`);
-        sendError = `Error: send ${error}`;
+        sendFailure = toFfiError(error);
       }
       // Left stored, the proposal would hold continuous sync paused (#3104).
       if (stored) {
@@ -127,6 +129,10 @@ export class TransactionService {
 
       if (sendTxids) {
         resolve(sendTxids);
+        return;
+      }
+      if (sendFailure) {
+        reject(new FfiFailure(sendFailure));
         return;
       }
       if (sendError) {

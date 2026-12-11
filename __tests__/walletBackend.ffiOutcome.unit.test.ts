@@ -261,3 +261,17 @@ describe('a failed transmission rejects under its own code', () => {
     });
   });
 });
+
+describe('a node reject crosses in the userInfo', () => {
+  it('Tests that a Transmission rejection carries the node reject when the bridge puts it in the userInfo.', () => {
+    const rejection = Object.assign(new Error('code -25: Bad TX'), {
+      code: 'Transmission',
+      userInfo: { rejectCode: -25, rejectReason: 'Bad TX' },
+    });
+    expect(toFfiError(rejection)).toEqual({
+      code: 'Transmission',
+      message: 'code -25: Bad TX',
+      reject: { code: -25, reason: 'Bad TX' },
+    });
+  });
+});
