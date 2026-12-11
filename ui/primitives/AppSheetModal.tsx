@@ -79,6 +79,9 @@ const SheetChrome = createContext<number | undefined>(undefined);
 /** A sheet of a set height, whose list takes the room left under its title. */
 const FixedSheet = createContext<boolean>(false);
 
+/** The height of the grab pill gorhom draws above the body, 0 without one. */
+const SheetHandleHeight = createContext<number>(0);
+
 /** What a sheet's `SheetFooter` holds, and the outlet that draws it. */
 type FooterStore = { node: React.ReactNode; redraw?: () => void };
 const SheetFooterStore = createContext<React.RefObject<FooterStore> | null>(
@@ -370,7 +373,9 @@ const AppSheetModal = React.forwardRef<BottomSheetModal, AppSheetModalProps>(
             onLayout={e => setBodyHeight(e.nativeEvent.layout.height)}
           >
             <SheetBodyHeight.Provider value={bodyHeight}>
-              {body}
+              <SheetHandleHeight.Provider value={handle ? HANDLE_HEIGHT : 0}>
+                {body}
+              </SheetHandleHeight.Provider>
             </SheetBodyHeight.Provider>
           </BottomSheetView>
         )}
@@ -387,13 +392,18 @@ const roundedClip = {
   overflow: 'hidden',
 } as const;
 
+const HANDLE_PAD_TOP = 10;
+const HANDLE_PAD_BOTTOM = 6;
+const INDICATOR_HEIGHT = 4;
+const HANDLE_HEIGHT = HANDLE_PAD_TOP + INDICATOR_HEIGHT + HANDLE_PAD_BOTTOM;
+
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   footer: { paddingHorizontal: space20 },
   mask: roundedClip,
   maskFill: { flex: 1, ...roundedClip },
-  handle: { paddingTop: 10, paddingBottom: 6 },
-  indicator: { width: 36, height: 4, borderRadius: radiusPill },
+  handle: { paddingTop: HANDLE_PAD_TOP, paddingBottom: HANDLE_PAD_BOTTOM },
+  indicator: { width: 36, height: INDICATOR_HEIGHT, borderRadius: radiusPill },
 });
 
 export default AppSheetModal;
@@ -425,6 +435,7 @@ export function SheetScrollView({
   const bodyHeight = useContext(SheetBodyHeight);
   const known = useContext(SheetChrome);
   const fixed = useContext(FixedSheet);
+  const handle = useContext(SheetHandleHeight);
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const frame = useRef<number>(0);
@@ -492,7 +503,10 @@ export function SheetScrollView({
           style,
           fixed
             ? styles.fill
-            : { maxHeight: windowHeight - insets.top - (known ?? chrome) },
+            : {
+                maxHeight:
+                  windowHeight - insets.top - handle - (known ?? chrome),
+              },
         ]}
         contentContainerStyle={contentContainerStyle}
         keyboardShouldPersistTaps={keyboardShouldPersistTaps}
