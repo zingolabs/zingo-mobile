@@ -2619,20 +2619,19 @@ export class LoadedAppClass extends Component<
     this.setState({ lastError: error });
   };
 
-  // Determines `own` via RPC, then opens the shared modal so the user can
-  // attach a label without leaving their current screen. Used from AddressItem
-  // anywhere an address is displayed with a tappable "+ contact" icon.
   /**
    * The add button next to an address opens the New contact sheet, or the own
    * tag sheet when the address is one of this wallet's: a self-send shows one,
    * and the contact sheet refuses it.
    */
-  launchAddTagModal = async (
+  launchAddTagModal = (
     address: string,
     swapChain: string = GlobalConst.zecSwapChain,
     initialLabel?: string,
   ) => {
-    const own = await isWalletAddress(address);
+    const own =
+      (this.state.addresses ?? []).some(a => a.address === address) ||
+      this.state.addressBook.some(e => e.own && e.address === address);
     showAddTag({
       address,
       own,
