@@ -1751,7 +1751,23 @@
     }
   },
   "whatsnew": {
-    "reopen": "Yenilikleri gör"
+    "reopen": "Yenilikleri gör",
+    "v3_1_0": {
+      "multiwallet-title": "Çoklu cüzdan",
+      "multiwallet-body": "Birden fazla bağımsız cüzdan ekleyin ve aralarında geçiş yapın.",
+      "swaps-title": "Korumalı takaslar",
+      "swaps-body": "NEAR ve Maya ile korumalı takaslar, diğer ağlardaki kişilerle takaslar.",
+      "fiat-title": "30+ fiat para birimi",
+      "fiat-body": "ZEC fiyatını ve canlı takas tekliflerini 30’dan fazla yerel para biriminde görün.",
+      "network-title": "Ağ ve gezginler",
+      "network-body": "Sunucu izleme (zec.global), Mixnet üzerinden Hosh, ZecBlock ve ShieldedScan.",
+      "redesign-title": "Yeni görünüm ve filizler",
+      "redesign-body": "Yenilenen ekranlar, takas maliyetleri, \"Daha fazla gönder\", \"Yeni takas\" ve animasyonlar.",
+      "tour-title": "Etkileşimli rehber",
+      "tour-body": "Temel özelliklerde rehberli tur. Ayarlar’dan tekrar izleyin.",
+      "flip-title": "Çevirerek gizle",
+      "flip-body": "Ayarlar’dan açın, bakiyeleri gizlemek için telefonu ters çevirin."
+    }
   },
   "fiat": {
     "USD": "ABD Doları",

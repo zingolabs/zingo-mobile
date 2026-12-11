@@ -1751,7 +1751,23 @@
     }
   },
   "whatsnew": {
-    "reopen": "Ver novedades"
+    "reopen": "Ver novedades",
+    "v3_1_0": {
+      "multiwallet-title": "Multi billetera",
+      "multiwallet-body": "Añade y cambia entre múltiples billeteras independientes.",
+      "swaps-title": "Swaps blindados",
+      "swaps-body": "Swaps blindados con NEAR y Maya, y swaps con contactos en otras redes.",
+      "fiat-title": "30+ monedas fiat",
+      "fiat-body": "Consulta precios de ZEC y swaps en vivo en más de 30 monedas locales.",
+      "network-title": "Red y exploradores",
+      "network-body": "Monitoreo (zec.global), Hosh vía Mixnet, ZecBlock y ShieldedScan.",
+      "redesign-title": "Rediseño visual y brotes",
+      "redesign-body": "Vistas pulidas, costos de swap, \"Enviar más\", \"Hacer otro swap\" y animaciones.",
+      "tour-title": "Guía interactiva",
+      "tour-body": "Recorrido guiado por las funciones clave. Repítelo desde Ajustes.",
+      "flip-title": "Voltear para ocultar",
+      "flip-body": "Actívalo en Ajustes y pon el teléfono boca abajo para ocultar los saldos."
+    }
   },
   "fiat": {
     "USD": "Dólar estadounidense",

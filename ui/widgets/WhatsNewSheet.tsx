@@ -4,39 +4,44 @@ import { View } from 'react-native';
 import { BottomSheetModal } from '@gorhom/bottom-sheet';
 
 import {
-  iconSize,
-  radiusPill,
+  iconSizeMd,
+  radiusSm,
   space12,
   space16,
-  space20,
   space24,
-  touchTarget,
   useTheme,
 } from '@app/theme';
 import { ContextAppLoaded } from '@app/context';
 import { WhatsNewIcon, WhatsNewItem } from '@app/releases/whatsNew';
-import AppSheetModal from '@ui/primitives/AppSheetModal';
+import AppSheetModal, { SheetFooter } from '@ui/primitives/AppSheetModal';
 import Button from '@ui/primitives/Button';
 import Text from '@ui/primitives/Text';
 import ReleaseVersion from '@ui/widgets/ReleaseVersion';
 import MixnetIcon from '@ui/primitives/Icons/MixnetIcon';
 import { ArrowDownIcon } from '@ui/primitives/Icons/ArrowDownIcon';
+import { CoinsIcon } from '@ui/primitives/Icons/CoinsIcon';
+import { CompassIcon } from '@ui/primitives/Icons/CompassIcon';
 import { MessagesIcon } from '@ui/primitives/Icons/MessagesIcon';
 import { PlaneIcon } from '@ui/primitives/Icons/PlaneIcon';
 import { ShieldCheckIcon } from '@ui/primitives/Icons/ShieldCheckIcon';
 import { SlidersIcon } from '@ui/primitives/Icons/SlidersIcon';
 import { SparklesIcon } from '@ui/primitives/Icons/SparklesIcon';
-import { SwapIcon } from '@ui/primitives/Icons/SwapIcon';
+import { SwapTabIcon } from '@ui/primitives/Icons/TabIcons';
 import { WalletIcon } from '@ui/primitives/Icons/WalletIcon';
 
-/** The icon of each keyword, in the accent; the mixnet keeps its own mark. */
-function ItemIcon({ icon, color }: { icon: WhatsNewIcon; color: string }) {
-  const props = { size: iconSize, color };
+/** The icon of each keyword, muted; the swap and the mixnet keep their own marks. */
+function ItemIcon({ icon }: { icon: WhatsNewIcon }) {
+  const { colors } = useTheme();
+  const props = { size: iconSizeMd, color: colors.fgMuted };
   switch (icon) {
     case 'shield':
       return <ShieldCheckIcon {...props} />;
     case 'swap':
-      return <SwapIcon {...props} />;
+      return <SwapTabIcon size={iconSizeMd} color={colors.fgOptionIcon} />;
+    case 'coins':
+      return <CoinsIcon {...props} />;
+    case 'compass':
+      return <CompassIcon {...props} />;
     case 'wallet':
       return <WalletIcon {...props} />;
     case 'messages':
@@ -89,15 +94,15 @@ const WhatsNewSheet = React.forwardRef<
             >
               <View
                 style={{
-                  width: touchTarget,
-                  height: touchTarget,
-                  borderRadius: radiusPill,
-                  backgroundColor: colors.bgAccentSubtle,
+                  width: 36,
+                  height: 36,
+                  borderRadius: radiusSm,
+                  backgroundColor: colors.bgMutedSubtle,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
               >
-                <ItemIcon icon={item.icon} color={colors.fgAccent} />
+                <ItemIcon icon={item.icon} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text variant="bodyStrong" numberOfLines={1}>
@@ -111,14 +116,21 @@ const WhatsNewSheet = React.forwardRef<
           ))}
         </View>
       </View>
-      <View style={{ paddingTop: space20, paddingHorizontal: space24 }}>
+      <SheetFooter
+        style={{
+          paddingTop: space16,
+          paddingHorizontal: space24,
+          borderTopWidth: 1,
+          borderTopColor: colors.borderSubtle,
+        }}
+      >
         <Button
           testID="whatsnew.close"
           variant="primary"
           title={t('close')}
           onPress={onClose}
         />
-      </View>
+      </SheetFooter>
     </AppSheetModal>
   );
 });

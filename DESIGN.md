@@ -745,7 +745,7 @@ the notice leaves.
 The body (`bodySmall` muted) goes under it from the notice's left edge. The
 action, a `small` button, stays on the right, vertically centred on the
 notice. Wallet Seed's backup strip is built the same way. A 36 tile stays for
-a list row's leading image (Import, Your swaps, Pools), titleless lists of
+a list row's leading image (Import, Your swaps, Pools, What's New), titleless lists of
 points and a sheet's centred hero icon; the compact notes outside Home have
 no tile. A notice the user can hide has an X: in the card's
 top-right corner, outside the row (the view-only notice, whose button is

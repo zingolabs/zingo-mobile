@@ -1751,7 +1751,23 @@
     }
   },
   "whatsnew": {
-    "reopen": "See what's new"
+    "reopen": "See what's new",
+    "v3_1_0": {
+      "multiwallet-title": "Multi-Wallet",
+      "multiwallet-body": "Add and switch between multiple independent wallets.",
+      "swaps-title": "Shielded Swaps",
+      "swaps-body": "Shielded swaps with NEAR and Maya, plus swaps with contacts on other networks.",
+      "fiat-title": "30+ Fiat Currencies",
+      "fiat-body": "Check ZEC prices and live swap quotes in over 30 local currencies.",
+      "network-title": "Network & Explorers",
+      "network-body": "Server monitoring (zec.global), Hosh via Mixnet, ZecBlock & ShieldedScan.",
+      "redesign-title": "Visual Redesign & Sprouts",
+      "redesign-body": "Refined views, swap costs, \"Send more\" and \"Swap more\" shortcuts & sprout animations.",
+      "tour-title": "Spotlight Tour",
+      "tour-body": "A guided tour through the key features. Replay it from Settings.",
+      "flip-title": "Flip to Hide",
+      "flip-body": "Turn it on in Settings, then turn your phone face down to hide your balances."
+    }
   },
   "fiat": {
     "USD": "US Dollar",
