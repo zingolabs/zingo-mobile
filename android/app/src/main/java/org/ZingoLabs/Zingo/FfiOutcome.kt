@@ -1,12 +1,15 @@
 package org.ZingoLabs.Zingo
 
+import com.facebook.react.bridge.JavaOnlyMap
 import com.facebook.react.bridge.Promise
+import com.facebook.react.bridge.WritableMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.zingo.FailureKind
+import uniffi.zingo.NodeReject
 import uniffi.zingo.ZingolibException
 
 /**
@@ -31,7 +34,10 @@ sealed class FfiOutcome {
     fun settle(promise: Promise) {
         when (this) {
             is Resolved -> promise.resolve(value)
-            is Rejected -> promise.reject(code, messageOf(error) ?: code, error)
+            is Rejected -> when (val reject = rejectOf(error)) {
+                null -> promise.reject(code, messageOf(error) ?: code, error)
+                else -> promise.reject(code, messageOf(error) ?: code, error, userInfoOf(reject))
+            }
         }
     }
 
@@ -51,6 +57,13 @@ sealed class FfiOutcome {
         /** The PascalCase name of a FailureKind, the spelling of the Rust variant. */
         fun codeOf(failure: FailureKind): String =
             failure.name.split('_').joinToString("") { it.lowercase().replaceFirstChar(Char::uppercase) }
+
+        /** The node's refusal of a failed transmission, when the node answered one. */
+        fun rejectOf(error: Throwable): NodeReject? = (error as? ZingolibException.Transmission)?.reject
+
+        /** The userInfo that carries a node's refusal across to JavaScript. */
+        fun userInfoOf(reject: NodeReject): WritableMap =
+            JavaOnlyMap.of("rejectCode", reject.code, "rejectReason", reject.reason)
 
         /** The detail of a Failed or Transmission error, otherwise the exception message. */
         fun messageOf(error: Throwable): String? = when (error) {

@@ -66,10 +66,23 @@ enum FfiOutcome {
       }
     case .rejected(let code, let message, let error):
       NSLog("[Native] FFI rejected \(code). \(message)")
+      let crossing = FfiOutcome.crossing(error, message: message)
       DispatchQueue.main.async {
-        reject(code, message, error)
+        reject(code, message, crossing)
       }
     }
+  }
+
+  /// The error that crosses to JavaScript, carrying a node's refusal of a failed transmission in its userInfo.
+  static func crossing(_ error: Error, message: String) -> Error {
+    guard case ZingolibError.Transmission(_, let nodeReject?) = error else {
+      return error
+    }
+    return NSError(domain: "ZingolibError", code: Int(nodeReject.code), userInfo: [
+      NSLocalizedDescriptionKey: message,
+      "rejectCode": nodeReject.code,
+      "rejectReason": nodeReject.reason,
+    ])
   }
 }
 

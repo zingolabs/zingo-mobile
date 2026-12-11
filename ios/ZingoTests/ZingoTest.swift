@@ -618,7 +618,14 @@ class FfiOutcomeTests: XCTestCase {
         (ZingolibError.Failed(failure: .walletChainMismatch, detail: "boom"), "WalletChainMismatch", "boom"),
     ]
 
-    func testResolvedValuesPassThroughUnclassified() {
+    func testATransmissionTheNodeRejectedCarriesTheRejectInItsUserInfo() {
+    let failure = ZingolibError.Transmission(detail: "code -25: Bad TX", reject: NodeReject(code: -25, reason: "Bad TX"))
+    let userInfo = (FfiOutcome.crossing(failure, message: "code -25: Bad TX") as NSError).userInfo
+    XCTAssertEqual(userInfo["rejectCode"] as? Int32, -25)
+    XCTAssertEqual(userInfo["rejectReason"] as? String, "Bad TX")
+  }
+
+  func testResolvedValuesPassThroughUnclassified() {
         // The value deliberately wears the historical error sentinel:
         // classification must be by channel, never by content.
         let proseLikeData = "Error: looks like prose but is legitimate data"
