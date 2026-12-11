@@ -20,11 +20,11 @@ import AppSheetModal, {
 import Button from '@ui/primitives/Button';
 import Text from '@ui/primitives/Text';
 import ReleaseVersion from '@ui/widgets/ReleaseVersion';
-import MixnetIcon from '@ui/primitives/Icons/MixnetIcon';
 import { ArrowDownIcon } from '@ui/primitives/Icons/ArrowDownIcon';
 import { CoinsIcon } from '@ui/primitives/Icons/CoinsIcon';
 import { CompassIcon } from '@ui/primitives/Icons/CompassIcon';
 import { MessagesIcon } from '@ui/primitives/Icons/MessagesIcon';
+import { NymIcon } from '@ui/primitives/Icons/NymIcon';
 import { PlaneIcon } from '@ui/primitives/Icons/PlaneIcon';
 import { ShieldCheckIcon } from '@ui/primitives/Icons/ShieldCheckIcon';
 import { SlidersIcon } from '@ui/primitives/Icons/SlidersIcon';
@@ -32,7 +32,7 @@ import { SparklesIcon } from '@ui/primitives/Icons/SparklesIcon';
 import { SwapTabIcon } from '@ui/primitives/Icons/TabIcons';
 import { WalletIcon } from '@ui/primitives/Icons/WalletIcon';
 
-/** The icon of each keyword, muted; the swap and the mixnet keep their own marks. */
+/** The icon of each keyword, all in one muted colour. */
 function ItemIcon({ icon }: { icon: WhatsNewIcon }) {
   const { colors } = useTheme();
   const props = { size: iconSizeMd, color: colors.fgMuted };
@@ -40,7 +40,14 @@ function ItemIcon({ icon }: { icon: WhatsNewIcon }) {
     case 'shield':
       return <ShieldCheckIcon {...props} />;
     case 'swap':
-      return <SwapTabIcon size={iconSizeMd} color={colors.fgOptionIcon} />;
+      return (
+        <SwapTabIcon
+          size={iconSizeMd}
+          color={colors.fgMuted}
+          leaf={colors.fgMuted}
+          vein={colors.bgSurface}
+        />
+      );
     case 'coins':
       return <CoinsIcon {...props} />;
     case 'compass':
@@ -54,7 +61,7 @@ function ItemIcon({ icon }: { icon: WhatsNewIcon }) {
     case 'receive':
       return <ArrowDownIcon {...props} />;
     case 'nym':
-      return <MixnetIcon phase="ready" />;
+      return <NymIcon size={iconSizeMd} color={colors.fgMuted} />;
     case 'sparkles':
       return <SparklesIcon {...props} />;
     case 'settings':
