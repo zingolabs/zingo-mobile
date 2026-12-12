@@ -853,7 +853,7 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
           )}
 
           {/* SECTION: Developer */}
-          {showDeveloperOptions && (
+          {showDeveloperOptions && !!lastError && (
             <>
               <View
                 style={{ marginHorizontal: space20, marginTop: gap(space24) }}
@@ -863,26 +863,19 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
               <View
                 style={{ marginHorizontal: space20, marginBottom: space20 }}
               >
-                {!!lastError && (
-                  <>
-                    <Text
-                      variant="bodyStrong"
-                      style={{ marginTop: space16, marginBottom: space8 }}
-                    >
-                      {'LAST ERROR'}
-                    </Text>
-
-                    <View>
-                      <Button
-                        variant="primary"
-                        title={translate('view-error') as string}
-                        onPress={() => {
-                          reportError(lastError);
-                        }}
-                      />
-                    </View>
-                  </>
-                )}
+                <Text
+                  variant="bodyStrong"
+                  style={{ marginTop: space16, marginBottom: space8 }}
+                >
+                  {'LAST ERROR'}
+                </Text>
+                <Button
+                  variant="primary"
+                  title={translate('view-error') as string}
+                  onPress={() => {
+                    reportError(lastError);
+                  }}
+                />
               </View>
             </>
           )}
