@@ -20,6 +20,8 @@ export type RefundInfoType = {
   refundedAmountText?: string;
   /** Free-form provider-supplied reason (may be empty). */
   refundReason?: string;
-  /** Transaction hash of the refund on the source chain, if known. */
+  /** Transaction hash of the refund, if known. */
   refundTxHash?: string;
+  /** The `/track` chain id of the leg that reported the refund hash. */
+  refundChainId?: string;
 };

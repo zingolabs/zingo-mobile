@@ -1,5 +1,5 @@
 import { isRealLegHash } from './providers/trackUpdateBase';
-import { legChain } from './legChains';
+import { legChain, refundChainOf } from './legChains';
 import type { SwapRecordType } from './types/SwapRecordType';
 
 /** One transaction the detail view offers, under the name that swap gives it. */
@@ -89,7 +89,7 @@ export function hashRowsForRecord(record: SwapRecordType): HashRowType[] {
     rows.push({
       label: 'Refund',
       value: record.refundInfo?.refundTxHash as string,
-      chain: record.sellAsset?.chain,
+      chain: refundChainOf(record),
     });
   }
 

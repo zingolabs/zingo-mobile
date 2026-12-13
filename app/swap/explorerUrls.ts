@@ -5,7 +5,7 @@ import { SwapKitProviderEnum } from './enums/SwapKitProviderEnum';
 import { isRealLegHash } from './providers/trackUpdateBase';
 import { isThorchainFamily } from './thorchainFamily';
 import { providerShortLabel } from './providerLabels';
-import { legChain } from './legChains';
+import { legChain, refundChainOf } from './legChains';
 import type { SwapRecordType } from './types/SwapRecordType';
 
 /**
@@ -398,13 +398,13 @@ export function buildTrackerEntries(args: {
     );
   }
 
-  // A refund returns the deposit on the chain it left from.
   if (isRealLegHash(record.refundInfo?.refundTxHash)) {
+    const refundChain = refundChainOf(record);
     chainEntry(
       'refund-explorer',
-      sellChain,
+      refundChain,
       record.refundInfo?.refundTxHash as string,
-      { kind: 'refund', chain: sellChain },
+      { kind: 'refund', chain: refundChain },
     );
   }
 

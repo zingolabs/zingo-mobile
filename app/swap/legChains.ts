@@ -1,3 +1,5 @@
+import type { SwapRecordType } from './types/SwapRecordType';
+
 /**
  * The chain a `/track` leg runs on, from the id SwapKit names it by.
  *
@@ -24,4 +26,18 @@ export function legChain(chainId: string): { symbol: string; name: string } {
       name: chainId,
     }
   );
+}
+
+/**
+ * The chain of a refund's hash, from the leg that reported it, with the
+ * source chain as the default. SwapKit names the source chain's leg by a
+ * number (`1` for Ethereum) that only the source asset's `chainId` matches.
+ */
+export function refundChainOf(
+  record: Pick<SwapRecordType, 'refundInfo' | 'sellAsset'>,
+): string {
+  const id = record.refundInfo?.refundChainId;
+  if (!id || id.toLowerCase() === record.sellAsset?.chainId.toLowerCase())
+    return record.sellAsset?.chain;
+  return legChain(id).symbol;
 }
