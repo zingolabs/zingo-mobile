@@ -2132,10 +2132,10 @@
     prompts "^2.4.2"
     semver "^7.5.2"
 
-"@react-native-community/datetimepicker@^9.3.0":
-  version "9.3.0"
-  resolved "https://registry.yarnpkg.com/@react-native-community/datetimepicker/-/datetimepicker-9.3.0.tgz#489af6aab766e9201177496eebe05b2ec2581d7a"
-  integrity sha512-4M87hB1xbqxzwOAt0P5GZyXf7wXjspRplIwctYHH5w4nDX4E0rWIPdJkZ4S69z0J5slwSIdXpHo+tDWMCvhNSg==
+"@react-native-community/datetimepicker@^9.3.1":
+  version "9.3.1"
+  resolved "https://registry.yarnpkg.com/@react-native-community/datetimepicker/-/datetimepicker-9.3.1.tgz#f00d3ce235dd713859b1fc5b21179cb94e530198"
+  integrity sha512-ra+qfL/CgPr5chNSy6sKtJfl/LBX9f9aCWU1AYbz/s1Jj70OnboFNVqtQfql+IAuhZYXHMG2HihdMYO/hD3FbA==
   dependencies:
     invariant "^2.2.4"
 
