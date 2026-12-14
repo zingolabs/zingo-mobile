@@ -8534,10 +8534,10 @@ react-native-reanimated@4.1.7:
     react-native-is-edge-to-edge "^1.2.1"
     semver "^7.7.2"
 
-react-native-restart@^0.0.28:
-  version "0.0.28"
-  resolved "https://registry.yarnpkg.com/react-native-restart/-/react-native-restart-0.0.28.tgz#c2f9572c39c4bafc70df228040f25c60ff74f42e"
-  integrity sha512-FUGr24ZDCC2AwuhDcK8SRoDxqCyFMSlhJaR4u5nSEAcAkn4S26VxrZSpiBdI1CxC6rnbaV+vh9kdxv8YIS+pdw==
+react-native-restart@^0.0.30:
+  version "0.0.30"
+  resolved "https://registry.yarnpkg.com/react-native-restart/-/react-native-restart-0.0.30.tgz#eea3ef444a9db2f25b2cc8bc4dbc2038fa324789"
+  integrity sha512-nyivfqnF+n8ur2L/91Z0Adtvfr2bv5xlQvPh6GmCHzvjAJbi1tHC6T5GKuy/1HcN/O5AiaSHJ1RqWOl2/FE5ew==
 
 react-native-safe-area-context@^5.11.1:
   version "5.11.1"
