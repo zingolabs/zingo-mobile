@@ -188,3 +188,38 @@ describe('parseZcashURI — Issue H: failures carry no target', () => {
     },
   );
 });
+
+describe('parseZcashURI — requests with several payments', () => {
+  beforeEach(() => {
+    mockIsValidAddress.mockReset();
+    mockIsValidAddress.mockResolvedValue({
+      isValid: true,
+      shieldedOnlyUA: '',
+    });
+  });
+
+  test('Tests that the parser rejects the URI when it holds a second, indexed payment.', async () => {
+    const r = await parseZcashURI(
+      `zcash:${VALID_ADDR}?amount=1&address.1=${VALID_ADDR}&amount.1=2`,
+      mainnetServer,
+    );
+    expect(r).toEqual({ kind: 'error', errorKey: 'uris.multiple-payments' });
+  });
+
+  test('Tests that the parser rejects the URI when every address is a query parameter. The ZIP 321 multi-payment form puts the first address in `address`, not the path.', async () => {
+    const memoB64 = Base64.encode('hello');
+    const r = await parseZcashURI(
+      `zcash:?address=${VALID_ADDR}&amount=1&memo=${memoB64}&address.1=${VALID_ADDR}&amount.1=2&address.2=${VALID_ADDR}&amount.2=3`,
+      mainnetServer,
+    );
+    expect(r).toEqual({ kind: 'error', errorKey: 'uris.multiple-payments' });
+  });
+
+  test('Tests that the parser rejects the URI when a second payment has only an amount.', async () => {
+    const r = await parseZcashURI(
+      `zcash:${VALID_ADDR}?amount=1&amount.1=2`,
+      mainnetServer,
+    );
+    expect(r).toEqual({ kind: 'error', errorKey: 'uris.multiple-payments' });
+  });
+});

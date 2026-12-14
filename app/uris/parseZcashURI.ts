@@ -20,7 +20,8 @@ export type ZcashUriErrorKey =
   | 'uris.base64'
   | 'uris.amount'
   | 'uris.noparameter'
-  | 'uris.noaddress';
+  | 'uris.noaddress'
+  | 'uris.multiple-payments';
 
 // Audit Issue H — a failure result carries no target at all, so a
 // malformed URI cannot prefill Send state. Audit Issue R — the parser
@@ -55,8 +56,12 @@ const parseZcashURI = async (
   // The first address is special, it can be the "host" part of the URI
   const address = parsedUri.pathname;
 
+  // Every payment index the URI names; the unindexed payment is 0.
+  const indexes = new Set<number>();
+
   const t = new ZcashURITargetClass();
   if (address) {
+    indexes.add(0);
     const validAddress: { isValid: boolean; shieldedOnlyUA: string } =
       await Utils.isValidAddress(address, server.chainName);
 
@@ -81,6 +86,7 @@ const parseZcashURI = async (
     }
 
     const qIdx = parseInt(qIdxS, 10) || 0;
+    indexes.add(qIdx);
 
     let target = targets.get(qIdx);
     if (!target) {
@@ -160,7 +166,12 @@ const parseZcashURI = async (
     }
   }
 
-  // using only the first one.
+  // Send pays one recipient, so a request for several payments is refused
+  // whole.
+  if (indexes.size > 1) {
+    return err('uris.multiple-payments');
+  }
+
   const firstTarget = targets.get(0);
 
   // If there is only 1 entry, make sure it has at least an address

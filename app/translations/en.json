@@ -1461,6 +1461,7 @@
     "amount": "Couldn't parse (amount)",
     "noparameter": "Unknown parameter",
     "noaddress": "Didn't have an address",
+    "multiple-payments": "This request pays several addresses. Zingo pays one address per send.",
     "oneentry": "URI Should have at least 1 entry",
     "memo-too-long": "Memo too long in parameter",
     "error-http-not-allowed": "Error: Plain HTTP is only allowed for localhost. Use HTTPS for remote servers."
