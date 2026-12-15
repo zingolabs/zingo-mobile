@@ -1461,6 +1461,7 @@
     "amount": "No se pudo interpretar (amount)",
     "noparameter": "Parámetro desconocido",
     "noaddress": "No tenía una dirección",
+    "multiple-payments": "Esta solicitud paga a varias direcciones. Zingo paga una dirección por envío.",
     "oneentry": "URI Debería tener al menos una entrada",
     "memo-too-long": "Memo demasiado largo en parámetro",
     "error-http-not-allowed": "Error: HTTP en texto plano solo está permitido para localhost. Usa HTTPS para servidores remotos."
