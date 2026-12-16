@@ -324,6 +324,7 @@ const ContactRow: React.FunctionComponent<ContactRowProps> = ({
 
   const ticker = contact.swapChain.toUpperCase();
   const isPublic = editable && /^t/i.test(contact.address);
+  const isLegacy = editable && /^zs/i.test(contact.address);
 
   return (
     <Animated.View
@@ -369,7 +370,7 @@ const ContactRow: React.FunctionComponent<ContactRowProps> = ({
             ticker={ticker}
             address={contact.address}
             avatar={{ kind: 'initial', color: contact.color, ticker }}
-            tag={isPublic ? 'public' : 'none'}
+            tag={isPublic ? 'public' : isLegacy ? 'legacy' : 'none'}
             expanded={open ? 'open' : 'closed'}
             onPress={onToggle}
           />
