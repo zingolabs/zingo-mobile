@@ -18,7 +18,7 @@ import Utils from '@app/utils';
 import TextField from '@ui/primitives/TextField';
 import { SheetFooter } from '@ui/primitives/AppSheetModal';
 
-type NewKind = 'orchard' | 'orchardSapling' | 'sapling' | 'transparent';
+type NewKind = 'orchard' | 'transparent';
 
 /** The kinds a new address can be, with the receivers each one asks for. */
 const KINDS: {
@@ -34,18 +34,6 @@ const KINDS: {
     sub: 'receive.new-ironwood-sub',
     receivers: ReceiverEnum.o,
     pill: 'best',
-  },
-  {
-    kind: 'orchardSapling',
-    title: 'receive.shielded-ironwood-sapling',
-    sub: 'receive.new-ironwood-sapling-sub',
-    receivers: ReceiverEnum.o + ReceiverEnum.z,
-  },
-  {
-    kind: 'sapling',
-    title: 'receive.shielded-sapling',
-    sub: 'receive.new-sapling-sub',
-    receivers: ReceiverEnum.z,
   },
   {
     kind: 'transparent',

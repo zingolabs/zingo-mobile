@@ -404,3 +404,66 @@ describe('buildTrackerEntries', () => {
     });
   });
 });
+
+describe('a refund reported on NEAR', () => {
+  const ETH: SwapAssetType = {
+    swapKitId: 'ETH.ETH',
+    chain: 'ETH',
+    symbol: 'ETH',
+    ticker: 'ETH',
+    chainId: '1',
+    decimals: 18,
+  };
+  const DEPOSIT = `0x${'6d'.repeat(32)}`;
+  const NEAR_REFUND = '43kvJrg8xUAQHJaY616DFWrW1LH4R8X5ww4W4BHJseuk';
+  const purchase = (): SwapRecordType =>
+    record({
+      direction: SwapDirectionEnum.Inbound,
+      sellAsset: ETH,
+      receiveAsset: ZEC,
+      status: SwapStatusEnum.Refunded,
+      observedDepositTxHash: DEPOSIT,
+    });
+
+  it('Tests that the refund links on NEAR when SwapKit reports it as the NEAR leg. The purchase was paid in ETH and refunded on an expired quote.', () => {
+    const tracked = applyDefaultTrackUpdate(purchase(), {
+      status: 'refunded',
+      legs: [
+        { hash: DEPOSIT, chainId: '1', status: 'completed' },
+        { hash: NEAR_REFUND, chainId: 'near', status: 'refunded' },
+      ],
+    });
+
+    expect(tracked.refundInfo).toMatchObject({
+      refundTxHash: NEAR_REFUND,
+      refundChainId: 'near',
+    });
+    expect(
+      buildTrackerEntries({ record: tracked, ...explorer }).find(
+        e => e.key === 'refund-explorer',
+      )?.url,
+    ).toBe(`https://nearblocks.io/txns/${NEAR_REFUND}`);
+    expect(hashRowsForRecord(tracked)).toContainEqual({
+      label: 'Refund',
+      value: NEAR_REFUND,
+      chain: 'NEAR',
+    });
+  });
+
+  it('Tests that the refund keeps the source chain when its leg carries the numeric EVM chain id.', () => {
+    const refund = `0x${'ab'.repeat(32)}`;
+    const tracked = applyDefaultTrackUpdate(purchase(), {
+      status: 'refunded',
+      legs: [
+        { hash: DEPOSIT, chainId: '1', status: 'completed' },
+        { hash: refund, chainId: '1', status: 'refunded' },
+      ],
+    });
+
+    expect(hashRowsForRecord(tracked)).toContainEqual({
+      label: 'Refund',
+      value: refund,
+      chain: 'ETH',
+    });
+  });
+});

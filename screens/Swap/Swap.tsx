@@ -285,7 +285,6 @@ const Swap: React.FunctionComponent<SwapProps> = ({
     form.selectedToken?.ticker || form.selectedToken?.symbol || '';
   const shielded = useShieldedRoutes({
     direction: form.direction,
-    sellChain: form.isOutbound ? 'ZEC' : form.counterpartyChain,
     providers: (form.routes ?? []).map(r => r.provider),
   });
   const receiveAsset = form.quoteContext?.quoteInput.receiveAsset;
@@ -1208,7 +1207,6 @@ const Swap: React.FunctionComponent<SwapProps> = ({
           onSelect={form.pickRoute}
           isShielded={shielded.isShielded}
           shieldedNote={shielded.note}
-          payCoin={counterpartyTicker}
           paidFromOutside={!form.isOutbound}
         />
         <SaveContactSheet

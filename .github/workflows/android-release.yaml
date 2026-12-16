@@ -154,7 +154,7 @@ jobs:
             ${{ steps.notes.outputs.result }}
 
             ## Zingolabs
-            * @Oscar-Pepper @fluidvanadium @AloeareV @idky137 @dorianvp @nachog00 @karentaponte and @zancas making the magic behind the scenes.
+            * @Oscar-Pepper @elicbarbieri @dorianvp @nachog00 @karentaponte and @zancas making the magic behind the scenes.
 
             ## Manual Testing
             * Android & IOS by @edicksonjga & @juanky201271.

@@ -348,10 +348,7 @@ export class SwapService {
       });
     };
 
-    let { swapResponse, ordered } = await this.order(
-      args,
-      !!shieldedMemoTarget,
-    );
+    let { swapResponse, ordered } = await this.order(args);
     let instructions = extract(swapResponse, ordered);
     /** A Maya memo naming a unified refund fits only a shielded note, never an OP_RETURN. */
     if (
@@ -433,10 +430,7 @@ export class SwapService {
    * Where SwapKit refuses it, or no address could be made, the order keeps
    * the quoted pair.
    */
-  private async order(
-    args: CommitRouteArgs,
-    shieldedMemoOn: boolean,
-  ): Promise<{
+  private async order(args: CommitRouteArgs): Promise<{
     swapResponse: SwapResponseType;
     ordered: OrderedAddresses;
   }> {
@@ -452,12 +446,7 @@ export class SwapService {
       }),
       ordered,
     });
-    const route = {
-      provider: chosenRoute.provider,
-      direction,
-      sellChain: quoteInput.sellAsset.chain,
-      shieldedMemoOn,
-    };
+    const route = { provider: chosenRoute.provider, direction };
     const purchase = paysPurchaseShielded(route);
     const unified =
       this.newShieldedAddress && (purchase || ordersShieldedRefund(route))

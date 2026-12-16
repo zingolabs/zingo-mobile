@@ -139,7 +139,7 @@ const Pools: React.FunctionComponent<PoolsProps> = ({ navigation }) => {
           total: totalBalance.totalIronwoodBalance,
           ready: totalBalance.confirmedIronwoodBalance,
         },
-        ...(orchardPool
+        ...(orchardPool && totalBalance.totalOrchardBalance > 0
           ? [
               {
                 key: 'orchard' as const,
@@ -148,7 +148,7 @@ const Pools: React.FunctionComponent<PoolsProps> = ({ navigation }) => {
               },
             ]
           : []),
-        ...(saplingPool
+        ...(saplingPool && totalBalance.totalSaplingBalance > 0
           ? [
               {
                 key: 'sapling' as const,

@@ -18,13 +18,28 @@ jest.mock('@app/RPCModule', () => ({
   __esModule: true,
   default: {
     parseAddressInfo: async (address: string) =>
-      /^[ut]/.test(address)
+      address.startsWith('zs')
         ? JSON.stringify({
             status: 'success',
             chain_name: 'main',
-            address_kind: address.startsWith('t') ? 'transparent' : 'unified',
+            address_kind: 'sapling',
           })
-        : JSON.stringify({ status: 'Invalid address' }),
+        : address.startsWith('u1sap')
+          ? JSON.stringify({
+              status: 'success',
+              chain_name: 'main',
+              address_kind: 'unified',
+              receivers_available: ['sapling'],
+            })
+          : /^[ut]/.test(address)
+            ? JSON.stringify({
+                status: 'success',
+                chain_name: 'main',
+                address_kind: address.startsWith('t')
+                  ? 'transparent'
+                  : 'unified',
+              })
+            : JSON.stringify({ status: 'Invalid address' }),
     checkMyAddressInfo: async (address: string) =>
       JSON.stringify({ is_wallet_address: address === 'u1mine' }),
   },
@@ -91,6 +106,27 @@ describe('ContactSheet', () => {
     fireEvent.press(screen.getByTestId('addressbook.save'));
     expect(onSave).toHaveBeenCalledWith('Bob', 'u1bob', 'ZEC', undefined);
   });
+
+  test.each([['zs1bob'], ['u1sapbob']])(
+    'Tests that Save stays disabled and the error names Sapling when the address %s only reaches Sapling.',
+    async address => {
+      const onSave = jest.fn();
+      const screen = sheet(onSave, (key: string) => key);
+      fireEvent.changeText(screen.getByTestId('addressbook.name-field'), 'Bob');
+      fireEvent.changeText(
+        screen.getByTestId('addressbook.address-field'),
+        address,
+      );
+      await act(async () => {
+        jest.advanceTimersByTime(300);
+      });
+      expect(screen.getByTestId('addressbook.note.err')).toHaveTextContent(
+        'addressbook.no-sapling',
+      );
+      fireEvent.press(screen.getByTestId('addressbook.save'));
+      expect(onSave).not.toHaveBeenCalled();
+    },
+  );
 
   test('Tests that the kind line marks the address public when it is transparent.', async () => {
     const screen = sheet();

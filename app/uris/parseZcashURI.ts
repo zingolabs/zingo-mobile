@@ -20,7 +20,8 @@ export type ZcashUriErrorKey =
   | 'uris.base64'
   | 'uris.amount'
   | 'uris.noparameter'
-  | 'uris.noaddress';
+  | 'uris.noaddress'
+  | 'uris.multiple-payments';
 
 // Audit Issue H — a failure result carries no target at all, so a
 // malformed URI cannot prefill Send state. Audit Issue R — the parser
@@ -160,7 +161,12 @@ const parseZcashURI = async (
     }
   }
 
-  // using only the first one.
+  // Send pays one recipient, so a request for several payments is refused
+  // whole.
+  if (targets.size > 1) {
+    return err('uris.multiple-payments');
+  }
+
   const firstTarget = targets.get(0);
 
   // If there is only 1 entry, make sure it has at least an address

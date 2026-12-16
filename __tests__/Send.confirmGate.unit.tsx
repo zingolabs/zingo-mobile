@@ -181,7 +181,7 @@ beforeEach(() => {
   (useNavigation as jest.Mock).mockReturnValue(mockNavigation);
   jest
     .spyOn(Utils, 'isValidAddress')
-    .mockResolvedValue({ isValid: true, shieldedOnlyUA: '' });
+    .mockResolvedValue({ isValid: true, shieldedOnlyUA: '', reach: 'payable' });
   previewMock.mockResolvedValue(JSON.stringify({ fee: FEE_ZATOSHIS }));
   spendableMock.mockResolvedValue(
     JSON.stringify({ spendable_balance: SPENDABLE_ZATOSHIS }),

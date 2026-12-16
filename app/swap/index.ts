@@ -251,7 +251,6 @@ export {
   RATE_LIMITED_MESSAGE,
 } from './rateLimited';
 export {
-  chainCarriesShieldedPurchase,
   ordersShieldedRefund,
   paysPurchaseShielded,
   routeIsShielded,

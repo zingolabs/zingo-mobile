@@ -26,6 +26,7 @@ import { CompassIcon } from '@ui/primitives/Icons/CompassIcon';
 import { MessagesIcon } from '@ui/primitives/Icons/MessagesIcon';
 import { NymIcon } from '@ui/primitives/Icons/NymIcon';
 import { PlaneIcon } from '@ui/primitives/Icons/PlaneIcon';
+import { SaplingIcon } from '@ui/primitives/Icons/SaplingIcon';
 import { ShieldCheckIcon } from '@ui/primitives/Icons/ShieldCheckIcon';
 import { SlidersIcon } from '@ui/primitives/Icons/SlidersIcon';
 import { SparklesIcon } from '@ui/primitives/Icons/SparklesIcon';
@@ -66,6 +67,8 @@ function ItemIcon({ icon }: { icon: WhatsNewIcon }) {
       return <SparklesIcon {...props} />;
     case 'settings':
       return <SlidersIcon {...props} />;
+    case 'sapling':
+      return <SaplingIcon {...props} />;
   }
 }
 
