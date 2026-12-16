@@ -41,6 +41,7 @@ const field = (props: Partial<React.ComponentProps<typeof RecipientField>>) => {
         onChangeText={jest.fn()}
         onClear={jest.fn()}
         valid={0}
+        publicReceiver={false}
         focused={false}
         onFocus={jest.fn()}
         onBlur={jest.fn()}
@@ -135,5 +136,24 @@ describe('RecipientField', () => {
     expect(view.getByTestId('send.addressplaceholder.error')).toHaveTextContent(
       'send.to-invalid',
     );
+  });
+
+  test('Tests that a Sapling address says Sapling takes no payment', () => {
+    const { view } = field({ text: 'zs1abc', valid: -2 });
+    expect(view.getByTestId('send.addressplaceholder.error')).toHaveTextContent(
+      'send.to-sapling',
+    );
+  });
+
+  test('Tests that an address kind the wallet cannot pay says it is unsupported', () => {
+    const { view } = field({ text: 'tu1abc', valid: -3 });
+    expect(view.getByTestId('send.addressplaceholder.error')).toHaveTextContent(
+      'send.to-unsupported',
+    );
+  });
+
+  test('Tests that a unified address warns that the payment is public when it lands in the transparent receiver', () => {
+    const { view } = field({ text: 'u1abc', valid: 1, publicReceiver: true });
+    expect(view.getByText('send.to-public')).toBeTruthy();
   });
 });

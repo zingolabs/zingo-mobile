@@ -572,6 +572,8 @@
     "nym-blocked": "Los envíos van por NYM. Esperando la red.",
     "to-placeholder": "Dirección, contacto o nombre.zec",
     "to-invalid": "No es una dirección de Zcash, un contacto ni un nombre de Zcash.",
+    "to-sapling": "No se puede enviar a Sapling. Pide una dirección Ironwood.",
+    "to-unsupported": "Tipo de dirección aún no soportado.",
     "to-public": "Este pago será público.",
     "results-contacts": "Contactos",
     "results-name": "Nombre de Zcash",

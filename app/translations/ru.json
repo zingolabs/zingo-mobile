@@ -572,6 +572,8 @@
     "nym-blocked": "Отправки идут через NYM. Ожидание сети.",
     "to-placeholder": "Адрес, контакт или имя.zec",
     "to-invalid": "Это не адрес Zcash, не контакт и не имя Zcash.",
+    "to-sapling": "Нельзя отправить на Sapling. Попросите адрес Ironwood.",
+    "to-unsupported": "Этот тип адреса пока не поддерживается.",
     "to-public": "Этот платёж будет публичным.",
     "results-contacts": "Контакты",
     "results-name": "Имя Zcash",

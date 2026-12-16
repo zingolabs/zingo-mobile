@@ -8,7 +8,10 @@ jest.mock('@app/RPCModule', () => ({
   },
 }));
 
-import Utils from '@app/utils/Utils';
+import Utils, { recipientReach } from '@app/utils/Utils';
+import { RPCAddressKindEnum } from '@app/walletBackend/enums/RPCAddressKindEnum';
+import { RPCParseAddressStatusEnum } from '@app/walletBackend/enums/RPCParseAddressStatusEnum';
+import { RPCReceiversEnum } from '@app/walletBackend/enums/RPCReceiversEnum';
 import { themeTokens } from '@app/theme';
 import {
   BlockExplorerEnum,
@@ -403,5 +406,44 @@ describe('Utils.countMemoBytes', () => {
 
   test('returns 0 for empty memo without UA', () => {
     expect(Utils.countMemoBytes(undefined, false, '')).toBe(0);
+  });
+});
+
+describe('recipientReach', () => {
+  const unified = (receivers: RPCReceiversEnum[]) => ({
+    status: RPCParseAddressStatusEnum.successAddressParse,
+    address_kind: RPCAddressKindEnum.unifiedAddressKind as const,
+    receivers_available: receivers,
+  });
+  const {
+    orchardRPCReceiver: o,
+    saplingRPCReceiver: z,
+    transparentRPCReceiver: t,
+  } = RPCReceiversEnum;
+
+  test('Tests that a Sapling address reaches a closed pool', () => {
+    expect(
+      recipientReach({
+        status: RPCParseAddressStatusEnum.successAddressParse,
+        address_kind: RPCAddressKindEnum.saplingAddressKind,
+      }),
+    ).toBe('saplingPoolClosed');
+  });
+
+  test('Tests that a unified address is payable when it has an Orchard receiver', () => {
+    expect(recipientReach(unified([o]))).toBe('payable');
+    expect(recipientReach(unified([z, t, o]))).toBe('payable');
+  });
+
+  test('Tests that a unified address without Orchard reaches its transparent receiver when it has one', () => {
+    expect(recipientReach(unified([z, t]))).toBe('transparentOnly');
+  });
+
+  test('Tests that a unified address reaches a closed pool when Sapling is its only receiver', () => {
+    expect(recipientReach(unified([z]))).toBe('saplingPoolClosed');
+  });
+
+  test('Tests that a unified address is unsupported when the wallet names none of its receivers. A post-quantum address alone reads this way.', () => {
+    expect(recipientReach(unified([]))).toBe('unsupported');
   });
 });

@@ -572,6 +572,8 @@
     "nym-blocked": "Sends travel the NYM mixnet. Waiting for it.",
     "to-placeholder": "Address, contact or name.zec",
     "to-invalid": "This isn’t a Zcash address, a contact or a Zcash Name.",
+    "to-sapling": "Can’t send to Sapling. Ask for an Ironwood address.",
+    "to-unsupported": "This address type isn’t supported yet.",
     "to-public": "This payment will be public.",
     "results-contacts": "Contacts",
     "results-name": "Zcash Name",

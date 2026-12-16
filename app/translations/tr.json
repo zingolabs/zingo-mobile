@@ -572,6 +572,8 @@
     "nym-blocked": "Gönderimler NYM'den gider. Ağ bekleniyor.",
     "to-placeholder": "Adres, kişi veya isim.zec",
     "to-invalid": "Bu bir Zcash adresi, kişi veya Zcash adı değil.",
+    "to-sapling": "Sapling'e gönderilemez. Bir Ironwood adresi isteyin.",
+    "to-unsupported": "Bu adres türü henüz desteklenmiyor.",
     "to-public": "Bu ödeme herkese açık olacak.",
     "results-contacts": "Kişiler",
     "results-name": "Zcash adı",
