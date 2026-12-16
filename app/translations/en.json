@@ -1034,7 +1034,6 @@
     "routes-shielded": "Shielded",
     "routes-shielded-note": "Routes marked {tag} send your ZEC to a new shielded address.",
     "routes-shielded-refund-note": "Routes marked {tag} refund to a new shielded address.",
-    "routes-no-shielded": "With {coin}, every route uses a transparent address.",
     "review-refund-new-shielded": "To a new shielded address",
     "shielded-created": "Shielded address created",
     "result-in-pool": "It arrived shielded, in {pool}.",

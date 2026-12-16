@@ -1034,7 +1034,6 @@
     "routes-shielded": "Скрытый",
     "routes-shielded-note": "Маршруты с пометкой «{tag}» отправляют ваши ZEC на новый скрытый адрес.",
     "routes-shielded-refund-note": "Маршруты с пометкой «{tag}» возвращают средства на новый скрытый адрес.",
-    "routes-no-shielded": "С {coin} все маршруты используют прозрачный адрес.",
     "review-refund-new-shielded": "На новый скрытый адрес",
     "shielded-created": "Скрытый адрес создан",
     "result-in-pool": "Поступило скрыто, в {pool}.",

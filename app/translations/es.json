@@ -1034,7 +1034,6 @@
     "routes-shielded": "Blindado",
     "routes-shielded-note": "Las rutas marcadas como {tag} envían tu ZEC a una nueva dirección blindada.",
     "routes-shielded-refund-note": "Las rutas marcadas como {tag} reembolsan a una nueva dirección blindada.",
-    "routes-no-shielded": "Con {coin}, todas las rutas usan una dirección transparente.",
     "review-refund-new-shielded": "A una nueva dirección blindada",
     "shielded-created": "Dirección blindada creada",
     "result-in-pool": "Llegó blindado, en {pool}.",

@@ -1034,7 +1034,6 @@
     "routes-shielded": "Korumalı",
     "routes-shielded-note": "{tag} olarak işaretli rotalar ZEC’inizi yeni bir korumalı adrese gönderir.",
     "routes-shielded-refund-note": "{tag} olarak işaretli rotalar yeni bir korumalı adrese iade eder.",
-    "routes-no-shielded": "{coin} ile tüm rotalar şeffaf bir adres kullanır.",
     "review-refund-new-shielded": "Yeni bir korumalı adrese",
     "shielded-created": "Korumalı adres oluşturuldu",
     "result-in-pool": "Korumalı olarak, {pool} havuzuna geldi.",

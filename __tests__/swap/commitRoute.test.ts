@@ -230,15 +230,12 @@ describe('SwapService.commitRoute purchase destination', () => {
     return { committed, swap, newShieldedAddress };
   };
 
-  it('Tests that the order names a new unified address when Maya buys from a chain whose memo fits it', async () => {
-    const { committed, swap } = commitPurchase({});
+  it('Tests that the order keeps the transparent address when Maya buys from a chain whose memo fits a unified address. Maya pays transparent receivers alone from NU8.', async () => {
+    const { committed, newShieldedAddress } = commitPurchase({});
     const { record } = await committed;
 
-    expect(swap).toHaveBeenCalledTimes(1);
-    expect(swap).toHaveBeenCalledWith(
-      expect.objectContaining({ routeId: 'route-1', destinationAddress: UA }),
-    );
-    expect(record.destinationAddress).toBe(UA);
+    expect(newShieldedAddress).not.toHaveBeenCalled();
+    expect(record.destinationAddress).toBe('t1ephemeral');
   });
 
   it('Tests that the order keeps the transparent address when the source chain is Bitcoin', async () => {
@@ -283,7 +280,10 @@ describe('SwapService.commitRoute purchase destination', () => {
         inboundAddress: '0xvault',
         memo: `=:z:${params.destinationAddress}`,
       }));
-    const { committed } = commitPurchase({ swap });
+    const { committed } = commitPurchase({
+      swap,
+      provider: SwapKitProviderEnum.Near,
+    });
     const { record } = await committed;
 
     expect(swap).toHaveBeenCalledTimes(2);
@@ -430,50 +430,28 @@ describe('SwapService.commitRoute sale refund', () => {
 
   afterEach(() => jest.restoreAllMocks());
 
-  it('Tests that a Maya sale names a new unified address as the refund when mayanode takes a shielded memo', async () => {
+  it('Tests that a Maya sale keeps the transparent refund when mayanode takes a shielded memo. Maya refunds transparent receivers alone from NU8.', async () => {
     jest
       .spyOn(mayaShieldedMemo, 'fetchMayaShieldedMemoTarget')
       .mockResolvedValue({
         vaultAddress: 't1vault',
         unifiedAddress: 'u1mayanode',
       });
+    const newShieldedAddress = jest.fn(async () => 'u1refund');
     const { committed, swap } = commitSale(
       SwapKitProviderEnum.MayachainStreaming,
-      jest.fn(async () => 'u1refund'),
+      newShieldedAddress,
       mayaSwap(),
     );
     const { record, instructions } = await committed;
 
+    expect(newShieldedAddress).not.toHaveBeenCalled();
     expect(swap).toHaveBeenCalledTimes(1);
     expect(swap).toHaveBeenCalledWith(
-      expect.objectContaining({ sourceAddress: 'u1refund' }),
-    );
-    expect(instructions.shieldedMemoAddress).toBe('u1memo');
-    expect(instructions.memoText).toBe('=:e:0xdest/u1refund:0/3/0');
-    expect(record.refundAddress).toBe('u1refund');
-  });
-
-  it('Tests that a Maya sale orders again with the transparent address when the vault takes no shielded memo. Its memo then fits an OP_RETURN.', async () => {
-    jest
-      .spyOn(mayaShieldedMemo, 'fetchMayaShieldedMemoTarget')
-      .mockResolvedValue({
-        vaultAddress: 't1other',
-        unifiedAddress: 'u1mayanode',
-      });
-    const { committed, swap } = commitSale(
-      SwapKitProviderEnum.MayachainStreaming,
-      jest.fn(async () => 'u1refund'),
-      mayaSwap(),
-    );
-    const { record, instructions, ordered } = await committed;
-
-    expect(swap).toHaveBeenCalledTimes(2);
-    expect(swap).toHaveBeenLastCalledWith(
       expect.objectContaining({ sourceAddress: 't1ephemeral' }),
     );
-    expect(instructions.shieldedMemoAddress).toBeUndefined();
-    expect(instructions.memoText).toBe('=:e:0xdest:0/3/0');
-    expect(ordered.sourceAddress).toBe('t1ephemeral');
+    expect(instructions.shieldedMemoAddress).toBe('u1mayanode');
+    expect(instructions.memoText).toBe('=:e:0xdest/t1ephemeral:0/3/0');
     expect(record.refundAddress).toBeUndefined();
   });
 

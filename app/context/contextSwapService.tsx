@@ -39,10 +39,7 @@ import { ContextAppLoaded } from './contextAppLoaded';
  */
 const SwapServiceContext = createContext<SwapService | null>(null);
 
-/**
- * Maya refuses a unified address with only an Orchard receiver: Orchard takes
- * no new outputs since NU6.3 (ZIP 2006). It pays the Sapling one.
- */
+/** A new unified address with Orchard and Sapling receivers, where NEAR pays a purchase or a refund. */
 async function newShieldedAddress(): Promise<string> {
   const created = await createNewUnifiedAddress(
     ReceiverEnum.o + ReceiverEnum.z,
