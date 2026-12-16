@@ -51,13 +51,11 @@ const scan = async (value: string) => {
 afterEach(() => jest.clearAllMocks());
 
 test('Tests that a code the scan kind refuses says so, keeps the camera looking, and delivers nothing', async () => {
-  const isValid = jest
-    .spyOn(Utils, 'isValidAddress')
-    .mockResolvedValue({
-      isValid: false,
-      shieldedOnlyUA: '',
-      reach: 'payable',
-    });
+  const isValid = jest.spyOn(Utils, 'isValidAddress').mockResolvedValue({
+    isValid: false,
+    shieldedOnlyUA: '',
+    reach: 'payable',
+  });
   const onCode = jest.fn();
   mount({ kind: 'zcash', chain: ChainNameEnum.mainChainName }, onCode);
   expect(screen.getByText('hint')).toBeTruthy();
