@@ -58,7 +58,8 @@ zingodisclosure@proton.me
 - History with filters (received, sent, shielded, failed, memos, swaps), and Messages for transfers
   carrying memos, each with its amount
 - Receive: every address grouped by pool, with tags, pins, ownership check and new addresses by type
-- Pools: the balance per pool (Ironwood, Orchard (legacy), Sapling (legacy), Transparent)
+- Pools: the balance per pool (Ironwood, Orchard (legacy), Sapling (legacy), Transparent); the legacy
+  pools show only when they hold funds
 - Financial Insight: activity over time and amounts per recipient; failed sends, which never left the wallet, are not counted
 
 **Servers**
