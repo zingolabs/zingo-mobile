@@ -37,6 +37,10 @@ type AddressRowHeadProps = {
   avatar: RowAvatar;
   tag: RowTag;
   expanded: 'none' | 'open' | 'closed';
+  /** Dims the name and the address of a contact the wallet can no longer pay. */
+  disabled?: boolean;
+  /** Drawn after the tag. */
+  info?: React.ReactNode;
   onPress: () => void;
 };
 
@@ -49,6 +53,8 @@ const AddressRowHead: React.FunctionComponent<AddressRowHeadProps> = ({
   avatar,
   tag,
   expanded,
+  disabled = false,
+  info,
   onPress,
 }) => {
   const { translate } = useContext(ContextAppLoaded);
@@ -128,7 +134,7 @@ const AddressRowHead: React.FunctionComponent<AddressRowHeadProps> = ({
             numberOfLines={1}
             style={{
               flexShrink: 1,
-              color: colors.fgDefault,
+              color: disabled ? INK_SOFT : colors.fgDefault,
               fontSize: 13,
               lineHeight: 18,
               fontWeight: '600',
@@ -160,7 +166,7 @@ const AddressRowHead: React.FunctionComponent<AddressRowHeadProps> = ({
         >
           <Text
             style={{
-              color: INK_CODE,
+              color: disabled ? INK_SOFT : INK_CODE,
               fontFamily: MONO,
               fontSize: 12,
               fontWeight: '400',
@@ -186,6 +192,7 @@ const AddressRowHead: React.FunctionComponent<AddressRowHeadProps> = ({
               {(translate(tagLook.key) as string).toUpperCase()}
             </Text>
           )}
+          {info}
         </View>
       </View>
     </Pressable>

@@ -109,4 +109,23 @@ describe('ContactRow', () => {
     const screen = row(alice, false, true, (key: string) => key);
     expect(await screen.findByText('ADDRESSBOOK.PUBLIC')).toBeTruthy();
   });
+
+  test('Tests that a legacy contact offers only Copy and Delete, and an info icon, when its address is Sapling.', () => {
+    const sapling = new AddressBookFileClass(
+      'Sara',
+      'zs1sara',
+      '#8FB4E6',
+      false,
+      ChainNameEnum.mainChainName,
+      'ZEC',
+    );
+    const screen = row(sapling, true, true);
+    expect(screen.queryByTestId('addressbook.row.zs1sara.send')).toBeNull();
+    expect(screen.queryByTestId('addressbook.row.zs1sara.edit')).toBeNull();
+    expect(screen.getByTestId('addressbook.row.zs1sara.copy')).toBeTruthy();
+    expect(screen.getByTestId('addressbook.row.zs1sara.delete')).toBeTruthy();
+    expect(
+      screen.getByTestId('addressbook.row.zs1sara.legacy-info'),
+    ).toBeTruthy();
+  });
 });

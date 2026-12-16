@@ -47,7 +47,8 @@ zingodisclosure@proton.me
 - From NU8, Sapling takes no new payments. Send refuses a Sapling recipient, and a unified address
   without Ironwood warns that the payment is public. A unified address with Ironwood and Sapling
   says the funds go to Ironwood. Receive and the address book mark Sapling
-  addresses as legacy
+  addresses as legacy. The address book refuses new Sapling contacts. A saved one shows dimmed,
+  offers only Copy and Delete, and an info icon says why
 - Encrypted memos, with a byte counter
 - Shield the transparent balance from History or Pools
 - Any amount can be typed in the chosen fiat currency instead of ZEC (mainnet); what is sent is always

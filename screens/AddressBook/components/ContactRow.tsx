@@ -20,6 +20,7 @@ import Utils, { type RecipientReach } from '@app/utils/Utils';
 import Pressable from '@ui/primitives/Pressable';
 import Text from '@ui/primitives/Text';
 import AddressRowHead from './AddressRowHead';
+import InfoTooltip from '@ui/widgets/InfoTooltip';
 import { CheckIcon } from '@ui/primitives/Icons/CheckIcon';
 import { CopyIcon } from '@ui/primitives/Icons/CopyIcon';
 import { PlaneIcon } from '@ui/primitives/Icons/PlaneIcon';
@@ -361,7 +362,7 @@ const ContactRow: React.FunctionComponent<ContactRowProps> = ({
     >
       <Swipeable
         ref={swipeable}
-        enabled={sendable}
+        enabled={sendable && !isLegacy}
         friction={1}
         rightThreshold={SEND_AT}
         overshootRight={false}
@@ -388,6 +389,19 @@ const ContactRow: React.FunctionComponent<ContactRowProps> = ({
             address={contact.address}
             avatar={{ kind: 'initial', color: contact.color, ticker }}
             tag={isPublic ? 'public' : isLegacy ? 'legacy' : 'none'}
+            disabled={isLegacy}
+            info={
+              isLegacy && (
+                <InfoTooltip
+                  testID={`addressbook.row.${contact.address}.legacy-info`}
+                  label={translate('addressbook.legacy-info-label') as string}
+                  text={translate('addressbook.legacy-info') as string}
+                  alignStart
+                >
+                  <></>
+                </InfoTooltip>
+              )
+            }
             expanded={open ? 'open' : 'closed'}
             onPress={onToggle}
           />
@@ -404,7 +418,7 @@ const ContactRow: React.FunctionComponent<ContactRowProps> = ({
                 buttonsStyle,
               ]}
             >
-              {sendable && (
+              {sendable && !isLegacy && (
                 <Action
                   testID={`addressbook.row.${contact.address}.send`}
                   label={translate('addressbook.send') as string}
@@ -439,7 +453,7 @@ const ContactRow: React.FunctionComponent<ContactRowProps> = ({
                   )}
                 </Animated.View>
               </Action>
-              {editable && (
+              {editable && !isLegacy && (
                 <Action
                   testID={`addressbook.row.${contact.address}.edit`}
                   label={translate('addressbook.edit') as string}
