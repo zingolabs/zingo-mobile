@@ -5,6 +5,7 @@
 import 'react-native';
 import React from 'react';
 import { render } from '@testing-library/react-native';
+import Utils from '@app/utils/Utils';
 import {
   ContextAppLoadedProvider,
   defaultAppContextLoaded,
@@ -37,8 +38,9 @@ const row = (
   contact: AddressBookFileClass,
   open: boolean,
   sendable: boolean,
+  translate = mockTranslate,
 ) => {
-  const state = { ...defaultAppContextLoaded, translate: mockTranslate };
+  const state = { ...defaultAppContextLoaded, translate };
   return render(
     <ContextAppLoadedProvider value={state}>
       <ContactRow
@@ -86,5 +88,25 @@ describe('ContactRow', () => {
     expect(
       row(alice, false, true).queryByTestId('addressbook.row.u1alice.public'),
     ).toBeNull();
+  });
+
+  test('Tests that a unified contact carries the legacy tag when its only receiver is Sapling.', async () => {
+    jest.spyOn(Utils, 'isValidAddress').mockResolvedValueOnce({
+      isValid: true,
+      shieldedOnlyUA: '',
+      reach: 'saplingPoolClosed',
+    });
+    const screen = row(alice, false, true, (key: string) => key);
+    expect(await screen.findByText('RECEIVE.LEGACY')).toBeTruthy();
+  });
+
+  test('Tests that a unified contact carries the public tag when it pays its transparent receiver.', async () => {
+    jest.spyOn(Utils, 'isValidAddress').mockResolvedValueOnce({
+      isValid: true,
+      shieldedOnlyUA: '',
+      reach: 'transparentOnly',
+    });
+    const screen = row(alice, false, true, (key: string) => key);
+    expect(await screen.findByText('ADDRESSBOOK.PUBLIC')).toBeTruthy();
   });
 });
