@@ -15,6 +15,8 @@ const INK_SOFT = themeTokens.fgMuted;
 const INK_CODE = themeTokens.fgDefault;
 const PUBLIC_INK = themeTokens.fgTransparent;
 const PUBLIC_BG = themeTokens.bgTransparent;
+const LEGACY_INK = themeTokens.fgWarning;
+const LEGACY_BG = themeTokens.bgWarningSubtle;
 const CURRENT_INK = themeTokens.fgAccent;
 const CURRENT_BG = themeTokens.bgAccentSubtle;
 const WALLET_INK = themeTokens.fgViewOnly;
@@ -24,7 +26,7 @@ const MONO = Platform.select({ ios: 'Menlo', default: 'monospace' });
 export type RowAvatar =
   { kind: 'initial'; color: string; ticker: string } | { kind: 'wallet' };
 
-export type RowTag = 'none' | 'public' | 'current';
+export type RowTag = 'none' | 'public' | 'legacy' | 'current';
 
 type AddressRowHeadProps = {
   testID: string;
@@ -35,6 +37,10 @@ type AddressRowHeadProps = {
   avatar: RowAvatar;
   tag: RowTag;
   expanded: 'none' | 'open' | 'closed';
+  /** Dims the name and the address of a contact the wallet can no longer pay. */
+  disabled?: boolean;
+  /** Drawn after the tag. */
+  info?: React.ReactNode;
   onPress: () => void;
 };
 
@@ -47,6 +53,8 @@ const AddressRowHead: React.FunctionComponent<AddressRowHeadProps> = ({
   avatar,
   tag,
   expanded,
+  disabled = false,
+  info,
   onPress,
 }) => {
   const { translate } = useContext(ContextAppLoaded);
@@ -54,7 +62,9 @@ const AddressRowHead: React.FunctionComponent<AddressRowHeadProps> = ({
   const tagLook =
     tag === 'public'
       ? { ink: PUBLIC_INK, bg: PUBLIC_BG, key: 'addressbook.public' }
-      : { ink: CURRENT_INK, bg: CURRENT_BG, key: 'addressbook.in-use' };
+      : tag === 'legacy'
+        ? { ink: LEGACY_INK, bg: LEGACY_BG, key: 'receive.legacy' }
+        : { ink: CURRENT_INK, bg: CURRENT_BG, key: 'addressbook.in-use' };
 
   return (
     <Pressable
@@ -124,7 +134,7 @@ const AddressRowHead: React.FunctionComponent<AddressRowHeadProps> = ({
             numberOfLines={1}
             style={{
               flexShrink: 1,
-              color: colors.fgDefault,
+              color: disabled ? INK_SOFT : colors.fgDefault,
               fontSize: 13,
               lineHeight: 18,
               fontWeight: '600',
@@ -156,7 +166,7 @@ const AddressRowHead: React.FunctionComponent<AddressRowHeadProps> = ({
         >
           <Text
             style={{
-              color: INK_CODE,
+              color: disabled ? INK_SOFT : INK_CODE,
               fontFamily: MONO,
               fontSize: 12,
               fontWeight: '400',
@@ -182,6 +192,7 @@ const AddressRowHead: React.FunctionComponent<AddressRowHeadProps> = ({
               {(translate(tagLook.key) as string).toUpperCase()}
             </Text>
           )}
+          {info}
         </View>
       </View>
     </Pressable>

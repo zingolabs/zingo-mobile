@@ -152,8 +152,8 @@ android {
         applicationId = "org.ZingoLabs.Zingo" // Real
         minSdk = rootProject.extra["minSdkVersion"] as Int
         targetSdk = rootProject.extra["targetSdkVersion"] as Int
-        versionCode = 325 // Real (prod baseline; beta flavor overrides below)
-        versionName = "3.1.0" // Real
+        versionCode = 326 // Real (prod baseline; beta flavor overrides below)
+        versionName = "3.1.1" // Real
         testBuildType = System.getProperty("testBuildType", "debug")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         resValue("string", "zm_descriptor", zmDescriptor)
@@ -191,8 +191,8 @@ android {
         create("beta") {
             dimension = "channel"
             applicationIdSuffix = ".Beta"
-            versionCode = 361 // beta override
-            versionName = "3.1.0" // beta override
+            versionCode = 362 // beta override
+            versionName = "3.1.1" // beta override
             resValue("string", "app_name", "Zingo Beta")
         }
     }

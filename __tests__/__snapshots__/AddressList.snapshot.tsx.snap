@@ -808,6 +808,32 @@ exports[`Component Unified Address List - test Your addresses - snapshot 1`] = `
                   >
                     text translated
                   </Text>
+                  <View
+                    style={
+                      {
+                        "alignSelf": "flex-start",
+                        "backgroundColor": "#F99D001F",
+                        "borderRadius": 8,
+                        "paddingHorizontal": 8,
+                        "paddingVertical": 2,
+                      }
+                    }
+                  >
+                    <Text
+                      maxFontSizeMultiplier={2}
+                      numberOfLines={1}
+                      style={
+                        {
+                          "color": "#F99D00",
+                          "fontSize": 12,
+                          "fontWeight": "600",
+                          "lineHeight": 16,
+                        }
+                      }
+                    >
+                      text translated
+                    </Text>
+                  </View>
                 </View>
                 <Text
                   maxFontSizeMultiplier={2}

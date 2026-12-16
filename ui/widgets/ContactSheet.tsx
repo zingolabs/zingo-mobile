@@ -66,6 +66,7 @@ type Check =
   | { kind: 'checking' }
   | { kind: 'invalid' }
   | { kind: 'own' }
+  | { kind: 'sapling' }
   | { kind: 'valid' };
 
 type ContactSheetProps = {
@@ -213,7 +214,8 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
     setCheck({ kind: 'checking' });
     let cancelled = false;
     const timer = setTimeout(async () => {
-      const zec = (await Utils.isValidAddress(plain, walletChain)).isValid;
+      const parsed = await Utils.isValidAddress(plain, walletChain);
+      const zec = parsed.isValid;
       if (cancelled) {
         return;
       }
@@ -227,7 +229,15 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
       const own =
         zec && plain !== editedAddress && (await isWalletAddress(plain));
       if (!cancelled) {
-        setCheck({ kind: own ? 'own' : zec ? 'valid' : 'invalid' });
+        setCheck({
+          kind: own
+            ? 'own'
+            : !zec
+              ? 'invalid'
+              : parsed.reach === 'saplingPoolClosed'
+                ? 'sapling'
+                : 'valid',
+        });
       }
     }, CHECK_AT);
     return () => {
@@ -291,14 +301,15 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
           )
         : check.kind === 'own'
           ? (translate('addressbook.own-address') as string)
-          : check.kind === 'invalid' && touched
-            ? zcash
-              ? (translate('send.invalidaddress') as string)
-              : (translate('addressbook.not-chain-address') as string).replace(
-                  '{chain}',
-                  chainDisplayName(chain) || chain,
-                )
-            : '';
+          : check.kind === 'sapling'
+            ? (translate('addressbook.no-sapling') as string)
+            : check.kind === 'invalid' && touched
+              ? zcash
+                ? (translate('send.invalidaddress') as string)
+                : (
+                    translate('addressbook.not-chain-address') as string
+                  ).replace('{chain}', chainDisplayName(chain) || chain)
+              : '';
   const transparent = zcash && /^t/i.test(trimmedAddress);
   const note: Note = nameError
     ? { tone: 'err', text: nameError }

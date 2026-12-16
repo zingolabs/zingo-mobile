@@ -163,7 +163,7 @@ describe('shielded memo deposit across providers and directions', () => {
 describe('Maya sale refund address', () => {
   const REFUND_UA = 'u1newrefundaddress';
 
-  it('Tests that the memo names a new unified address for the refund when the deposit carries a shielded memo', async () => {
+  it('Tests that the memo names the transparent refund address when the deposit carries a shielded memo. Maya refunds transparent receivers alone from NU8.', async () => {
     const make = jest.fn(async () => REFUND_UA);
     const { instructions, record } = await commit(
       SwapKitProviderEnum.MayachainStreaming,
@@ -171,10 +171,9 @@ describe('Maya sale refund address', () => {
       make,
     );
 
-    expect(make).toHaveBeenCalledTimes(1);
-    expect(instructions.memoText).toBe(`=:b:${BTC_ADDRESS}/${REFUND_UA}:0/1/0`);
-    expect(record.refundAddress).toBe(REFUND_UA);
-    expect(record.sourceAddress).toBe(EPHEMERAL);
+    expect(make).not.toHaveBeenCalled();
+    expect(instructions.memoText).toBe(`=:b:${BTC_ADDRESS}/${EPHEMERAL}:0/1/0`);
+    expect(record.refundAddress).toBeUndefined();
   });
 
   it('Tests that the refund keeps the transparent address when no unified address can be made', async () => {

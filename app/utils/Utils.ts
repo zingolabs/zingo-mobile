@@ -36,6 +36,36 @@ import { RPCAddressKindEnum } from '@app/walletBackend/enums/RPCAddressKindEnum'
 import { RPCReceiversEnum } from '@app/walletBackend/enums/RPCReceiversEnum';
 import { themeTokens } from '@app/theme';
 
+/** How a payment from this wallet reaches an address from NU8 on. */
+export type RecipientReach =
+  | 'payable'
+  | 'ironwoodOverSapling'
+  | 'saplingPoolClosed'
+  | 'transparentOnly'
+  | 'unsupported';
+
+/** The reach of a parsed address: Sapling takes no payment, a unified address with Orchard pays it, and one without Orchard pays its transparent receiver or nothing. */
+export function recipientReach(parsed: RPCParseAddressType): RecipientReach {
+  if (parsed.address_kind === RPCAddressKindEnum.saplingAddressKind) {
+    return 'saplingPoolClosed';
+  }
+  if (parsed.address_kind !== RPCAddressKindEnum.unifiedAddressKind) {
+    return 'payable';
+  }
+  const receivers = parsed.receivers_available ?? [];
+  if (receivers.includes(RPCReceiversEnum.orchardRPCReceiver)) {
+    return receivers.includes(RPCReceiversEnum.saplingRPCReceiver)
+      ? 'ironwoodOverSapling'
+      : 'payable';
+  }
+  if (receivers.includes(RPCReceiversEnum.transparentRPCReceiver)) {
+    return 'transparentOnly';
+  }
+  return receivers.includes(RPCReceiversEnum.saplingRPCReceiver)
+    ? 'saplingPoolClosed'
+    : 'unsupported';
+}
+
 export default class Utils {
   static trimToSmall(addr?: string, numChars?: number): string {
     return addr ? trim(addr, numChars || TRIM_KEEP_DEFAULT) : '';
@@ -288,20 +318,24 @@ export default class Utils {
   static async isValidAddress(
     address: string,
     serverChainName: string,
-  ): Promise<{ isValid: boolean; shieldedOnlyUA: string }> {
+  ): Promise<{
+    isValid: boolean;
+    shieldedOnlyUA: string;
+    reach: RecipientReach;
+  }> {
     const result = await parseAddress(address);
     let isValid: boolean = false;
     let isFullUA: boolean = false;
     let shieldedOnlyUA: string = '';
 
     if (!result.ok || !result.value) {
-      return { isValid, shieldedOnlyUA };
+      return { isValid, shieldedOnlyUA, reach: 'payable' };
     }
     let resultJSON = {} as RPCParseAddressType;
     try {
       resultJSON = await JSON.parse(result.value);
     } catch {
-      return { isValid, shieldedOnlyUA };
+      return { isValid, shieldedOnlyUA, reach: 'payable' };
     }
 
     isValid =
@@ -328,7 +362,7 @@ export default class Utils {
       }
     }
 
-    return { isValid, shieldedOnlyUA };
+    return { isValid, shieldedOnlyUA, reach: recipientReach(resultJSON) };
   }
 
   static async isValidOrchardOrSaplingAddress(

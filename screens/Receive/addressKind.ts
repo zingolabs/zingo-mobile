@@ -18,3 +18,14 @@ export function addressKindKey(
     ? 'receive.shielded-ironwood'
     : 'receive.shielded-sapling';
 }
+
+/** Whether the address has a Sapling receiver alone, which takes no payment from NU8 on. */
+export function isSaplingOnly(
+  address: UnifiedAddressClass | TransparentAddressClass,
+): boolean {
+  return (
+    address.addressKind !== AddressKindEnum.t &&
+    address.has_sapling &&
+    !address.has_orchard
+  );
+}
