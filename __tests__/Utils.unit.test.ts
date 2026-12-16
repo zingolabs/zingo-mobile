@@ -432,7 +432,12 @@ describe('recipientReach', () => {
 
   test('Tests that a unified address is payable when it has an Orchard receiver', () => {
     expect(recipientReach(unified([o]))).toBe('payable');
-    expect(recipientReach(unified([z, t, o]))).toBe('payable');
+    expect(recipientReach(unified([t, o]))).toBe('payable');
+  });
+
+  test('Tests that a unified address pays Ironwood over its Sapling receiver when it has both', () => {
+    expect(recipientReach(unified([z, t, o]))).toBe('ironwoodOverSapling');
+    expect(recipientReach(unified([z, o]))).toBe('ironwoodOverSapling');
   });
 
   test('Tests that a unified address without Orchard reaches its transparent receiver when it has one', () => {

@@ -575,6 +575,7 @@
     "to-sapling": "Não é possível enviar para Sapling. Peça um endereço Ironwood.",
     "to-unsupported": "Este tipo de endereço ainda não é suportado.",
     "to-public": "Este pagamento será público.",
+    "to-legacy-receiver": "Um dos receptores é antigo. Os fundos serão enviados para Ironwood.",
     "results-contacts": "Contatos",
     "results-name": "Nome Zcash",
     "name-looking": "Procurando…",

@@ -38,9 +38,13 @@ import { themeTokens } from '@app/theme';
 
 /** How a payment from this wallet reaches an address from NU8 on. */
 export type RecipientReach =
-  'payable' | 'saplingPoolClosed' | 'transparentOnly' | 'unsupported';
+  | 'payable'
+  | 'ironwoodOverSapling'
+  | 'saplingPoolClosed'
+  | 'transparentOnly'
+  | 'unsupported';
 
-/** The reach of a parsed address: Sapling takes no payment, and a unified address without Orchard pays its transparent receiver or nothing. */
+/** The reach of a parsed address: Sapling takes no payment, a unified address with Orchard pays it, and one without Orchard pays its transparent receiver or nothing. */
 export function recipientReach(parsed: RPCParseAddressType): RecipientReach {
   if (parsed.address_kind === RPCAddressKindEnum.saplingAddressKind) {
     return 'saplingPoolClosed';
@@ -50,7 +54,9 @@ export function recipientReach(parsed: RPCParseAddressType): RecipientReach {
   }
   const receivers = parsed.receivers_available ?? [];
   if (receivers.includes(RPCReceiversEnum.orchardRPCReceiver)) {
-    return 'payable';
+    return receivers.includes(RPCReceiversEnum.saplingRPCReceiver)
+      ? 'ironwoodOverSapling'
+      : 'payable';
   }
   if (receivers.includes(RPCReceiversEnum.transparentRPCReceiver)) {
     return 'transparentOnly';

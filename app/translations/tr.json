@@ -575,6 +575,7 @@
     "to-sapling": "Sapling'e gönderilemez. Bir Ironwood adresi isteyin.",
     "to-unsupported": "Bu adres türü henüz desteklenmiyor.",
     "to-public": "Bu ödeme herkese açık olacak.",
+    "to-legacy-receiver": "Alıcılardan biri eski. Fonlar Ironwood'a gönderilecek.",
     "results-contacts": "Kişiler",
     "results-name": "Zcash adı",
     "name-looking": "Aranıyor…",

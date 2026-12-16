@@ -45,7 +45,8 @@ zingodisclosure@proton.me
   `tex1…` address as the recipient of the second
 - Shielded by default: new addresses are Ironwood unless Transparent is chosen
 - From NU8, Sapling takes no new payments. Send refuses a Sapling recipient, and a unified address
-  without Ironwood warns that the payment is public. Receive and the address book mark Sapling
+  without Ironwood warns that the payment is public. A unified address with Ironwood and Sapling
+  says the funds go to Ironwood. Receive and the address book mark Sapling
   addresses as legacy
 - Encrypted memos, with a byte counter
 - Shield the transparent balance from History or Pools

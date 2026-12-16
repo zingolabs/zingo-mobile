@@ -47,6 +47,8 @@ type RecipientFieldProps = {
   valid: number;
   /** The payment lands in the address's transparent receiver. */
   publicReceiver: boolean;
+  /** A unified address whose Sapling receiver is passed over for Ironwood. */
+  legacyReceiver: boolean;
   focused: boolean;
   onFocus: () => void;
   onBlur: () => void;
@@ -82,6 +84,7 @@ export default function RecipientField({
   onClear,
   valid,
   publicReceiver,
+  legacyReceiver,
   focused,
   onFocus,
   onBlur,
@@ -176,7 +179,7 @@ export default function RecipientField({
               {!token && saveContact}
             </>,
           )
-        : token
+        : token && !legacyReceiver
           ? undefined
           : line(
               <CheckIcon size={iconSizeSm} color={colors.fgAccent} />,
@@ -187,9 +190,11 @@ export default function RecipientField({
                   tone="muted"
                   style={{ flexShrink: 1 }}
                 >
-                  {t(kindKey(text))}
+                  {t(
+                    legacyReceiver ? 'send.to-legacy-receiver' : kindKey(text),
+                  )}
                 </Text>
-                {saveContact}
+                {!token && saveContact}
               </>,
             );
 

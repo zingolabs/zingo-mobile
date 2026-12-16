@@ -575,6 +575,7 @@
     "to-sapling": "Нельзя отправить на Sapling. Попросите адрес Ironwood.",
     "to-unsupported": "Этот тип адреса пока не поддерживается.",
     "to-public": "Этот платёж будет публичным.",
+    "to-legacy-receiver": "Один из приёмников устаревший. Средства будут отправлены в Ironwood.",
     "results-contacts": "Контакты",
     "results-name": "Имя Zcash",
     "name-looking": "Ищем…",
