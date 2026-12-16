@@ -1772,6 +1772,16 @@
       "tour-body": "A guided tour through the key features. Replay it from Settings.",
       "flip-title": "Flip to Hide",
       "flip-body": "Turn it on in Settings, then turn your phone face down to hide your balances."
+    },
+    "v3_1_1": {
+      "nu8-title": "NU8 Compatibility",
+      "nu8-body": "Adds NU8 support and v7 transactions so syncing and sends stay active.",
+      "sapling_winddown-title": "Sapling Wind-Down",
+      "sapling_winddown-body": "Blocks Sapling-only sends and new contacts, hides creation & tags legacy.",
+      "swaps_nu8-title": "Swaps on NU8",
+      "swaps_nu8-body": "Maya uses transparent payouts & refunds; NEAR pays to Sapling-free UAs.",
+      "pools_pq-title": "Pools & Post-Quantum Pay",
+      "pools_pq-body": "Hides empty legacy pools and supports paying post-quantum (tu1) addresses."
     }
   },
   "fiat": {

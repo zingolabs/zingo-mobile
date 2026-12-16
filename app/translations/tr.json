@@ -1772,6 +1772,16 @@
       "tour-body": "Temel özelliklerde rehberli tur. Ayarlar’dan tekrar izleyin.",
       "flip-title": "Çevirerek gizle",
       "flip-body": "Ayarlar’dan açın, bakiyeleri gizlemek için telefonu ters çevirin."
+    },
+    "v3_1_1": {
+      "nu8-title": "NU8 Uyumluluğu",
+      "nu8-body": "Eşitleme ve gönderimlerin sürmesi için NU8 ve v7 işlem desteği eklendi.",
+      "sapling_winddown-title": "Sapling Kapanışı",
+      "sapling_winddown-body": "Sapling gönderim ve kişileri engeller, oluşturmayı gizler, eskiyi etiketler.",
+      "swaps_nu8-title": "NU8'de Takaslar",
+      "swaps_nu8-body": "Maya şeffaf ödeme ve iade kullanır; NEAR Sapling içermeyen UA'lara öder.",
+      "pools_pq-title": "Havuzlar ve PQ Ödemesi",
+      "pools_pq-body": "Boş eski havuzları gizler, kuantum sonrası (tu1) adreslere ödemeyi destekler."
     }
   },
   "fiat": {

@@ -1772,6 +1772,16 @@
       "tour-body": "Recorrido guiado por las funciones clave. Repítelo desde Ajustes.",
       "flip-title": "Voltear para ocultar",
       "flip-body": "Actívalo en Ajustes y pon el teléfono boca abajo para ocultar los saldos."
+    },
+    "v3_1_1": {
+      "nu8-title": "Compatibilidad NU8",
+      "nu8-body": "Soporte para NU8 y transacciones v7 para mantener envíos y sync activos.",
+      "sapling_winddown-title": "Retiro de Sapling",
+      "sapling_winddown-body": "Oculta nuevas direcciones Sapling, bloquea esos envíos y etiqueta legacy.",
+      "swaps_nu8-title": "Swaps en NU8",
+      "swaps_nu8-body": "Maya usa pagos y reembolsos transparentes; NEAR paga a UAs sin Sapling.",
+      "pools_pq-title": "Pools y pagos post-cuánticos",
+      "pools_pq-body": "Oculta pools legacy vacíos y permite pagar a direcciones post-cuánticas (tu1)."
     }
   },
   "fiat": {

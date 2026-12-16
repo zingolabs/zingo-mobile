@@ -10,7 +10,8 @@ export type WhatsNewIcon =
   | 'sparkles'
   | 'settings'
   | 'coins'
-  | 'compass';
+  | 'compass'
+  | 'sapling';
 
 export type WhatsNewItem = {
   icon: WhatsNewIcon;
@@ -56,6 +57,28 @@ export const WHATS_NEW: Readonly<Record<string, ReadonlyArray<WhatsNewItem>>> =
         icon: 'shield',
         titleKey: 'whatsnew.v3_1_0.flip-title',
         bodyKey: 'whatsnew.v3_1_0.flip-body',
+      },
+    ],
+    '3.1.1': [
+      {
+        icon: 'sparkles',
+        titleKey: 'whatsnew.v3_1_1.nu8-title',
+        bodyKey: 'whatsnew.v3_1_1.nu8-body',
+      },
+      {
+        icon: 'sapling',
+        titleKey: 'whatsnew.v3_1_1.sapling_winddown-title',
+        bodyKey: 'whatsnew.v3_1_1.sapling_winddown-body',
+      },
+      {
+        icon: 'swap',
+        titleKey: 'whatsnew.v3_1_1.swaps_nu8-title',
+        bodyKey: 'whatsnew.v3_1_1.swaps_nu8-body',
+      },
+      {
+        icon: 'shield',
+        titleKey: 'whatsnew.v3_1_1.pools_pq-title',
+        bodyKey: 'whatsnew.v3_1_1.pools_pq-body',
       },
     ],
   };
