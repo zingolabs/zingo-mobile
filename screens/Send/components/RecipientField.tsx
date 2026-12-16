@@ -159,7 +159,7 @@ export default function RecipientField({
   );
 
   const footer =
-    valid !== 1 || token
+    valid !== 1
       ? undefined
       : transparent
         ? line(
@@ -173,23 +173,25 @@ export default function RecipientField({
               >
                 {t('send.to-public')}
               </Text>
-              {saveContact}
+              {!token && saveContact}
             </>,
           )
-        : line(
-            <CheckIcon size={iconSizeSm} color={colors.fgAccent} />,
-            <>
-              <Text
-                testID="send.address.check"
-                variant="bodySmall"
-                tone="muted"
-                style={{ flexShrink: 1 }}
-              >
-                {t(kindKey(text))}
-              </Text>
-              {saveContact}
-            </>,
-          );
+        : token
+          ? undefined
+          : line(
+              <CheckIcon size={iconSizeSm} color={colors.fgAccent} />,
+              <>
+                <Text
+                  testID="send.address.check"
+                  variant="bodySmall"
+                  tone="muted"
+                  style={{ flexShrink: 1 }}
+                >
+                  {t(kindKey(text))}
+                </Text>
+                {saveContact}
+              </>,
+            );
 
   const tokenView = token ? (
     <View

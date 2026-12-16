@@ -117,6 +117,21 @@ describe('RecipientField', () => {
     expect(view.getByText('send.to-public')).toBeTruthy();
   });
 
+  test('Tests that a contact with a transparent address warns that the payment is public', () => {
+    const tContact = {
+      ...irene,
+      address: 't1abcdefghijklmnopqrstuvwxyz1234567',
+    };
+    const { view } = field({
+      text: tContact.address,
+      valid: 1,
+      contact: tContact,
+    });
+    expect(view.getByTestId('send.token')).toHaveTextContent(/Irene/);
+    expect(view.getByText('send.to-public')).toBeTruthy();
+    expect(view.queryByTestId('send.add-address')).toBeNull();
+  });
+
   test('Tests that the save button offers a tag when the address belongs to the wallet', () => {
     const { view } = field({ text: 'u1walletaddress', valid: 1, own: true });
     expect(view.getByTestId('send.add-address')).toHaveTextContent(
