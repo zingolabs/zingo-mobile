@@ -39,11 +39,9 @@ import { ContextAppLoaded } from './contextAppLoaded';
  */
 const SwapServiceContext = createContext<SwapService | null>(null);
 
-/** A new unified address with Orchard and Sapling receivers, where NEAR pays a purchase or a refund. */
+/** A new unified address with an Orchard receiver alone, where NEAR pays a purchase or a refund. */
 async function newShieldedAddress(): Promise<string> {
-  const created = await createNewUnifiedAddress(
-    ReceiverEnum.o + ReceiverEnum.z,
-  );
+  const created = await createNewUnifiedAddress(ReceiverEnum.o);
   if (!created.ok) {
     throw new Error(created.error.message);
   }
