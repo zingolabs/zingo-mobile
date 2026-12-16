@@ -32,7 +32,7 @@ import RadioRow, { RadioList } from '@ui/widgets/RadioRow';
 import { PencilIcon } from '@ui/primitives/Icons/PencilIcon';
 import { TagIcon } from '@ui/primitives/Icons/TagIcon';
 import { PinButton } from '@screens/Receive/components/AddressCard';
-import { addressKindKey } from '@screens/Receive/addressKind';
+import { addressKindKey, isSaplingOnly } from '@screens/Receive/addressKind';
 import { OwnAddress, useOwnAddresses } from '@screens/Receive/ownAddresses';
 import { useSwapAddresses } from '@screens/Receive/useSwapAddresses';
 import SwapAddresses from './SwapAddresses';
@@ -121,7 +121,13 @@ const AddressList: React.FunctionComponent<AddressListProps> = ({
         testID={`addresslist.row.${address.address}`}
         first={index === 0}
         title={tag || kind}
-        pills={isT ? [{ text: t('receive.public'), tone: 'transparent' }] : []}
+        pills={
+          isT
+            ? [{ text: t('receive.public'), tone: 'transparent' }]
+            : isSaplingOnly(address)
+              ? [{ text: t('receive.legacy'), tone: 'warning' }]
+              : []
+        }
         sub={
           <>
             <Text variant="address">
