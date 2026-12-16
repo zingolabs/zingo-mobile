@@ -448,7 +448,7 @@ describe('recipientReach', () => {
     expect(recipientReach(unified([z]))).toBe('saplingPoolClosed');
   });
 
-  test('Tests that a unified address is unsupported when the wallet names none of its receivers. A post-quantum address alone reads this way.', () => {
+  test('Tests that a unified address is unsupported when the wallet names none of its receivers.', () => {
     expect(recipientReach(unified([]))).toBe('unsupported');
   });
 });
