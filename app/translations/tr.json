@@ -181,6 +181,7 @@
     "offline-message": "Çevrimdışı modda yeni bir cüzdan oluşturabilir veya bir tohum ya da görüntüleme anahtarından geri yükleyebilirsiniz. Bir sunucu seçene kadar senkronize olmaz ve bakiyeleri göstermez.",
     "walletrepair-success": "Cüzdan dosyası onarıldı. Cüzdan açılıyor.",
     "walletrepair-running": "Cüzdan dosyası için otomatik onarım deneniyor...",
+    "boot-overdue": "Cüzdan bir dakika içinde açılmadı.",
     "walletrepair-outcome-repaired": "onarıldı",
     "walletrepair-outcome-skipped": "onarım gerekmiyor",
     "walletrepair-outcome-failed": "onarım başarısız",

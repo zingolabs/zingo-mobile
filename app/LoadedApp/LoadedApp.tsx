@@ -630,8 +630,7 @@ export default function LoadedApp(props: LoadedAppProps) {
       }
       setAddressBook(abSorted);
       await AddressBookFileImpl.writeAddressBook(abSorted);
-      setLoading(false);
-    })();
+    })().finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

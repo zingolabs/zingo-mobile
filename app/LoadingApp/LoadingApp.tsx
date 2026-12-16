@@ -388,6 +388,8 @@ type LoadingAppClassState = AppStateLoading &
 
 const RETRY_MIN_MS = 1400;
 const ERROR_RESOLVE_MS = 200;
+/** How long the boot screen waits for the wallet before it shows the open error. */
+const BOOT_OPEN_DEADLINE_MS = 60 * 1000;
 
 export class LoadingAppClass extends Component<
   LoadingAppClassProps,
@@ -556,21 +558,39 @@ export class LoadingAppClass extends Component<
 
     this.setState({ actionButtonsDisabled: true });
 
-    // has the device the Wallet Keys stored?
-    this.setState({ recoveryEntries: await recoveryEntriesOnDevice() });
+    clearTimeout(this.bootDeadline);
+    this.bootDeadline = exists
+      ? setTimeout(this.bootOverdue, BOOT_OPEN_DEADLINE_MS)
+      : undefined;
+    try {
+      // has the device the Wallet Keys stored?
+      this.setState({ recoveryEntries: await recoveryEntriesOnDevice() });
 
-    await this.selectServerOnBoot(!!netInfoState.isConnected);
+      await this.selectServerOnBoot(!!netInfoState.isConnected);
 
-    // Second, open the wallet when there is one.
-    await AsyncStorage.setItem(GlobalConst.background, GlobalConst.no);
+      // Second, open the wallet when there is one.
+      await AsyncStorage.setItem(GlobalConst.background, GlobalConst.no);
 
-    if (exists) {
-      this.setState({ walletExists: true });
-      await this.loadExistingWalletOnBoot();
-    } else {
-      // no wallet file -> go to the initial menu.
-      this.setState({ walletExists: false, actionButtonsDisabled: false });
-      this.props.openOnboarding(Route.Welcome);
+      if (exists) {
+        this.setState({ walletExists: true });
+        await this.loadExistingWalletOnBoot();
+      } else {
+        // no wallet file -> go to the initial menu.
+        this.setState({ walletExists: false, actionButtonsDisabled: false });
+        this.props.openOnboarding(Route.Welcome);
+      }
+    } catch (error) {
+      if (exists) {
+        this.showWalletError(
+          sanitizePaths(error instanceof Error ? error.message : String(error)),
+        );
+      } else {
+        this.setState({ actionButtonsDisabled: false });
+        this.props.openOnboarding(Route.Welcome);
+      }
+    } finally {
+      clearTimeout(this.bootDeadline);
+      this.bootDeadline = undefined;
     }
 
     if (this.unmounted) {
@@ -664,6 +684,7 @@ export class LoadingAppClass extends Component<
 
   componentWillUnmount = () => {
     this.unmounted = true;
+    clearTimeout(this.bootDeadline);
     this.detachListeners();
     this.backSub?.remove();
     this.backSub = null;
@@ -762,7 +783,14 @@ export class LoadingAppClass extends Component<
   };
 
   // Loads the wallet file found on disk. Also the retry after a file repair.
-  loadExistingWalletOnBoot = async () => {
+  loadExistingWalletOnBoot = (): Promise<void> =>
+    this.openWalletFile().catch((error: unknown) =>
+      this.walletLoadFailed(
+        error instanceof Error ? error.message : String(error),
+      ),
+    );
+
+  openWalletFile = async () => {
     const walletChain = await this.walletChainMismatch();
     if (walletChain) {
       await this.showChainError(walletChain);
@@ -1609,6 +1637,18 @@ export class LoadingAppClass extends Component<
   // The retry's non-declined answer, parked for the boot path to consume
   // as data instead of running a second ceremony.
   retryAnswer: GateAnswer | undefined;
+
+  bootDeadline: ReturnType<typeof setTimeout> | undefined;
+
+  /** Shows the open error when the boot screen still waits for the wallet at the deadline. */
+  bootOverdue = () => {
+    if (this.unmounted || currentRoute() !== Route.Boot) {
+      return;
+    }
+    this.showWalletError(
+      this.state.translate('loadingapp.boot-overdue') as string,
+    );
+  };
 
   consumeRetryAnswer = (): GateAnswer | undefined => {
     const carried = this.retryAnswer;

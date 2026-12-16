@@ -181,6 +181,7 @@
     "offline-message": "En modo offline puedes crear una billetera nueva o restaurar una con la semilla o la clave de visualización. No se sincronizará ni mostrará saldos hasta que elijas un servidor.",
     "walletrepair-success": "Archivo de la billetera reparado. Abriendo la billetera.",
     "walletrepair-running": "Intentando la reparación automática del archivo de la billetera...",
+    "boot-overdue": "La billetera no se abrió en un minuto.",
     "walletrepair-outcome-repaired": "reparado",
     "walletrepair-outcome-skipped": "no necesita reparación",
     "walletrepair-outcome-failed": "reparación fallida",

@@ -181,6 +181,7 @@
     "offline-message": "In offline mode you can create a new wallet or restore one from seed or viewing key. It won't sync or show balances until you choose a server.",
     "walletrepair-success": "Wallet file repaired. Opening the wallet.",
     "walletrepair-running": "Attempting automatic wallet file repair...",
+    "boot-overdue": "The wallet did not open within a minute.",
     "walletrepair-outcome-repaired": "repaired",
     "walletrepair-outcome-skipped": "no repair needed",
     "walletrepair-outcome-failed": "repair failed",

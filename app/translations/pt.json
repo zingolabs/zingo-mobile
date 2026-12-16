@@ -181,6 +181,7 @@
     "offline-message": "No modo offline você pode criar uma nova carteira ou restaurar uma a partir da semente ou da chave de visualização. Ela não será sincronizada nem mostrará saldos até você escolher um servidor.",
     "walletrepair-success": "Arquivo da carteira reparado. Abrindo a carteira.",
     "walletrepair-running": "Tentando o reparo automático do arquivo da carteira...",
+    "boot-overdue": "A carteira não abriu em um minuto.",
     "walletrepair-outcome-repaired": "reparado",
     "walletrepair-outcome-skipped": "não precisa de reparo",
     "walletrepair-outcome-failed": "reparo falhou",
