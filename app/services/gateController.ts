@@ -59,6 +59,14 @@ export const withinForegroundGrace = (
   now - leftAt >= 0 &&
   now - leftAt <= FOREGROUND_GRACE_MS;
 
+/** Whether a return to the foreground asks the device, a locked wallet asking even inside the grace. */
+export const foregroundGateEnabled = (
+  biometrics: boolean,
+  locked: boolean,
+  leftAt: number | undefined,
+  now: number,
+): boolean => biometrics && (locked || !withinForegroundGrace(leftAt, now));
+
 // A real frame normally lands in one tick; the budget only bounds a lagging
 // cold start so the paint can never hold the gate.
 const PAINT_BUDGET_MS = 1000;

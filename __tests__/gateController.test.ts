@@ -395,6 +395,16 @@ test('Tests that a return from the background skips the shutter only inside the 
   expect(withinForegroundGrace(left, left - 1)).toBe(false);
 });
 
+test('Tests that a locked wallet asks the device when it returns inside the grace', () => {
+  const { controller } = load();
+  const { foregroundGateEnabled } = controller;
+  const left = 1_000_000;
+
+  expect(foregroundGateEnabled(true, false, left, left + 1)).toBe(false);
+  expect(foregroundGateEnabled(true, true, left, left + 1)).toBe(true);
+  expect(foregroundGateEnabled(false, true, left, left + 1)).toBe(false);
+});
+
 test('resetGateController clears the freshness memory', async () => {
   const { controller, native } = load();
   secured(native);
