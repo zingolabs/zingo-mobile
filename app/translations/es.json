@@ -685,8 +685,7 @@
         "title": "Advertencia de Privacidad",
         "description": "Está viendo direcciones transparentes. Estas exponen los detalles de sus transacciones públicamente.",
         "button": "Cambiar a Direcciones Blindadas (Recomendado)"
-      },
-      "new-error": "No se pudo generar la dirección transparente. La última dirección transparente no ha recibido fondos."
+      }
     },
     "verification-success": "Esta dirección es de esta billetera. Puedes recibir en ella con seguridad.",
     "verification-failure": "Esta dirección no es de esta billetera. No la uses para recibir.",
@@ -703,6 +702,7 @@
     "new-title": "Nueva dirección",
     "new-sub": "Usa una dirección distinta para cada persona y así no se podrán relacionar los pagos.",
     "new-type": "Tipo",
+    "new-error": "No se creó la dirección. {error}",
     "new-ironwood-sub": "Recomendada. El pool protegido más reciente.",
     "new-transparent-sub": "Pública. Solo para exchanges que la exigen.",
     "best": "Mejor",
