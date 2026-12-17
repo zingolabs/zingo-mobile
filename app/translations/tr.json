@@ -1775,7 +1775,7 @@
     },
     "v3_1_1": {
       "nu8-title": "NU8 Uyumluluğu",
-      "nu8-body": "Eşitleme ve gönderimlerin sürmesi için NU8 ve v7 işlem desteği eklendi.",
+      "nu8-body": "Eşitleme ve gönderimlerin sürmesi için NU8 ve v6 işlem desteği eklendi.",
       "sapling_winddown-title": "Sapling Kapanışı",
       "sapling_winddown-body": "Sapling gönderim ve kişileri engeller, oluşturmayı gizler, eskiyi etiketler.",
       "swaps_nu8-title": "NU8'de Takaslar",
