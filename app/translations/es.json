@@ -557,7 +557,7 @@
     "fiat-acc": "Campo de Cantidad en {fiat}",
     "memo-acc": "Campo del Memo",
     "sendall": "Enviar Todo",
-    "sendall-message": "Estas a punto de enviar toda la cantidad en tu billetera",
+    "sendall-message": "Estás a punto de enviar la cantidad máxima que tu billetera puede enviar.",
     "confirm-memo": "Memo(s)",
     "duplicate-nullifier-error": "Tus fondos están todavía confirmándose y probablemente sincronizándose. Puedes esperar hasta que tus fondos estén confirmados o puedes intentar enviar una cantidad más pequeña, ¡La creación de la Transacción ha fallado!",
     "dust-error": "La cantidad que estás intentando enviar a una dirección Transparente es realmente ínfima, ¡La creación de la Transacción ha fallado!",

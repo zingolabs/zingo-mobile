@@ -557,7 +557,7 @@
     "fiat-acc": "{fiat} Tutar Alanı",
     "memo-acc": "Not Alanı",
     "sendall": "Hepsini Gönder",
-    "sendall-message": "Cüzdanınızdaki tüm tutarı göndermek üzeresiniz",
+    "sendall-message": "Cüzdanınızın gönderebileceği en yüksek tutarı göndermek üzeresiniz.",
     "confirm-memo": "Not(lar)",
     "duplicate-nullifier-error": "Fonlarınız hâlâ onaylanıyor ve muhtemelen senkronize ediliyor. Fonlar onaylanana kadar bekleyebilir veya daha düşük bir tutarla göndermeyi deneyebilirsiniz. İşlem oluşturulamadı!",
     "dust-error": "Göndermeye çalıştığınız tutar Şeffaf bir adrese göre çok küçük. İşlem oluşturulamadı!",
