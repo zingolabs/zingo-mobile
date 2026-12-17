@@ -41,6 +41,8 @@ const field = (props: Partial<React.ComponentProps<typeof RecipientField>>) => {
         onChangeText={jest.fn()}
         onClear={jest.fn()}
         valid={0}
+        publicReceiver={false}
+        legacyReceiver={false}
         focused={false}
         onFocus={jest.fn()}
         onBlur={jest.fn()}
@@ -116,6 +118,21 @@ describe('RecipientField', () => {
     expect(view.getByText('send.to-public')).toBeTruthy();
   });
 
+  test('Tests that a contact with a transparent address warns that the payment is public', () => {
+    const tContact = {
+      ...irene,
+      address: 't1abcdefghijklmnopqrstuvwxyz1234567',
+    };
+    const { view } = field({
+      text: tContact.address,
+      valid: 1,
+      contact: tContact,
+    });
+    expect(view.getByTestId('send.token')).toHaveTextContent(/Irene/);
+    expect(view.getByText('send.to-public')).toBeTruthy();
+    expect(view.queryByTestId('send.add-address')).toBeNull();
+  });
+
   test('Tests that the save button offers a tag when the address belongs to the wallet', () => {
     const { view } = field({ text: 'u1walletaddress', valid: 1, own: true });
     expect(view.getByTestId('send.add-address')).toHaveTextContent(
@@ -135,5 +152,41 @@ describe('RecipientField', () => {
     expect(view.getByTestId('send.addressplaceholder.error')).toHaveTextContent(
       'send.to-invalid',
     );
+  });
+
+  test('Tests that a Sapling address says Sapling takes no payment', () => {
+    const { view } = field({ text: 'zs1abc', valid: -2 });
+    expect(view.getByTestId('send.addressplaceholder.error')).toHaveTextContent(
+      'send.to-sapling',
+    );
+  });
+
+  test('Tests that an address kind the wallet cannot pay says it is unsupported', () => {
+    const { view } = field({ text: 'tu1abc', valid: -3 });
+    expect(view.getByTestId('send.addressplaceholder.error')).toHaveTextContent(
+      'send.to-unsupported',
+    );
+  });
+
+  test('Tests that a unified address says Ironwood takes the funds when it also has a Sapling receiver', () => {
+    const { view } = field({ text: 'u1abc', valid: 1, legacyReceiver: true });
+    expect(view.getByText('send.to-legacy-receiver')).toBeTruthy();
+  });
+
+  test('Tests that a contact says Ironwood takes the funds when its unified address also has a Sapling receiver', () => {
+    const { view } = field({
+      text: irene.address,
+      valid: 1,
+      contact: irene,
+      legacyReceiver: true,
+    });
+    expect(view.getByTestId('send.token')).toHaveTextContent(/Irene/);
+    expect(view.getByText('send.to-legacy-receiver')).toBeTruthy();
+    expect(view.queryByTestId('send.add-address')).toBeNull();
+  });
+
+  test('Tests that a unified address warns that the payment is public when it lands in the transparent receiver', () => {
+    const { view } = field({ text: 'u1abc', valid: 1, publicReceiver: true });
+    expect(view.getByText('send.to-public')).toBeTruthy();
   });
 });

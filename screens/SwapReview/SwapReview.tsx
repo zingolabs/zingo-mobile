@@ -110,7 +110,6 @@ const SwapReview: React.FunctionComponent<SwapReviewProps> = ({
   const { route: chosen, quoteInput, fiatValueBasis } = review;
   const shielded = useShieldedRoutes({
     direction,
-    sellChain: quoteInput.sellAsset.chain,
     providers: [chosen.provider],
   }).isShielded(chosen.provider);
   const sellSymbol = quoteInput.sellAsset.ticker ?? quoteInput.sellAsset.symbol;

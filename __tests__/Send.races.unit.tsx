@@ -73,7 +73,7 @@ afterEach(() => {
 test('Tests that the maximum is the current address one when an earlier address answers last', async () => {
   jest
     .spyOn(Utils, 'isValidAddress')
-    .mockResolvedValue({ isValid: true, shieldedOnlyUA: '' });
+    .mockResolvedValue({ isValid: true, shieldedOnlyUA: '', reach: 'payable' });
   const first = deferred();
   spendableMock.mockImplementation((address: string) =>
     address === 'UA-first-address-0000000000'
@@ -102,9 +102,13 @@ test('Tests that the address check is the current address one when an earlier ad
     address === 'UA-first-address-0000000000'
       ? new Promise(resolve => {
           releaseFirst = valid =>
-            resolve({ isValid: valid, shieldedOnlyUA: '' });
+            resolve({ isValid: valid, shieldedOnlyUA: '', reach: 'payable' });
         })
-      : Promise.resolve({ isValid: false, shieldedOnlyUA: '' }),
+      : Promise.resolve({
+          isValid: false,
+          shieldedOnlyUA: '',
+          reach: 'payable',
+        }),
   );
   spendableMock.mockResolvedValue(
     JSON.stringify({ spendable_balance: 0.2 * ZATOSHIS }),
@@ -125,7 +129,7 @@ test('Tests that the address check is the current address one when an earlier ad
 test('Tests that the maximum keeps the spendable balance when zingolib reads 0 while it still has a block to scan', async () => {
   jest
     .spyOn(Utils, 'isValidAddress')
-    .mockResolvedValue({ isValid: true, shieldedOnlyUA: '' });
+    .mockResolvedValue({ isValid: true, shieldedOnlyUA: '', reach: 'payable' });
   spendableMock.mockResolvedValue(JSON.stringify({ spendable_balance: 0 }));
   (RPCModule.statusSyncInfo as jest.Mock).mockResolvedValue(
     JSON.stringify({
@@ -146,7 +150,7 @@ test('Tests that the maximum keeps the spendable balance when zingolib reads 0 w
 test('Tests that the maximum reads 0 when zingolib reads 0 with nothing left to scan', async () => {
   jest
     .spyOn(Utils, 'isValidAddress')
-    .mockResolvedValue({ isValid: true, shieldedOnlyUA: '' });
+    .mockResolvedValue({ isValid: true, shieldedOnlyUA: '', reach: 'payable' });
   spendableMock.mockResolvedValue(JSON.stringify({ spendable_balance: 0 }));
   (RPCModule.statusSyncInfo as jest.Mock).mockResolvedValue(
     JSON.stringify({

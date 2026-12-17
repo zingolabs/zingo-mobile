@@ -7,66 +7,20 @@ const buy = SwapDirectionEnum.Inbound;
 const sell = SwapDirectionEnum.Outbound;
 
 describe('routeIsShielded', () => {
-  it('Tests that a Maya purchase from a long-memo chain lands shielded', () => {
-    expect(
-      routeIsShielded({
-        provider: maya,
-        direction: buy,
-        sellChain: 'ETH',
-        shieldedMemoOn: false,
-      }),
-    ).toBe(true);
-  });
-
-  it('Tests that a NEAR purchase lands shielded when paid from any chain', () => {
-    for (const sellChain of ['ETH', 'BTC']) {
+  it('Tests that a route lands shielded when NEAR carries it, in either direction', () => {
+    for (const direction of [buy, sell]) {
       expect(
-        routeIsShielded({
-          provider: SwapKitProviderEnum.Near,
-          direction: buy,
-          sellChain,
-          shieldedMemoOn: false,
-        }),
+        routeIsShielded({ provider: SwapKitProviderEnum.Near, direction }),
       ).toBe(true);
     }
   });
 
-  it('Tests that a purchase is not shielded when Maya is paid with BTC or DASH, or through THORChain', () => {
-    for (const sellChain of ['BTC', 'DASH']) {
-      expect(
-        routeIsShielded({
-          provider: maya,
-          direction: buy,
-          sellChain,
-          shieldedMemoOn: true,
-        }),
-      ).toBe(false);
+  it('Tests that a route keeps a transparent address when Maya or THORChain carries it, in either direction', () => {
+    for (const provider of [maya, SwapKitProviderEnum.ThorchainStreaming]) {
+      for (const direction of [buy, sell]) {
+        expect(routeIsShielded({ provider, direction })).toBe(false);
+      }
     }
-    expect(
-      routeIsShielded({
-        provider: SwapKitProviderEnum.ThorchainStreaming,
-        direction: buy,
-        sellChain: 'ETH',
-        shieldedMemoOn: true,
-      }),
-    ).toBe(false);
-  });
-
-  it('Tests that a Maya sale refunds shielded only while Maya takes a shielded memo', () => {
-    const sale = { provider: maya, direction: sell, sellChain: 'ZEC' };
-    expect(routeIsShielded({ ...sale, shieldedMemoOn: true })).toBe(true);
-    expect(routeIsShielded({ ...sale, shieldedMemoOn: false })).toBe(false);
-  });
-
-  it('Tests that a NEAR sale refunds shielded whatever mayanode says', () => {
-    expect(
-      routeIsShielded({
-        provider: SwapKitProviderEnum.Near,
-        direction: sell,
-        sellChain: 'ZEC',
-        shieldedMemoOn: false,
-      }),
-    ).toBe(true);
   });
 });
 

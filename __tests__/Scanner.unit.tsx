@@ -51,9 +51,11 @@ const scan = async (value: string) => {
 afterEach(() => jest.clearAllMocks());
 
 test('Tests that a code the scan kind refuses says so, keeps the camera looking, and delivers nothing', async () => {
-  const isValid = jest
-    .spyOn(Utils, 'isValidAddress')
-    .mockResolvedValue({ isValid: false, shieldedOnlyUA: '' });
+  const isValid = jest.spyOn(Utils, 'isValidAddress').mockResolvedValue({
+    isValid: false,
+    shieldedOnlyUA: '',
+    reach: 'payable',
+  });
   const onCode = jest.fn();
   mount({ kind: 'zcash', chain: ChainNameEnum.mainChainName }, onCode);
   expect(screen.getByText('hint')).toBeTruthy();
@@ -83,6 +85,7 @@ test('Tests that a Zcash scan accepts a payment URI', async () => {
   jest.spyOn(Utils, 'isValidAddress').mockImplementation(async value => ({
     isValid: value === 'u1valid',
     shieldedOnlyUA: '',
+    reach: 'payable' as const,
   }));
   mount({ kind: 'zcash', chain: ChainNameEnum.mainChainName });
 
@@ -94,6 +97,7 @@ test('Tests that a Zcash scan accepts an address with trailing whitespace', asyn
   jest.spyOn(Utils, 'isValidAddress').mockImplementation(async value => ({
     isValid: value === 'u1valid',
     shieldedOnlyUA: '',
+    reach: 'payable' as const,
   }));
   mount({ kind: 'zcash', chain: ChainNameEnum.mainChainName });
 

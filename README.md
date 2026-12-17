@@ -43,7 +43,12 @@ zingodisclosure@proton.me
 - Unified, Sapling, Transparent and TEX addresses; a TEX send goes out as two transactions through a
   temporary transparent address. History shows the first as "TEX first step" and names the
   `tex1…` address as the recipient of the second
-- Shielded by default: new addresses are Ironwood unless another type is chosen
+- Shielded by default: new addresses are Ironwood unless Transparent is chosen
+- From NU8, Sapling takes no new payments. Send refuses a Sapling recipient, and a unified address
+  without Ironwood warns that the payment is public. A unified address with Ironwood and Sapling
+  says the funds go to Ironwood. Receive and the address book mark Sapling
+  addresses as legacy. The address book refuses new Sapling contacts. A saved one shows dimmed,
+  offers only Copy and Delete, and an info icon says why
 - Encrypted memos, with a byte counter
 - Shield the transparent balance from History or Pools
 - Any amount can be typed in the chosen fiat currency instead of ZEC (mainnet); what is sent is always
@@ -55,7 +60,8 @@ zingodisclosure@proton.me
 - History with filters (received, sent, shielded, failed, memos, swaps), and Messages for transfers
   carrying memos, each with its amount
 - Receive: every address grouped by pool, with tags, pins, ownership check and new addresses by type
-- Pools: the balance per pool (Ironwood, Orchard (legacy), Sapling, Transparent)
+- Pools: the balance per pool (Ironwood, Orchard (legacy), Sapling (legacy), Transparent); the legacy
+  pools show only when they hold funds
 - Financial Insight: activity over time and amounts per recipient; failed sends, which never left the wallet, are not counted
 
 **Servers**
@@ -115,8 +121,7 @@ zingodisclosure@proton.me
 - A Maya deposit is paid in one shielded transaction, with its memo in a 0 ZEC note to Maya's memo
   address, when Maya takes it; otherwise, and for THORChain, the memo rides in an OP_RETURN after a
   deshield. A deposit whose second transaction did not go out is finished by Try Again
-- A Maya purchase lands shielded, in Sapling, when its memo can carry a unified address, and a Maya
-  sale's refund comes back shielded
+- From NU8, Maya pays purchases and refunds to transparent addresses only
 - A NEAR purchase lands shielded, in Ironwood, from any chain, and a NEAR sale's refund goes to a new
   unified address
 - When SwapKit refuses the unified address, the swap goes ahead with the transparent one

@@ -33,6 +33,7 @@ describe('parseZcashURI — Issue H: failures carry no target', () => {
     mockIsValidAddress.mockResolvedValue({
       isValid: true,
       shieldedOnlyUA: '',
+      reach: 'payable' as const,
     });
   });
 
@@ -60,6 +61,7 @@ describe('parseZcashURI — Issue H: failures carry no target', () => {
     mockIsValidAddress.mockResolvedValue({
       isValid: false,
       shieldedOnlyUA: '',
+      reach: 'payable' as const,
     });
     const r = await parseZcashURI(`zcash:${INVALID_ADDR}`, mainnetServer);
     expect(r).toEqual({ kind: 'error', errorKey: 'uris.notvalid' });
@@ -70,6 +72,7 @@ describe('parseZcashURI — Issue H: failures carry no target', () => {
     mockIsValidAddress.mockResolvedValue({
       isValid: false,
       shieldedOnlyUA: '',
+      reach: 'payable' as const,
     });
     const r = await parseZcashURI(
       `zcash:?address=${INVALID_ADDR}`,
@@ -195,6 +198,7 @@ describe('parseZcashURI — requests with several payments', () => {
     mockIsValidAddress.mockResolvedValue({
       isValid: true,
       shieldedOnlyUA: '',
+      reach: 'payable' as const,
     });
   });
 

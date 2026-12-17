@@ -43,8 +43,12 @@ type RecipientFieldProps = {
   text: string;
   onChangeText: (text: string) => void;
   onClear: () => void;
-  /** 1 a valid address, 0 nothing to judge yet, -1 not an address, contact or name. */
+  /** 1 a valid address, 0 nothing to judge yet, -1 not an address, contact or name, -2 a Sapling address, -3 an address kind the wallet cannot pay. */
   valid: number;
+  /** The payment lands in the address's transparent receiver. */
+  publicReceiver: boolean;
+  /** A unified address whose Sapling receiver is passed over for Ironwood. */
+  legacyReceiver: boolean;
   focused: boolean;
   onFocus: () => void;
   onBlur: () => void;
@@ -79,6 +83,8 @@ export default function RecipientField({
   onChangeText,
   onClear,
   valid,
+  publicReceiver,
+  legacyReceiver,
   focused,
   onFocus,
   onBlur,
@@ -121,7 +127,7 @@ export default function RecipientField({
         </Text>
       </Pressable>
     ) : undefined;
-  const transparent = valid === 1 && /^t/i.test(text);
+  const transparent = valid === 1 && (publicReceiver || /^t/i.test(text));
   const searching = matches.length > 0 || lookup.kind !== 'none';
 
   /** A Zcash Name not in the book draws its avatar from the name. */
@@ -156,7 +162,7 @@ export default function RecipientField({
   );
 
   const footer =
-    valid !== 1 || token
+    valid !== 1
       ? undefined
       : transparent
         ? line(
@@ -170,23 +176,27 @@ export default function RecipientField({
               >
                 {t('send.to-public')}
               </Text>
-              {saveContact}
+              {!token && saveContact}
             </>,
           )
-        : line(
-            <CheckIcon size={iconSizeSm} color={colors.fgAccent} />,
-            <>
-              <Text
-                testID="send.address.check"
-                variant="bodySmall"
-                tone="muted"
-                style={{ flexShrink: 1 }}
-              >
-                {t(kindKey(text))}
-              </Text>
-              {saveContact}
-            </>,
-          );
+        : token && !legacyReceiver
+          ? undefined
+          : line(
+              <CheckIcon size={iconSizeSm} color={colors.fgAccent} />,
+              <>
+                <Text
+                  testID="send.address.check"
+                  variant="bodySmall"
+                  tone="muted"
+                  style={{ flexShrink: 1 }}
+                >
+                  {t(
+                    legacyReceiver ? 'send.to-legacy-receiver' : kindKey(text),
+                  )}
+                </Text>
+                {!token && saveContact}
+              </>,
+            );
 
   const tokenView = token ? (
     <View
@@ -286,7 +296,15 @@ export default function RecipientField({
         autoCorrect={false}
         mono={valid === 1}
         valid={valid === 1}
-        error={valid === -1 ? t('send.to-invalid') : undefined}
+        error={
+          valid === -1
+            ? t('send.to-invalid')
+            : valid === -2
+              ? t('send.to-sapling')
+              : valid === -3
+                ? t('send.to-unsupported')
+                : undefined
+        }
         onFocus={onFocus}
         onBlur={() => {
           setEditing(false);

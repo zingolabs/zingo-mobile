@@ -39,8 +39,6 @@ type RoutesSheetProps = {
   isShielded: (provider: SwapKitProviderEnum) => boolean;
   /** The note under the list about shielded routes, if any. */
   shieldedNote: ShieldedNoteType;
-  /** The coin a purchase is paid with, for the note that none is shielded. */
-  payCoin: string;
   /** Buying ZEC: the deposit is paid from another wallet, which may not add a memo. */
   paidFromOutside: boolean;
 };
@@ -61,7 +59,6 @@ const RoutesSheet = forwardRef<BottomSheetModal, RoutesSheetProps>(
       onSelect,
       isShielded,
       shieldedNote,
-      payCoin,
       paidFromOutside,
     },
     ref,
@@ -212,23 +209,13 @@ const RoutesSheet = forwardRef<BottomSheetModal, RoutesSheetProps>(
               <Banner
                 testID="swap.routes.shielded-note"
                 tone="info"
-                title={
-                  shieldedNote === 'none'
-                    ? (translate('swap.routes-no-shielded') as string).replace(
-                        '{coin}',
-                        payCoin,
-                      )
-                    : (
-                        translate(
-                          shieldedNote === 'refund'
-                            ? 'swap.routes-shielded-refund-note'
-                            : 'swap.routes-shielded-note',
-                        ) as string
-                      ).replace(
-                        '{tag}',
-                        translate('swap.routes-shielded') as string,
-                      )
-                }
+                title={(
+                  translate(
+                    shieldedNote === 'refund'
+                      ? 'swap.routes-shielded-refund-note'
+                      : 'swap.routes-shielded-note',
+                  ) as string
+                ).replace('{tag}', translate('swap.routes-shielded') as string)}
               />
             </View>
           )}

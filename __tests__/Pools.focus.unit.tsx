@@ -17,14 +17,14 @@ import { mockTotalBalance } from '../__mocks__/dataMocks/mockTotalBalance';
 import { Route } from '@app/AppState';
 import mockNavigation from '../__mocks__/dataMocks/mockNavigation';
 
-const renderPools = () =>
+const renderPools = (totalBalance = mockTotalBalance) =>
   render(
     <ContextAppLoadedProvider
       value={{
         ...defaultAppContextLoaded,
         translate: mockTranslate,
         info: mockInfo,
-        totalBalance: mockTotalBalance,
+        totalBalance,
       }}
     >
       <Pools
@@ -53,5 +53,24 @@ describe('Pools focus', () => {
     });
     fireEvent.press(screen.getByTestId('pools.bar.ironwood'));
     expect(picked('pools.ironwood')).toBe(true);
+  });
+
+  test('Tests that the Orchard and Sapling cards are hidden when their pools are empty', () => {
+    renderPools({
+      ...mockTotalBalance,
+      totalOrchardBalance: 0,
+      confirmedOrchardBalance: 0,
+      totalSaplingBalance: 0,
+      confirmedSaplingBalance: 0,
+    });
+    expect(screen.queryByTestId('pools.orchard')).toBeNull();
+    expect(screen.queryByTestId('pools.sapling')).toBeNull();
+    expect(screen.getByTestId('pools.ironwood')).toBeTruthy();
+  });
+
+  test('Tests that the Orchard and Sapling cards are shown when their pools hold funds', () => {
+    renderPools();
+    expect(screen.getByTestId('pools.orchard')).toBeTruthy();
+    expect(screen.getByTestId('pools.sapling')).toBeTruthy();
   });
 });
