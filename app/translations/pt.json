@@ -557,7 +557,7 @@
     "fiat-acc": "Campo de Valor {fiat}",
     "memo-acc": "Campo de MEMO",
     "sendall": "Enviar Tudo",
-    "sendall-message": "Você está prestes a enviar todo os fundos da sua carteira",
+    "sendall-message": "Você está prestes a enviar o valor máximo que sua carteira consegue enviar.",
     "confirm-memo": "Memo(s)",
     "duplicate-nullifier-error": "Seus fundos ainda estão sendo confirmados e provavelmente sincronizados. Você pode esperar até que os fundos sejam confirmados ou tentar enviar agora com um valor menor. A compilação da transação falhou!",
     "dust-error": "A quantia que você está tentando enviar para um endereço Transparente é muito pequena. A compilação da transação falhou!",
