@@ -1775,7 +1775,7 @@
     },
     "v3_1_1": {
       "nu8-title": "Compatibilidade NU8",
-      "nu8-body": "Suporte a NU8 e transações v6 para manter envios e sincronização ativos.",
+      "nu8-body": "Suporte a NU8 e transações v7 para manter envios e sincronização ativos.",
       "sapling_winddown-title": "Fim do Sapling",
       "sapling_winddown-body": "Bloqueia envios e novos contatos só Sapling, oculta a criação e marca legado.",
       "swaps_nu8-title": "Swaps na NU8",

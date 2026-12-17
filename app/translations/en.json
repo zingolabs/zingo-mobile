@@ -1775,7 +1775,7 @@
     },
     "v3_1_1": {
       "nu8-title": "NU8 Compatibility",
-      "nu8-body": "Adds NU8 support and v6 transactions so syncing and sends stay active.",
+      "nu8-body": "Adds NU8 support and v7 transactions so syncing and sends stay active.",
       "sapling_winddown-title": "Sapling Wind-Down",
       "sapling_winddown-body": "Blocks Sapling-only sends and new contacts, hides creation & tags legacy.",
       "swaps_nu8-title": "Swaps on NU8",
