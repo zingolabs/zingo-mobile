@@ -558,7 +558,7 @@
     "fiat-acc": "{fiat} Amount Field",
     "memo-acc": "Memo Field",
     "sendall": "Send All",
-    "sendall-message": "Your are about to send the entire amount in your wallet",
+    "sendall-message": "You're about to send the maximum amount your wallet is capable of sending.",
     "confirm-memo": "Memo(s)",
     "duplicate-nullifier-error": "Your funds are still confirming and probably syncing. You can wait until the funds are confirmed or you can try to send now with a lower amount. The Transaction build failed!",
     "dust-error": "The amount that you are trying to send to a Transparent address is really tiny. The Transaction build failed!",
