@@ -19,12 +19,13 @@ import com.facebook.react.bridge.WritableMap
  *
  * The module guarantees settlement. Every promise resolves: on the
  * prompt's own terminal callback, on the host's destruction or a context
- * reload (either takes the callback with it), when the prompt cannot
- * start, or at once when the call cannot attach. A ceremony carries its
- * own identity, so a callback arriving late settles its own waiters or
- * nothing at all, never the ceremony that replaced it. Concurrent calls
- * join the live ceremony and share its single answer instead of stacking
- * prompts or landing in a fail-open arm. The JS gate controller therefore
+ * reload (either takes the callback with it), or when the prompt cannot
+ * start. A call that comes while the activity cannot host a prompt waits
+ * for its next resume. A ceremony carries its own identity, so a callback
+ * arriving late settles its own waiters or nothing at all, never the
+ * ceremony that replaced it. Concurrent calls join the live ceremony and
+ * share its single answer instead of stacking prompts or landing in a
+ * fail-open arm. The JS gate controller therefore
  * needs no rejection path and no watchdog of its own.
  *
  * `declined` covers the endings the person chose, leaving the app while
@@ -117,7 +118,15 @@ class DeviceAuthModule(reactContext: ReactApplicationContext) :
         settle(ceremony, outcome, code)
     }
 
-    override fun onHostResume() {}
+    // A prompt asked for while the activity could not host one, raised at
+    // its next resume. Read and written on the UI thread only.
+    private var deferred: (() -> Unit)? = null
+
+    override fun onHostResume() {
+        val raise = deferred ?: return
+        deferred = null
+        raise()
+    }
 
     override fun onHostPause() {}
 
@@ -160,14 +169,6 @@ class DeviceAuthModule(reactContext: ReactApplicationContext) :
             promise.resolve(outcomeMap("unavailable", "empty-title"))
             return
         }
-        val activity =
-            reactApplicationContext.currentActivity as? FragmentActivity
-        if (activity == null) {
-            // The person left before the prompt could attach; that is an
-            // answer, not a broken gate.
-            promise.resolve(outcomeMap("declined", "no-resumed-activity"))
-            return
-        }
         // A second call must never cancel a live prompt, and must never
         // fail the shutter open behind one: it joins, and shares the
         // answer the person is about to give. Only the caller that opens
@@ -184,50 +185,57 @@ class DeviceAuthModule(reactContext: ReactApplicationContext) :
                 }
             }
         } ?: return
-        UiThreadUtil.runOnUiThread {
-            try {
-                // BiometricPrompt.authenticate() logs and returns without
-                // showing anything, and without ever calling back, once the
-                // host FragmentManager has saved its state. RN clears
-                // currentActivity only in onHostDestroy, so the guard above
-                // still passes while the activity is merely stopped.
-                if (activity.supportFragmentManager.isStateSaved) {
-                    settle(ceremony, "declined", "state-saved")
-                    return@runOnUiThread
-                }
-                val callback = object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(
-                        result: BiometricPrompt.AuthenticationResult,
-                    ) {
-                        settle(ceremony, "authenticated", "")
-                    }
+        UiThreadUtil.runOnUiThread { raise(ceremony, title) }
+    }
 
-                    override fun onAuthenticationError(
-                        errorCode: Int,
-                        errString: CharSequence,
-                    ) {
-                        settle(
-                            ceremony,
-                            if (errorCode in declinedCodes) "declined"
-                            else "unavailable",
-                            errorCode.toString(),
-                        )
-                    }
-                    // onAuthenticationFailed is per-attempt; the prompt keeps
-                    // running and delivers a terminal callback later.
+    /** Raises the prompt of `ceremony` on the UI thread, or holds it for the next resume while the activity cannot host it. */
+    private fun raise(ceremony: Ceremony, title: String) {
+        if (ceremony.settled) {
+            return
+        }
+        val activity =
+            reactApplicationContext.currentActivity as? FragmentActivity
+        // BiometricPrompt.authenticate() logs and returns without showing
+        // anything, and without ever calling back, once the host
+        // FragmentManager has saved its state. RN clears currentActivity
+        // only in onHostDestroy, so a stopped activity is still current.
+        if (activity == null || activity.supportFragmentManager.isStateSaved) {
+            deferred = { raise(ceremony, title) }
+            return
+        }
+        try {
+            val callback = object : BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(
+                    result: BiometricPrompt.AuthenticationResult,
+                ) {
+                    settle(ceremony, "authenticated", "")
                 }
-                val info = BiometricPrompt.PromptInfo.Builder()
-                    .setTitle(title)
-                    .setAllowedAuthenticators(allowedAuthenticators)
-                    .build()
-                BiometricPrompt(
-                    activity,
-                    ContextCompat.getMainExecutor(activity),
-                    callback,
-                ).authenticate(info)
-            } catch (e: Exception) {
-                settle(ceremony, "unavailable", e.javaClass.simpleName)
+
+                override fun onAuthenticationError(
+                    errorCode: Int,
+                    errString: CharSequence,
+                ) {
+                    settle(
+                        ceremony,
+                        if (errorCode in declinedCodes) "declined"
+                        else "unavailable",
+                        errorCode.toString(),
+                    )
+                }
+                // onAuthenticationFailed is per-attempt; the prompt keeps
+                // running and delivers a terminal callback later.
             }
+            val info = BiometricPrompt.PromptInfo.Builder()
+                .setTitle(title)
+                .setAllowedAuthenticators(allowedAuthenticators)
+                .build()
+            BiometricPrompt(
+                activity,
+                ContextCompat.getMainExecutor(activity),
+                callback,
+            ).authenticate(info)
+        } catch (e: Exception) {
+            settle(ceremony, "unavailable", e.javaClass.simpleName)
         }
     }
 }
