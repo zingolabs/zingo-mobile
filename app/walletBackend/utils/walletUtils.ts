@@ -285,12 +285,7 @@ export async function sendPreview(
   return callFfi(RPCModule.previewSendProcess(proposeJson));
 }
 
-// The same read for a MAX send. The amount `getSpendableBalanceWithAddress`
-// reports is sized by zingolib's send-max proposal, which an ordinary send
-// request can be refused for, so the whole balance is read (and sent) this
-// way. The success value is raw JSON (parseable as RPCSendProposeType) and
-// carries `amount`: what the recipient really receives, for the caller to
-// show. `memo` is '' when none.
+/** The fee read of a MAX send, whose `amount` is what one transaction pays the recipient. */
 export async function sendAllPreview(
   address: string,
   memo: string,

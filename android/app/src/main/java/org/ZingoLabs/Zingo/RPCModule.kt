@@ -1198,9 +1198,9 @@ class RPCModule internal constructor(private val reactContext: ReactApplicationC
 
     @ReactMethod
     fun sendAllProcess(address: String, memo: String, promise: Promise) {
-        FfiOutcome.settling(promise, "send_all") {
+        FfiOutcome.settling(promise, "send_all_shielded_funds") {
             uniffi.zingo.initLogging()
-            uniffi.zingo.sendAll(address = address, memo = memo)
+            uniffi.zingo.sendAllShieldedFunds(address = address, memo = memo)
         }
     }
 
@@ -1232,9 +1232,9 @@ class RPCModule internal constructor(private val reactContext: ReactApplicationC
     /** `sendAllProcess`'s answer without storing a proposal or pausing sync. */
     @ReactMethod
     fun previewSendAllProcess(address: String, memo: String, promise: Promise) {
-        FfiOutcome.settling(promise, "preview_send_all") {
+        FfiOutcome.settling(promise, "preview_send_all_shielded_funds") {
             uniffi.zingo.initLogging()
-            uniffi.zingo.previewSendAll(address = address, memo = memo)
+            uniffi.zingo.previewSendAllShieldedFunds(address = address, memo = memo)
         }
     }
 
