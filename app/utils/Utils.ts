@@ -365,7 +365,8 @@ export default class Utils {
     return { isValid, shieldedOnlyUA, reach: recipientReach(resultJSON) };
   }
 
-  static async isValidOrchardOrSaplingAddress(
+  /** Whether the address is paid on an Orchard receiver, the only one a memo reaches. */
+  static async takesMemo(
     address: string,
     serverChainName: string,
   ): Promise<boolean> {
@@ -382,8 +383,10 @@ export default class Utils {
 
     return (
       resultJSON.status === RPCParseAddressStatusEnum.successAddressParse &&
-      resultJSON.address_kind !== RPCAddressKindEnum.transparentAddressKind &&
-      resultJSON.address_kind !== RPCAddressKindEnum.texAddressKind &&
+      resultJSON.address_kind === RPCAddressKindEnum.unifiedAddressKind &&
+      !!resultJSON.receivers_available?.includes(
+        RPCReceiversEnum.orchardRPCReceiver,
+      ) &&
       resultJSON.chain_name === serverChainName
     );
   }

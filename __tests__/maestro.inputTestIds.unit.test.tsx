@@ -86,7 +86,7 @@ describe('Maestro reaches each typed field on iOS', () => {
       shieldedOnlyUA: '',
       reach: 'payable',
     });
-    jest.spyOn(Utils, 'isValidOrchardOrSaplingAddress').mockResolvedValue(true);
+    jest.spyOn(Utils, 'takesMemo').mockResolvedValue(true);
     const state = loadedState();
     state.valueTransfers = mockValueTransfers;
     state.addresses = mockAddresses;
