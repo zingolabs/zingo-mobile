@@ -73,8 +73,8 @@ const NewAddress: React.FunctionComponent<NewAddressProps> = ({
         : await createNewTransparentAddress();
       if (!result.ok) {
         addLastSnackbar(
-          t('receive.transparent.new-error'),
-          SnackbarDurationEnum.short,
+          t('receive.new-error').replace('{error}', result.error.message),
+          SnackbarDurationEnum.longer,
         );
       } else if (label.trim()) {
         const parsed: RPCUnifiedAddressType | RPCTransparentAddressType =

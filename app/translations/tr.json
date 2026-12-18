@@ -682,8 +682,7 @@
         "title": "Gizlilik uyarısı",
         "description": "Şeffaf adresleri görüntülüyorsunuz. Bu adresler, işlem ayrıntılarınızı herkese açık olarak ifşa eder.",
         "button": "Korumalı Adreslere Geç (Önerilir)"
-      },
-      "new-error": "Şeffaf adres oluşturulamadı. En son oluşturulan şeffaf adres henüz herhangi bir fon almadı."
+      }
     },
     "verification-success": "Bu adres bu cüzdana ait. Güvenle alım yapabilirsiniz.",
     "verification-failure": "Bu adres bu cüzdandan değil. Alım için kullanmayın.",
@@ -700,6 +699,7 @@
     "new-title": "Yeni adres",
     "new-sub": "Ödemeler ilişkilendirilemesin diye her kişi için farklı bir adres kullanın.",
     "new-type": "Tür",
+    "new-error": "Adres oluşturulmadı. {error}",
     "new-ironwood-sub": "Önerilen. En yeni korumalı havuz.",
     "new-transparent-sub": "Herkese açık. Yalnızca bunu isteyen borsalar için.",
     "best": "En iyi",
