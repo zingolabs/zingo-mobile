@@ -685,8 +685,7 @@
         "title": "Aviso de Privacidade",
         "description": "Você está visualizando endereços transparentes. Eles expõem publicamente os detalhes das suas transações.",
         "button": "Mudar para Endereços Blindados (Recomendado)"
-      },
-      "new-error": "Falha na geração de endereço transparente. O último endereço transparente não recebeu fundos."
+      }
     },
     "verification-success": "Este endereço é desta carteira. Pode receber nele com segurança.",
     "verification-failure": "Este endereço não é desta carteira. Não o use para receber.",
@@ -703,6 +702,7 @@
     "new-title": "Novo endereço",
     "new-sub": "Use um endereço diferente para cada pessoa, assim os pagamentos não podem ser ligados.",
     "new-type": "Tipo",
+    "new-error": "O endereço não foi criado. {error}",
     "new-ironwood-sub": "Recomendado. O pool protegido mais novo.",
     "new-transparent-sub": "Público. Só para corretoras que exigem.",
     "best": "Melhor",

@@ -685,8 +685,7 @@
         "title": "Privacy Warning",
         "description": "You're viewing transparent addresses. These expose your transaction details publicly.",
         "button": "Switch to Shielded Addresses (Recommended)"
-      },
-      "new-error": "Transparent address generation failed. Latest transparent address has not received funds."
+      }
     },
     "verification-success": "This address belongs to this wallet. It’s safe to receive here.",
     "verification-failure": "This address isn’t from this wallet. Don’t use it to receive.",
@@ -703,6 +702,7 @@
     "new-title": "New address",
     "new-sub": "Use a different address for each person so payments can’t be linked.",
     "new-type": "Type",
+    "new-error": "The address was not created. {error}",
     "new-ironwood-sub": "Recommended. The newest shielded pool.",
     "new-transparent-sub": "Public. Only for exchanges that need it.",
     "best": "Best",
