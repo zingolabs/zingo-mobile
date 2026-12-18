@@ -245,7 +245,7 @@ describe('mixnet journal store', () => {
     expect(screen.getByTestId('journal').props.children).toBe('');
     act(() => {
       mixnetJournal.note('retry', 'first');
-      mixnetJournal.note('draw', 'second');
+      mixnetJournal.note('status', 'second');
     });
     expect(screen.getByTestId('journal').props.children).toBe('first,second');
   });

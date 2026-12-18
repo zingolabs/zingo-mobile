@@ -27,10 +27,7 @@ import {
   subscribeJournal,
 } from '@app/walletBackend/modules/MixnetJournal';
 import { useNowMs } from '@app/hooks/useNowMs';
-import {
-  getMixnetBootstrapDetail,
-  getMixnetStatus,
-} from '@app/walletBackend/utils/mixnetUtils';
+import { getMixnetStatus } from '@app/walletBackend/utils/mixnetUtils';
 import { viewPhase } from '@app/walletBackend/transforms/mixnetView';
 import {
   MixnetDirectProbe,
@@ -150,16 +147,11 @@ const MixnetDoctor: React.FunctionComponent<MixnetDoctorProps> = ({
     const statusStart = Date.now();
     const status = await getMixnetStatus();
     const statusMillis = Date.now() - statusStart;
-    const detailStart = Date.now();
-    const detail = await getMixnetBootstrapDetail();
-    const detailMillis = Date.now() - detailStart;
     setRun({
       serverUri: server.kind === 'remote' ? server.uri : 'offline',
       chainName: server.chainName,
       status,
       statusMillis,
-      detail,
-      detailMillis,
       direct: NOT_RUN,
     });
   }, [server]);

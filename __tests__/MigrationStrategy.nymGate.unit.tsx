@@ -89,27 +89,18 @@ describe('deriveNymGateState', () => {
     ];
     const views = [false, true].flatMap(reconnecting => [
       ...indicators.map(indicator =>
-        deriveMixnetView(
-          {
-            kind: 'status',
-            indicator,
-            socks5Addr:
-              indicator === RPCMixnetIndicatorEnum.ready
-                ? '127.0.0.1:1080'
-                : null,
-          },
-          null,
+        deriveMixnetView({
+          kind: 'status',
+          indicator,
+          detail: null,
           reconnecting,
-        ),
+          indexer: null,
+        }),
       ),
-      deriveMixnetView(
-        {
-          kind: 'failure',
-          failure: { reason: 'unrecognizedIndicator', claimed: 'off' },
-        },
-        null,
-        reconnecting,
-      ),
+      deriveMixnetView({
+        kind: 'failure',
+        failure: { reason: 'unrecognizedIndicator', claimed: 'off' },
+      }),
     ]);
 
     for (const enabling of [false, true]) {

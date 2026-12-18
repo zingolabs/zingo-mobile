@@ -1,14 +1,7 @@
 import { filter, takeRight } from 'lodash';
 
 export type MixnetJournalKind =
-  | 'draw'
-  | 'bound'
-  | 'refused'
-  | 'status'
-  | 'redraw'
-  | 'retry'
-  | 'offline'
-  | 'proxy-death';
+  'refused' | 'status' | 'retry' | 'restart' | 'offline';
 
 export type MixnetJournalEntry = {
   readonly atMillis: number;
@@ -21,15 +14,7 @@ export const MIXNET_JOURNAL_LIMIT = 1000;
 
 const LOSS_WINDOW_MILLIS = 10 * 60 * 1000;
 
-/**
- * What happened to the transport this session, read by the Mixnet Doctor.
- *
- * The evidence does not wait for anyone: the causes used to go to a system log
- * that rotates within minutes, and by the time the screen is opened the backoff
- * has replaced the proxy that gave them. Held in memory only, because it is a
- * record of when this wallet was active, and it reaches a disk only if the user
- * pastes the report somewhere.
- */
+/** The Nym client's status changes this session, held in memory for the Mixnet Doctor. */
 export class MixnetJournal {
   private entries: readonly MixnetJournalEntry[] = [];
   private listeners = new Set<() => void>();
@@ -87,9 +72,4 @@ export function listJournal(): readonly MixnetJournalEntry[] {
 
 export function subscribeJournal(listener: () => void): () => void {
   return mixnetJournal.subscribe(listener);
-}
-
-/** Exit identities run to a hundred characters; the start tells them apart. */
-export function shortExit(exit: string): string {
-  return exit.length > 12 ? `${exit.slice(0, 12)}…` : exit;
 }

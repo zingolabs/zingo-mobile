@@ -30,7 +30,6 @@ const price = getZecPrice as jest.MockedFunction<typeof getZecPrice>;
 const READY_VIEW: MixnetTransportView = {
   kind: 'transport',
   statusKey: 'mixnet.status.ready',
-  socks5Addr: '127.0.0.1:1080',
   narration: null,
   sendBlocked: false,
   recovery: 'none',
@@ -39,7 +38,6 @@ const READY_VIEW: MixnetTransportView = {
 const DIED_VIEW: MixnetTransportView = {
   kind: 'transport',
   statusKey: 'mixnet.status.died',
-  socks5Addr: null,
   narration: null,
   sendBlocked: true,
   recovery: 'reenable',

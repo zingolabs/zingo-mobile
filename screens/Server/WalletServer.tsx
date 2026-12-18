@@ -154,8 +154,7 @@ const WalletServer: React.FC<WalletServerProps> = ({ navigation, route }) => {
         return;
       }
       const list =
-        lists[chain] ??
-        (await otherServersFor(translate, chain, online, 'mixnet'));
+        lists[chain] ?? (await otherServersFor(translate, chain, online));
       if (!mounted.current) {
         return;
       }

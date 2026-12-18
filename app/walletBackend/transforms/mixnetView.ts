@@ -1,5 +1,5 @@
 import { RPCMixnetIndicatorEnum } from '@app/walletBackend/enums/RPCMixnetIndicatorEnum';
-import { MixnetDetailReport, MixnetStatusReport } from './mixnetTransform';
+import { MixnetStatusReport } from './mixnetTransform';
 
 export type MixnetRecoveryAction = 'none' | 'wait' | 'reenable';
 
@@ -17,7 +17,6 @@ export const MIXNET_STATUS_KEYS: readonly MixnetStatusKey[] = [
 export type MixnetTransportView = {
   readonly kind: 'transport';
   readonly statusKey: MixnetStatusKey;
-  readonly socks5Addr: string | null;
   readonly narration: string | null;
   readonly sendBlocked: boolean;
   readonly recovery: MixnetRecoveryAction;
@@ -31,7 +30,6 @@ export const ABSENT_MIXNET_VIEW: MixnetView = { kind: 'absent' };
 export const INITIAL_MIXNET_VIEW: MixnetTransportView = {
   kind: 'transport',
   statusKey: 'mixnet.status.bootstrapping',
-  socks5Addr: null,
   narration: null,
   sendBlocked: true,
   recovery: 'wait',
@@ -41,32 +39,24 @@ export const INITIAL_MIXNET_VIEW: MixnetTransportView = {
 // A failure report blocks sending like `bootstrapping` and `died` do.
 export function deriveMixnetView(
   status: MixnetStatusReport,
-  detail: MixnetDetailReport | null,
-  reconnecting: boolean = false,
 ): MixnetTransportView {
-  const narration =
-    detail !== null && detail.kind === 'detail' && detail.detail !== ''
-      ? detail.detail
-      : null;
-
   if (status.kind === 'failure') {
     return {
       kind: 'transport',
       statusKey: 'mixnet.status.unknown',
-      socks5Addr: null,
       narration: null,
       sendBlocked: true,
       recovery: 'reenable',
-      reconnecting,
+      reconnecting: false,
     };
   }
 
+  const { detail: narration, reconnecting } = status;
   switch (status.indicator) {
     case RPCMixnetIndicatorEnum.bootstrapping:
       return {
         kind: 'transport',
         statusKey: 'mixnet.status.bootstrapping',
-        socks5Addr: null,
         narration,
         sendBlocked: true,
         recovery: 'wait',
@@ -76,7 +66,6 @@ export function deriveMixnetView(
       return {
         kind: 'transport',
         statusKey: 'mixnet.status.ready',
-        socks5Addr: status.socks5Addr,
         narration: null,
         sendBlocked: false,
         recovery: 'none',
@@ -88,7 +77,6 @@ export function deriveMixnetView(
       return {
         kind: 'transport',
         statusKey: 'mixnet.status.off',
-        socks5Addr: null,
         narration: null,
         sendBlocked: true,
         recovery: 'none',
@@ -98,7 +86,6 @@ export function deriveMixnetView(
       return {
         kind: 'transport',
         statusKey: 'mixnet.status.died',
-        socks5Addr: null,
         narration: null,
         sendBlocked: true,
         recovery: 'reenable',

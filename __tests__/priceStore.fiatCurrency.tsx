@@ -28,7 +28,6 @@ const fiat = fetchFiatPrice as jest.MockedFunction<typeof fetchFiatPrice>;
 const READY_VIEW: MixnetTransportView = {
   kind: 'transport',
   statusKey: 'mixnet.status.ready',
-  socks5Addr: '127.0.0.1:1080',
   narration: null,
   sendBlocked: false,
   recovery: 'none',

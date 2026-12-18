@@ -1,10 +1,10 @@
-export function mixnetStatusPayload(
-  indicator: string,
-  socks5Addr?: string,
+/** The native network status JSON for a Nym client in `state`, beside a fast indexer link. */
+export function networkStatusPayload(
+  state: string,
+  reconnect: { attempt: number; cause: string } | undefined = undefined,
 ): string {
-  return JSON.stringify(
-    socks5Addr === undefined
-      ? { mixnet_indicator: indicator }
-      : { mixnet_indicator: indicator, socks5_addr: socks5Addr },
-  );
+  return JSON.stringify({
+    indexer: { status: 'fast', label: 'Fast', severity: 'good' },
+    nym: { state, ...reconnect },
+  });
 }
