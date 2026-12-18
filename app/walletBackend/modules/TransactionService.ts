@@ -50,12 +50,7 @@ export class TransactionService {
     return this.inSend;
   }
 
-  // `sendAll` routes the propose phase through the native `sendAllProcess`
-  // (zingolib's `propose_send_all`) instead of `sendProcess`. The amount the
-  // Send screen shows as the maximum is sized by a send-max proposal, and an
-  // ordinary send request for it can be refused by the input selector, so the
-  // whole balance only goes out this way. The confirm phase is the same for
-  // both: the proposal is already stored.
+  /** Proposes a MAX amount through `sendAllProcess`, which an ordinary send can refuse. A send-all leaves behind the notes that do not fit one transaction. */
   async sendTransaction(
     sendJson: Array<SendJsonToTypeType>,
     sendAll: boolean = false,
