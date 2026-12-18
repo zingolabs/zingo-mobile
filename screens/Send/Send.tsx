@@ -695,10 +695,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
       address: string,
       serverChainName: string,
     ): Promise<boolean> => {
-      return await Utils.isValidOrchardOrSaplingAddress(
-        address,
-        serverChainName,
-      );
+      return await Utils.takesMemo(address, serverChainName);
     };
 
     let cancelled = false;
