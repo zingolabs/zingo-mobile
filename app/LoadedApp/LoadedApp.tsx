@@ -2,6 +2,7 @@ import React, { Component, useState, useMemo, useEffect } from 'react';
 import {
   I18nManager,
   AppState,
+  Modal,
   NativeEventSubscription,
   Platform,
   StyleSheet,
@@ -81,6 +82,7 @@ import {
   AddressBookFileClassObsolete,
   LaunchingModeEnum,
   BlockExplorerEnum,
+  BiometricGateOutcome,
   SnackbarDurationEnum,
   SnackbarActionType,
 } from '@app/AppState';
@@ -122,9 +124,10 @@ import {
 } from '@app/services/addressTags';
 import {
   GateAnswer,
+  askGate,
   enactGateAnswer,
+  foregroundGateEnabled,
   resolveTriggerGate,
-  withinForegroundGrace,
 } from '@app/services/gateController';
 import ShowAddressAlertAsync from '@app/services/showAddressAlertAsync';
 
@@ -738,6 +741,7 @@ type LoadedAppClassProps = {
 type LoadedAppClassState = AppStateLoaded &
   AppContextLoaded & {
     flipHidden: boolean;
+    gate: BiometricGateOutcome;
   };
 
 export class LoadedAppClass extends Component<
@@ -848,6 +852,7 @@ export class LoadedAppClass extends Component<
       flipToHide: props.flipToHide,
       setFlipToHideOption: this.setFlipToHideOption,
       flipHidden: false,
+      gate: { kind: 'passed' },
       seedBackedUp: props.seedBackedUp,
       seedBackedUpAt: props.seedBackedUpAt,
       setSeedBackedUp: this.setSeedBackedUp,
@@ -1158,8 +1163,8 @@ export class LoadedAppClass extends Component<
   deliverLink = async () => {
     const url = this.props.pendingLink;
     // Until the mount has cleared Send, a link would be wiped with it; the
-    // mount takes it once it is done.
-    if (!url || !this.linkReady) {
+    // mount takes it once it is done. A locked wallet takes it at the unlock.
+    if (!url || !this.linkReady || this.state.gate.kind === 'declined') {
       return;
     }
     this.props.clearLink();
@@ -1196,23 +1201,56 @@ export class LoadedAppClass extends Component<
     this.leftAt = undefined;
     const foregroundGate: GateAnswer = await resolveTriggerGate(
       undefined,
-      this.state.biometrics && !withinForegroundGrace(leftAt, Date.now()),
+      foregroundGateEnabled(
+        this.state.biometrics,
+        this.state.gate.kind === 'declined',
+        leftAt,
+        Date.now(),
+      ),
       { translate: this.state.translate },
     );
+    if (this.enactForegroundGate(foregroundGate)) {
+      await this.resumeForeground();
+    }
+  };
+
+  /** Locks Home under the lock screen on a decline, and reports whether the wallet may resume. */
+  enactForegroundGate = (answer: GateAnswer): boolean => {
     const proceed = enactGateAnswer(
-      foregroundGate,
+      answer,
       {
-        // The narrowed answer is the gate outcome, whole; the locked
-        // screen never reads mutable module state.
-        lock: declined =>
-          this.navigateToLoadingApp({ kind: 'locked', gate: declined }),
+        // The narrowed answer is the gate outcome, whole; the lock screen
+        // never reads mutable module state.
+        lock: declined => this.setState({ gate: declined }),
         notice: this.addLastSnackbar,
       },
       this.state.translate,
     );
-    if (!proceed) {
+    if (proceed) {
+      this.setState({ gate: { kind: 'passed' } });
+    }
+    return proceed;
+  };
+
+  /** Asks the device again from the lock screen, the wallet still open below it. */
+  unlock = async () => {
+    if (this.foregroundGateBusy) {
       return;
     }
+    this.foregroundGateBusy = true;
+    try {
+      const answer = await askGate({ translate: this.state.translate });
+      if (this.enactForegroundGate(answer)) {
+        await this.resumeForeground();
+        this.deliverLink();
+      }
+    } finally {
+      this.foregroundGateBusy = false;
+    }
+  };
+
+  /** Restarts the wallet's work after a return through an open gate. */
+  resumeForeground = async () => {
     // The gate is open: this, never the raw AppState event, is when a
     // real return may emit price traffic.
     priceFetcherStore.foregroundReturned();
@@ -2788,6 +2826,20 @@ export class LoadedAppClass extends Component<
             </GestureHandlerRootView>
           </SwapServiceProvider>
         </ContextAppLoadedProvider>
+        <Modal
+          visible={this.state.gate.kind === 'declined'}
+          transparent={false}
+          animationType="none"
+          statusBarTranslucent
+          onRequestClose={() => {}}
+        >
+          <Launching
+            translate={this.state.translate}
+            firstLaunchingMessage={LaunchingModeEnum.opening}
+            biometricGate={this.state.gate}
+            tryAgain={this.unlock}
+          />
+        </Modal>
         {Platform.OS === GlobalConst.platformOSios ? (
           /** Modal by default, the overlay hides the app below it from VoiceOver. */
           <FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>
