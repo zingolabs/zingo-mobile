@@ -49,6 +49,8 @@ zingodisclosure@proton.me
   says the funds go to Ironwood. Receive and the address book mark Sapling
   addresses as legacy. The address book refuses new Sapling contacts. A saved one shows dimmed,
   offers only Copy and Delete, and an info icon says why
+- Max sends what fits one transaction. A wallet with more notes keeps the rest, which a later send
+  can move
 - Encrypted memos, with a byte counter
 - Shield the transparent balance from History or Pools
 - Any amount can be typed in the chosen fiat currency instead of ZEC (mainnet); what is sent is always

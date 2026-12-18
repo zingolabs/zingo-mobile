@@ -1752,7 +1752,7 @@ class RPCModule: NSObject {
   func sendAllProcess(_ address: String, memo: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
       DispatchQueue.global(qos: .userInitiated).async {
         FfiOutcome.of {
-          try sendAll(address: address, memo: memo)
+          try sendAllShieldedFunds(address: address, memo: memo)
         }.settle(resolve: resolve, reject: reject)
       }
   }
@@ -1790,7 +1790,7 @@ class RPCModule: NSObject {
   func previewSendAllProcess(_ address: String, memo: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
       DispatchQueue.global(qos: .userInitiated).async {
         FfiOutcome.of {
-          try previewSendAll(address: address, memo: memo)
+          try previewSendAllShieldedFunds(address: address, memo: memo)
         }.settle(resolve: resolve, reject: reject)
       }
   }
