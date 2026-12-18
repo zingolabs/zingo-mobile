@@ -58,6 +58,22 @@ const serverUris = (
       latency: null,
       obsolete: false,
     },
+    {
+      uri: 'https://zero.zec.rocks:443',
+      region: '',
+      chainName: ChainNameEnum.mainChainName,
+      default: false,
+      latency: null,
+      obsolete: false,
+    },
+    {
+      uri: 'https://shield.fastz.cash:443',
+      region: '',
+      chainName: ChainNameEnum.mainChainName,
+      default: false,
+      latency: null,
+      obsolete: false,
+    },
     // obsolete servers
     {
       uri: 'https://lwd1.zcash-infra.com:9067',
