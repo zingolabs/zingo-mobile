@@ -1,5 +1,6 @@
 package org.ZingoLabs.Zingo
 
+import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
@@ -45,14 +46,21 @@ class DeviceAuthModule(reactContext: ReactApplicationContext) :
         return "DeviceAuth"
     }
 
-    // BIOMETRIC_STRONG, not WEAK. react-native-keychain gates the same
-    // secrets on Class 3 and binds its keys to AUTH_BIOMETRIC_STRONG (the
-    // profile keychainOptions.ts centralises), so a shutter admitting a
-    // Class 2 face unlock would accept, over this data, the same person
-    // the keychain refuses.
+    // BIOMETRIC_STRONG with the device credential, except on Android 9
+    // and 10, where androidx.biometric refuses that pair as unsupported
+    // and the shutter would fail open on every device. There the weak
+    // class, which those releases do not tell apart from the strong one
+    // for a fingerprint, takes its place.
     private val allowedAuthenticators =
-        BiometricManager.Authenticators.BIOMETRIC_STRONG or
-            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.P ||
+            Build.VERSION.SDK_INT == Build.VERSION_CODES.Q
+        ) {
+            BiometricManager.Authenticators.BIOMETRIC_WEAK or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        } else {
+            BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                BiometricManager.Authenticators.DEVICE_CREDENTIAL
+        }
 
     private val declinedCodes = setOf(
         BiometricPrompt.ERROR_TIMEOUT,
