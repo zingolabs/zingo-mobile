@@ -171,9 +171,9 @@ zingodisclosure@proton.me
   A fresh install starts in the device region's currency, and an existing one keeps USD until changed
 - Block explorer for transactions and addresses (ZcashExplorer, ZecBlock, ZecBlock Private, ShieldedScan,
   ZExplorer or none)
-- Device authentication (biometrics or the device PIN) to open the app, and again before a send, a swap
-  deposit, the seed or the viewing key, importing or deleting a wallet, and turning it off. A return
-  after a minute away asks again, with the lock screen over the open wallet
+- Device authentication (biometrics or the device PIN, Android 9 and 10 included) to open the app, and again
+  before a send, a swap deposit, the seed or the viewing key, importing or deleting a wallet, and turning it off.
+  A return after a minute away asks again, with the lock screen over the open wallet
 - Support email with redacted diagnostics
 
 ## Building The App
