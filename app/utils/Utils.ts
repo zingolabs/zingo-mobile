@@ -42,7 +42,47 @@ export type RecipientReach =
   | 'ironwoodOverSapling'
   | 'saplingPoolClosed'
   | 'transparentOnly'
+  | 'expired'
   | 'unsupported';
+
+/** The chain tip and the clock an address expiry is checked against. */
+export type ExpiryCheck = { readonly height: number; readonly seconds: number };
+
+/** Whether the address carries a ZIP 316 expiry that the tip or the clock has passed. */
+export function addressExpired(
+  parsed: RPCParseAddressType,
+  now: ExpiryCheck,
+): boolean {
+  const { expiry_height, expiry_time } = parsed;
+  return (
+    (typeof expiry_height === 'number' &&
+      now.height > 0 &&
+      now.height >= expiry_height) ||
+    (typeof expiry_time === 'number' && now.seconds >= expiry_time)
+  );
+}
+
+/** What a payment to an address is, as the screens name it. */
+export type AddressKind =
+  'unified' | 'transparent' | 'pqTransparent' | 'tex' | 'sapling';
+
+/** The kind of a parsed address: a unified address without Orchard is named by the transparent receiver it is paid on. */
+export function addressKindOf(parsed: RPCParseAddressType): AddressKind {
+  switch (parsed.address_kind) {
+    case RPCAddressKindEnum.texAddressKind:
+      return 'tex';
+    case RPCAddressKindEnum.transparentAddressKind:
+      return 'transparent';
+    case RPCAddressKindEnum.saplingAddressKind:
+      return 'sapling';
+  }
+  if (recipientReach(parsed) !== 'transparentOnly') {
+    return 'unified';
+  }
+  return parsed.transparent_receiver === 'pq_p2sh'
+    ? 'pqTransparent'
+    : 'transparent';
+}
 
 /** The reach of a parsed address: Sapling takes no payment, a unified address with Orchard pays it, and one without Orchard pays its transparent receiver or nothing. */
 export function recipientReach(parsed: RPCParseAddressType): RecipientReach {
@@ -315,9 +355,11 @@ export default class Utils {
     return jsonFlat;
   }
 
+  /** Parses the address, checks it is on the server's chain, and says how a payment reaches it, its expiry checked when `now` is given. */
   static async isValidAddress(
     address: string,
     serverChainName: string,
+    now?: ExpiryCheck,
   ): Promise<{
     isValid: boolean;
     shieldedOnlyUA: string;
@@ -362,7 +404,27 @@ export default class Utils {
       }
     }
 
-    return { isValid, shieldedOnlyUA, reach: recipientReach(resultJSON) };
+    const reach =
+      now && addressExpired(resultJSON, now)
+        ? 'expired'
+        : recipientReach(resultJSON);
+    return { isValid, shieldedOnlyUA, reach };
+  }
+
+  /** The kind of a parsed address, or `unknown` when the wallet cannot parse it. */
+  static async addressKind(address: string): Promise<AddressKind | 'unknown'> {
+    try {
+      const result = await parseAddress(address);
+      if (!result.ok || !result.value) {
+        return 'unknown';
+      }
+      const parsed: RPCParseAddressType = JSON.parse(result.value);
+      return parsed.status === RPCParseAddressStatusEnum.successAddressParse
+        ? addressKindOf(parsed)
+        : 'unknown';
+    } catch {
+      return 'unknown';
+    }
   }
 
   /** Whether the address is paid on an Orchard receiver, the only one a memo reaches. */
