@@ -49,6 +49,10 @@ zingodisclosure@proton.me
   says the funds go to Ironwood. Receive and the address book mark Sapling
   addresses as legacy. The address book refuses new Sapling contacts. A saved one shows dimmed,
   offers only Copy and Delete, and an info icon says why
+- The kind of a recipient comes from the wallet's own parse of the address, never its prefix. A
+  `tu1…` address with Ironwood is unified and paid shielded. One whose only receiver is post-quantum
+  shows as "Post-quantum transparent" in Send, the review, the contact sheet and the transaction
+  detail, which also gains an "Address type" row. Send refuses an address whose expiry has passed
 - Max sends what fits one transaction. A wallet with more notes keeps the rest, which a later send
   can move
 - Encrypted memos, with a byte counter
@@ -70,8 +74,8 @@ zingodisclosure@proton.me
 
 - Automatic, from a list, custom (with a test that shows each step) or offline, chosen per wallet
 - Live list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), ranked by 30-day
-  uptime and then ping, fetched over the mixnet once a wallet is open. Before that, or when the mixnet
-  cannot reach it, the built-in list is used. A server behind the chain tip is marked
+  uptime and then ping. When the registry cannot be reached, the built-in list is used. A server behind
+  the chain tip is marked
 - Server health in the sync line, the menu and a status sheet: slow, down, or answering without
   syncing. The sheet offers the best other server it measured. The app never changes server on its own
 - In Automatic on another server, the default server is checked every 10 minutes, and the way back is
@@ -80,7 +84,7 @@ zingodisclosure@proton.me
 
 **Privacy**
 
-- Nym mixnet transport through a native SOCKS5 proxy handed to zingolib. It is always on: the app has no
+- Nym mixnet client inside zingolib (Nym 4), started with the wallet. It is always on: the app has no
   switch to turn it off
 - Sending fails closed: a payment goes out over the mixnet or not at all
 - What travels the mixnet, and what does not:
@@ -89,15 +93,17 @@ zingodisclosure@proton.me
   | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
   | Every payment: sends, shielding, the Ironwood migration and swap deposits | Wallet sync with the `lightwalletd` server (a system VPN such as NymVPN can cover it)           |
   | The ZEC price in USD (zingolib)                                           | Server checks: the latency and tip of each server, the server health and the custom server test |
-  | The ZEC price in any other currency (CoinGecko and Coinbase)              | SwapKit: quotes, orders and tracking for every provider                                         |
-  | The server list from hosh.zec.rocks, with a wallet open                   | Midgard and Mayanode, for Maya and THORChain swaps                                              |
+  |                                                                           | The ZEC price in any other currency (CoinGecko and Coinbase)                                    |
+  |                                                                           | SwapKit: quotes, orders and tracking for every provider                                         |
+  |                                                                           | Midgard and Mayanode, for Maya and THORChain swaps                                              |
   |                                                                           | Zcash Names lookups                                                                             |
   |                                                                           | Explorer links, which open in the browser                                                       |
-  |                                                                           | The server list from hosh.zec.rocks in onboarding, once the user opens it                       |
+  |                                                                           | The server list from hosh.zec.rocks                                                             |
 
 - A request that needs the mixnet waits for it and never falls back to a direct connection: while the
-  mixnet starts or after it fails, the price is missing and the server list is the built-in one
-- Mixnet Doctor: diagnoses the transport and the server through the tunnel, with a redacted report to copy
+  mixnet starts or reconnects, the USD price is missing
+- Mixnet Doctor: shows the Nym client and indexer state, the reconnect attempt and its cause, and a
+  journal, checks the server directly on request, and gives a redacted report to copy
 - Hide sensitive values from the header: amounts, addresses and contact names (only their first letter
   shows) are masked across History, Messages, Insight and the transaction detail until a tap reveals them
 - Flip to hide (Settings, off by default): turning the phone face down and back up within half a second
@@ -188,7 +194,7 @@ Please see the platform-specific [iOS](./docs/ios_developer_quickstart.md) and [
 
 ## The Binding Layer
 
-The Rust wallet and the mixnet proxy, with their Kotlin and Swift bindings,
+The Rust wallet, with its Nym client and its Kotlin and Swift bindings,
 live in [zingolabs/zingolib](https://github.com/zingolabs/zingolib), which
 publishes them as Prebuilt Bundles. This repository pins one published
 zingolib commit in `binding-layer.json`, the Bundle Pin (ADR

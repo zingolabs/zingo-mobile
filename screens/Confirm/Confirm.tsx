@@ -14,7 +14,11 @@ import { useAuthorize } from '@app/hooks/useAuthorize';
 import DetailRows, { DetailRow } from '@screens/Swap/components/DetailRows';
 import NymNote from '@screens/Swap/components/NymNote';
 import Avatar, { avatarCategoryOf } from '@ui/widgets/Avatar';
-import { kindKey } from '@screens/Send/components/RecipientField';
+import {
+  ADDRESS_KIND_KEY,
+  isPublicKind,
+  useAddressKind,
+} from '@app/hooks/useAddressKind';
 
 import { AppDrawerParamList } from '@app/types';
 import Utils from '@app/utils';
@@ -100,7 +104,8 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
       ),
     [addressBook, to.to, to.znsAlias],
   );
-  const transparent = /^t/i.test(to.to);
+  const kind = useAddressKind(to.to);
+  const kindText = kind === 'unknown' ? '' : t(ADDRESS_KIND_KEY[kind]);
   const who = contact?.label ?? (to.znsAlias || '');
 
   const close = () => {
@@ -235,10 +240,10 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
           {who ? (
             <>
               <Text variant="address">{Utils.trimToSmall(to.to, 6)}</Text>
-              {` · ${t(kindKey(to.to))}`}
+              {kindText ? ` · ${kindText}` : ''}
             </>
           ) : (
-            t(kindKey(to.to))
+            kindText
           )}
         </Text>
         <Text
@@ -289,9 +294,16 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
           {t('send.zns-unchecked').replace('{name}', znsCheck.alias)}
         </Text>
       )}
-      {transparent && (
+      {isPublicKind(kind) && (
         <View style={{ marginTop: space16 }}>
-          <Banner tone="warning" title={t('send.review-transparent')} />
+          <Banner
+            tone="warning"
+            title={t(
+              kind === 'pqTransparent'
+                ? 'send.review-pq'
+                : 'send.review-transparent',
+            )}
+          />
         </View>
       )}
       <View style={{ marginTop: space16 }}>

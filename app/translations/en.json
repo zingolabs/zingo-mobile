@@ -126,7 +126,8 @@
     "mine-transparent": "Transparent",
     "no-chain": "No {chain} contacts yet.",
     "chain-address": "{chain} address",
-    "not-chain-address": "Not a {chain} address"
+    "not-chain-address": "Not a {chain} address",
+    "kind-pq": "Post-quantum transparent"
   },
   "change-privacy-legend": ".\nTap to reveal the hidden values.",
   "txtcopied": "Text copied to clipboard",
@@ -409,10 +410,7 @@
       "unknown": "Mixnet unavailable"
     },
     "reenable": "Re-enable mixnet",
-    "reconnecting": "Reconnecting to mixnet…",
-    "error-fetch": "The request over the mixnet failed.",
-    "error-fetch-url": "The address cannot be fetched over the mixnet.",
-    "error-fetch-payload": "The answer from the mixnet arrived malformed."
+    "reconnecting": "Reconnecting to mixnet…"
   },
   "mixnetdoctor": {
     "back-acc": "Back",
@@ -655,7 +653,9 @@
     "done": "Done",
     "view-transaction": "View transaction",
     "view-transactions": "View transactions",
-    "save-tag": "Save tag"
+    "save-tag": "Save tag",
+    "review-pq": "This goes to a post-quantum transparent address, so the amount and address are public.",
+    "to-expired": "This address has expired. Ask for a new one."
   },
   "receive": {
     "u-title": "Shielded",
@@ -1178,7 +1178,8 @@
     "filter-memo": "With memo",
     "filter-sub": "Show only one kind of transfer.",
     "filter-apply": "Apply",
-    "filter-showing": "Showing"
+    "filter-showing": "Showing",
+    "tx-address-kind": "Address type"
   },
   "walleterror": {
     "chain-title": "This wallet is on {net}",

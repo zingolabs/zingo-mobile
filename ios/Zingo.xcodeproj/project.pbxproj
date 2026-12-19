@@ -22,8 +22,6 @@
 		1FA935B32BE457B100117DF5 /* SystemConfiguration.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1F7D321C2B71D44800D2879C /* SystemConfiguration.framework */; };
 		1FC1E2172BE443270064963B /* ZingoTest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FC1E2162BE443270064963B /* ZingoTest.swift */; };
 		1FE8E9AC296B85FC004A256B /* BackgroundTasks.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 1FE8E9AB296B85FC004A256B /* BackgroundTasks.framework */; };
-		39916E0E0696D2BA46897D37 /* NymTransportModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A6912D48B65F0E8D6E7619 /* NymTransportModule.swift */; };
-		406B854C612CDFA4B10C5B0A /* NymTransportModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0A6912D48B65F0E8D6E7619 /* NymTransportModule.swift */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		A0161467000000000000B001 /* ZingoBindings in Frameworks */ = {isa = PBXBuildFile; productRef = A0161467000000000000D001 /* ZingoBindings */; };
 		A0161467000000000000B002 /* ZingoBindings in Frameworks */ = {isa = PBXBuildFile; productRef = A0161467000000000000D002 /* ZingoBindings */; };
@@ -40,8 +38,6 @@
 		D07A0007DA1CE0DE000000B4 /* FlipDetectorBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = D07A0007DA1CE0DE000000B2 /* FlipDetectorBridge.m */; };
 		D07A0007DA1CE0DE000000B5 /* FlipDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = D07A0007DA1CE0DE000000B1 /* FlipDetector.swift */; };
 		D07A0007DA1CE0DE000000B6 /* FlipDetectorBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = D07A0007DA1CE0DE000000B2 /* FlipDetectorBridge.m */; };
-		E3B3E80957D603CCE394CAF9 /* NymTransportModuleBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = DD87BEDB3F10BB201D3845B8 /* NymTransportModuleBridge.m */; };
-		F2BBD0386AE916EE94551101 /* NymTransportModuleBridge.m in Sources */ = {isa = PBXBuildFile; fileRef = DD87BEDB3F10BB201D3845B8 /* NymTransportModuleBridge.m */; };
 		FBBD6650421A473A90DAF827 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DB06295A2A14F70A7A5B566 /* SceneDelegate.swift */; };
 /* End PBXBuildFile section */
 
@@ -89,9 +85,7 @@
 		D07A0007DA1CE0DE000000A2 /* PrivacyGuardBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PrivacyGuardBridge.m; sourceTree = "<group>"; };
 		D07A0007DA1CE0DE000000B1 /* FlipDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlipDetector.swift; sourceTree = "<group>"; };
 		D07A0007DA1CE0DE000000B2 /* FlipDetectorBridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = FlipDetectorBridge.m; sourceTree = "<group>"; };
-		DD87BEDB3F10BB201D3845B8 /* NymTransportModuleBridge.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = NymTransportModuleBridge.m; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
-		F0A6912D48B65F0E8D6E7619 /* NymTransportModule.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = NymTransportModule.swift; sourceTree = "<group>"; };
 		F2A2758701DF7B0BD33CA9F0 /* Pods-Zingo.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Zingo.debug.xcconfig"; path = "Target Support Files/Pods-Zingo/Pods-Zingo.debug.xcconfig"; sourceTree = "<group>"; };
 		FB533652A711DBB0ED4E4306 /* Pods-Zingo.release-beta.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Zingo.release-beta.xcconfig"; path = "Target Support Files/Pods-Zingo/Pods-Zingo.release-beta.xcconfig"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -158,8 +152,6 @@
 				1F5CEBBA2BBF025700E2551A /* AppDelegate.swift */,
 				2DB06295A2A14F70A7A5B566 /* SceneDelegate.swift */,
 				1F0338182C48782D00A3FC49 /* Constants.swift */,
-				F0A6912D48B65F0E8D6E7619 /* NymTransportModule.swift */,
-				DD87BEDB3F10BB201D3845B8 /* NymTransportModuleBridge.m */,
 			);
 			name = Zingo;
 			sourceTree = "<group>";
@@ -536,8 +528,6 @@
 				D07A0007DA1CE0DE000000B6 /* FlipDetectorBridge.m in Sources */,
 				1FA935B02BE4506300117DF5 /* RPCModule.swift in Sources */,
 				1FC1E2172BE443270064963B /* ZingoTest.swift in Sources */,
-				39916E0E0696D2BA46897D37 /* NymTransportModule.swift in Sources */,
-				F2BBD0386AE916EE94551101 /* NymTransportModuleBridge.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -556,8 +546,6 @@
 				D07A0007DA1CE0DE000000A4 /* PrivacyGuardBridge.m in Sources */,
 				D07A0007DA1CE0DE000000B3 /* FlipDetector.swift in Sources */,
 				D07A0007DA1CE0DE000000B4 /* FlipDetectorBridge.m in Sources */,
-				406B854C612CDFA4B10C5B0A /* NymTransportModule.swift in Sources */,
-				E3B3E80957D603CCE394CAF9 /* NymTransportModuleBridge.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

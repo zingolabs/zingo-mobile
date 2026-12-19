@@ -14,6 +14,11 @@ import { useResult } from '@app/navigation/results';
 import { isZnsAlias, resolveZnsName } from '@app/uris/resolveZnsName';
 import { isSameZnsAlias } from '@app/uris/znsName';
 import Utils from '@app/utils';
+import {
+  ADDRESS_KIND_KEY,
+  isPublicKind,
+  useAddressKind,
+} from '@app/hooks/useAddressKind';
 import { isWalletAddress } from '@app/walletBackend';
 import {
   SWAP_ADDRESS_CHAINS,
@@ -85,16 +90,6 @@ type ContactSheetProps = {
 /** The title of the sheet it opens in, which the host puts in its bar with the X. */
 export const contactSheetTitleKey = (edit: ContactEdit): string =>
   edit.kind === 'edit' ? 'addressbook.edit-contact' : 'addressbook.new-contact';
-
-/** The catalog key naming a Zcash address kind, from its prefix. */
-const kindKey = (address: string): string =>
-  /^tex/i.test(address)
-    ? 'addressbook.kind-tex'
-    : /^t/i.test(address)
-      ? 'addressbook.kind-transparent'
-      : /^zs/i.test(address)
-        ? 'addressbook.kind-sapling'
-        : 'addressbook.kind-unified';
 
 /**
  * The address box and the note under it keep one height while the user
@@ -248,6 +243,7 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
 
   const trimmedName = name.trim();
   const trimmedAddress = canonicalChainAddress(chain, plain);
+  const kind = useAddressKind(zcash ? trimmedAddress : '');
   /** The wallet's own tagged addresses are not contacts and are never listed, so they cannot clash with one. */
   const others = book.filter(
     entry =>
@@ -310,7 +306,7 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
                     translate('addressbook.not-chain-address') as string
                   ).replace('{chain}', chainDisplayName(chain) || chain)
               : '';
-  const transparent = zcash && /^t/i.test(trimmedAddress);
+  const transparent = zcash && isPublicKind(kind);
   const note: Note = nameError
     ? { tone: 'err', text: nameError }
     : addressError
@@ -319,7 +315,9 @@ const ContactSheet: React.FunctionComponent<ContactSheetProps> = ({
         ? {
             tone: transparent ? 'warn' : 'ok',
             text: zcash
-              ? (translate(kindKey(trimmedAddress)) as string)
+              ? kind === 'unknown'
+                ? ''
+                : (translate(ADDRESS_KIND_KEY[kind]) as string)
               : (translate('addressbook.chain-address') as string).replace(
                   '{chain}',
                   chainDisplayName(chain) || chain,

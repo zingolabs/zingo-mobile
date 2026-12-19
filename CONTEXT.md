@@ -247,8 +247,8 @@ persisted user opt-in, default off and sticky.
 
 **Indicator**:
 The state Mixnet Mode reports: `off`, `bootstrapping`, `ready`, or `died`.
-It crosses the FFI as the `mixnet_indicator` payload key and reaches the app
-as `RPCMixnetIndicatorEnum`. `off` is the deliberate switch-off — the session
+The app reads it from the Nym part of `network_status` and holds it as
+`RPCMixnetIndicatorEnum`. `off` is the deliberate switch-off — the session
 went Offline, so there is no transport and nothing to recover — while `died`
 is an unconsented loss, which the app reconnects out of. The header's icon
 reports this state and this state alone: it is never hidden, because hiding it

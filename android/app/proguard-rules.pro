@@ -17,8 +17,7 @@
 -keep class uniffi.** { *; }
 -keepclassmembers class uniffi.** { *; }
 
-# JNA — used by UniFFI to call into libuniffi_zingo.so and
-# libzingo_nym_proxy_ffi.so
+# JNA — used by UniFFI to call into libuniffi_zingo.so
 -keep class com.sun.jna.** { *; }
 -keepclassmembers class com.sun.jna.** { *; }
 -keep class * implements com.sun.jna.Library { *; }

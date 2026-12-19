@@ -14,12 +14,11 @@ Values in angle brackets are values the maintainer supplies. Items marked
 The shared fixture wallet holds a full history. These tests read it on Android
 and iOS.
 
-| Test                                                 | What it reads                                                                                                                                                                                          |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Mixnet refusal test, `ConfirmRefusesWithoutMixnet`   | The published addresses, the consolidation txid, and a spendable shielded balance above a minimum. The test proposes a send to the wallet's own transparent address and expects the confirm to refuse. |
-| Value-transfer test, `RecoversConsolidationTransfer` | The consolidation entry, found by txid and kind, with its status, height, value, and fee.                                                                                                              |
-| Pool-balance test, `RecoversPoolBalances`            | The pool-balance wallet: its addresses, its nine confirmed value transfers, and the exact total and confirmed balances of the Ironwood, Orchard, Sapling, and transparent pools.                       |
-| Funded sync check                                    | A note the sync finds, and the pool balance after the sync. `ConfirmRefusesWithoutMixnet` carries it.                                                                                                  |
+| Test                                                 | What it reads                                                                                                                                                                    |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Value-transfer test, `RecoversConsolidationTransfer` | The consolidation entry, found by txid and kind, with its status, height, value, and fee.                                                                                        |
+| Pool-balance test, `RecoversPoolBalances`            | The pool-balance wallet: its addresses, its nine confirmed value transfers, and the exact total and confirmed balances of the Ironwood, Orchard, Sapling, and transparent pools. |
+| Funded sync check                                    | A note the sync finds, and the pool balance after the sync. No test carries it since the Nym client moved into zingolib.                                                         |
 
 The transparent fixture wallet holds one transparent note that nobody shields.
 The Maestro shield-offer flow (#1493) restores it and checks that the app offers

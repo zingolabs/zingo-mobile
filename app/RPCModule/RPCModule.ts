@@ -116,7 +116,6 @@ interface RPCModuleAPI {
   getTotalMemobytesToAddressInfo(): Promise<string>;
   getTotalSpendsToAddressInfo(): Promise<string>;
   zecPriceInfo(): Promise<string>;
-  mixnetFetchInfo(url: string, timeoutMs: number): Promise<string>;
 
   // Value transfers / messages
   getValueTransfersList(): Promise<string>;
@@ -167,11 +166,8 @@ interface RPCModuleAPI {
     minConfirmations: string,
   ): Promise<string>;
 
-  attachMixnet(socks5Addr: string, exitNode: string): Promise<string>;
-  enableMixnet(proxyPath: string): Promise<string>;
-  disableMixnet(): Promise<string>;
-  mixnetIndicatorInfo(): Promise<string>;
-  mixnetBootstrapDetailInfo(): Promise<string>;
+  networkStatusInfo(): Promise<string>;
+  osReportedChange(): Promise<void>;
 }
 
 export default NativeModules.RPCModule as RPCModuleAPI;

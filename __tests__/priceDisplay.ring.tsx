@@ -35,7 +35,6 @@ beforeEach(() => {
 const READY_VIEW: MixnetTransportView = {
   kind: 'transport',
   statusKey: 'mixnet.status.ready',
-  socks5Addr: '127.0.0.1:1080',
   narration: null,
   sendBlocked: false,
   recovery: 'none',
@@ -198,7 +197,6 @@ test('a refusing transport shows no ring', () => {
         mixnetView: {
           kind: 'transport',
           statusKey: 'mixnet.status.died',
-          socks5Addr: null,
           narration: null,
           sendBlocked: true,
           recovery: 'reenable',

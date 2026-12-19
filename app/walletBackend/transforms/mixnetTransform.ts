@@ -1,24 +1,24 @@
 import { RPCMixnetIndicatorEnum } from '@app/walletBackend/enums/RPCMixnetIndicatorEnum';
-import {
-  RPCMixnetDetailType,
-  RPCMixnetStatusType,
-} from '@app/walletBackend/types/RPCMixnetType';
+import { RPCNetworkStatusType } from '@app/walletBackend/types/RPCMixnetType';
 
 export type MixnetFailure =
   | { readonly reason: 'nativeRejection'; readonly message: string }
   | { readonly reason: 'malformedPayload'; readonly payload: string }
   | { readonly reason: 'unrecognizedIndicator'; readonly claimed: string };
 
+/**
+ * The wallet's Nym client as the app reads it. `detail` names the reconnect
+ * attempt and its cause, `reconnecting` marks a client that stalled or lost its
+ * connection, and `indexer` is the label of the indexer link.
+ */
 export type MixnetStatusReport =
   | {
       readonly kind: 'status';
       readonly indicator: RPCMixnetIndicatorEnum;
-      readonly socks5Addr: string | null;
+      readonly detail: string | null;
+      readonly reconnecting: boolean;
+      readonly indexer: string | null;
     }
-  | { readonly kind: 'failure'; readonly failure: MixnetFailure };
-
-export type MixnetDetailReport =
-  | { readonly kind: 'detail'; readonly detail: string }
   | { readonly kind: 'failure'; readonly failure: MixnetFailure };
 
 export function describeRejection(thrown: unknown): MixnetFailure {
@@ -27,71 +27,80 @@ export function describeRejection(thrown: unknown): MixnetFailure {
   return { reason: 'nativeRejection', message };
 }
 
-export function parseMixnetIndicator(
-  candidate: unknown,
-): RPCMixnetIndicatorEnum | null {
-  switch (candidate) {
-    case RPCMixnetIndicatorEnum.bootstrapping:
-      return RPCMixnetIndicatorEnum.bootstrapping;
-    case RPCMixnetIndicatorEnum.ready:
-      return RPCMixnetIndicatorEnum.ready;
-    case RPCMixnetIndicatorEnum.off:
-      return RPCMixnetIndicatorEnum.off;
-    case RPCMixnetIndicatorEnum.died:
-      return RPCMixnetIndicatorEnum.died;
-    default:
-      return null;
-  }
-}
+/** The report of a wallet whose Nym client has not published a state yet. */
+export const STARTING_REPORT: MixnetStatusReport = {
+  kind: 'status',
+  indicator: RPCMixnetIndicatorEnum.bootstrapping,
+  detail: null,
+  reconnecting: false,
+  indexer: null,
+};
 
-function parseJsonOrNull(dataReply: string): unknown {
+function parseJson(
+  dataReply: string,
+): { ok: true; value: unknown } | { ok: false } {
   try {
-    return JSON.parse(dataReply);
+    return { ok: true, value: JSON.parse(dataReply) };
   } catch {
-    return null;
+    return { ok: false };
   }
 }
 
-export function transformMixnetStatus(dataReply: string): MixnetStatusReport {
-  const parsedReply: unknown = parseJsonOrNull(dataReply);
-  if (parsedReply === null || typeof parsedReply !== 'object') {
+/** Reads the native network status as a report; "null" is a wallet still starting its Nym client. */
+export function transformNetworkStatus(dataReply: string): MixnetStatusReport {
+  const parsed = parseJson(dataReply);
+  if (
+    !parsed.ok ||
+    (parsed.value !== null && typeof parsed.value !== 'object')
+  ) {
     return {
       kind: 'failure',
       failure: { reason: 'malformedPayload', payload: dataReply },
     };
   }
-  const statusPayload = parsedReply as RPCMixnetStatusType;
-  const validatedIndicator = parseMixnetIndicator(
-    statusPayload.mixnet_indicator,
-  );
-  if (validatedIndicator === null) {
-    return {
-      kind: 'failure',
-      failure: {
-        reason: 'unrecognizedIndicator',
-        claimed: String(statusPayload.mixnet_indicator),
-      },
-    };
+  if (parsed.value === null) {
+    return STARTING_REPORT;
   }
-  const socks5Addr =
-    validatedIndicator === RPCMixnetIndicatorEnum.ready &&
-    typeof statusPayload.socks5_addr === 'string'
-      ? statusPayload.socks5_addr
-      : null;
-  return { kind: 'status', indicator: validatedIndicator, socks5Addr };
-}
-
-// An absent detail is the quiet state and yields the empty string.
-export function transformMixnetDetail(dataReply: string): MixnetDetailReport {
-  const parsedReply: unknown = parseJsonOrNull(dataReply);
-  if (parsedReply === null || typeof parsedReply !== 'object') {
-    return {
-      kind: 'failure',
-      failure: { reason: 'malformedPayload', payload: dataReply },
-    };
+  const status = parsed.value as RPCNetworkStatusType;
+  const indexer =
+    typeof status.indexer?.label === 'string' ? status.indexer.label : null;
+  const report = (
+    indicator: RPCMixnetIndicatorEnum,
+    reconnecting: boolean = false,
+    detail: string | null = null,
+  ): MixnetStatusReport => ({
+    kind: 'status',
+    indicator,
+    detail,
+    reconnecting,
+    indexer,
+  });
+  const nym = status.nym;
+  if (nym === null || nym === undefined) {
+    return report(RPCMixnetIndicatorEnum.bootstrapping);
   }
-  const detailPayload = parsedReply as RPCMixnetDetailType;
-  const narrationLine =
-    typeof detailPayload.detail === 'string' ? detailPayload.detail : '';
-  return { kind: 'detail', detail: narrationLine };
+  switch (nym.state) {
+    case 'starting':
+      return report(RPCMixnetIndicatorEnum.bootstrapping);
+    case 'ready':
+      return report(RPCMixnetIndicatorEnum.ready);
+    case 'stalled':
+      return report(RPCMixnetIndicatorEnum.bootstrapping, true);
+    case 'reconnecting':
+      return report(
+        RPCMixnetIndicatorEnum.bootstrapping,
+        true,
+        `attempt ${nym.attempt}: ${nym.cause}`,
+      );
+    case 'stopped':
+      return report(RPCMixnetIndicatorEnum.died);
+    default:
+      return {
+        kind: 'failure',
+        failure: {
+          reason: 'unrecognizedIndicator',
+          claimed: String(nym.state),
+        },
+      };
+  }
 }

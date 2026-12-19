@@ -1,13 +1,12 @@
 import { get } from 'lodash';
 import { ErrorKeyed, errorKeyed } from '@app/AppState';
-import { mixnetFetch } from '@app/walletBackend/utils/mixnetFetch';
 import { FiatCode } from './fiatCurrencies';
 
 export type FiatPriceOutcome =
   { kind: 'fiatPrice'; price: number } | ErrorKeyed<'info.error-price-fetch'>;
 
 /** Each source gets this long, inside the price store's own 30 s bound. */
-const SOURCE_TIMEOUT_MS = 25_000;
+const SOURCE_TIMEOUT_MS = 15_000;
 
 type Source = {
   url: (currency: FiatCode) => string;
@@ -53,18 +52,28 @@ export function readFiatPrice(
   }
 }
 
-/** Asks one source for ZEC's price in `currency` over the mixnet. */
+/** Asks one source for ZEC's price in `currency`. */
 async function ask(source: number, currency: FiatCode): Promise<SourceAnswer> {
-  const answer = await mixnetFetch(
-    SOURCES[source].url(currency),
-    SOURCE_TIMEOUT_MS,
-  );
-  return answer.kind === 'fetched'
-    ? readFiatPrice(source, answer.status, answer.body, currency)
-    : NONE;
+  const controller = new AbortController();
+  const deadline = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
+  try {
+    const response = await fetch(SOURCES[source].url(currency), {
+      signal: controller.signal,
+    });
+    return readFiatPrice(
+      source,
+      response.status,
+      await response.text(),
+      currency,
+    );
+  } catch {
+    return NONE;
+  } finally {
+    clearTimeout(deadline);
+  }
 }
 
-/** Fetches ZEC's price in `currency` from CoinGecko and Coinbase over the mixnet, keeping the first valid answer. */
+/** Fetches ZEC's price in `currency` from CoinGecko and Coinbase, keeping the first valid answer. */
 export function fetchFiatPrice(currency: FiatCode): Promise<FiatPriceOutcome> {
   return new Promise(resolve => {
     let pending = SOURCES.length;

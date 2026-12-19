@@ -171,11 +171,6 @@ import {
   sendPermit,
   sendWhenPermitted,
 } from '@app/walletBackend/transforms/sendPermit';
-import {
-  startMixnetTransport,
-  stopMixnetTransport,
-  takeMixnetProxyDeath,
-} from '@app/walletBackend/utils/nymTransport';
 import { DEFAULT_PERFORMANCE_LEVEL } from '@app/walletBackend/enums/RPCPerformanceLevelEnum';
 import { RootParamList } from '@app/types';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -913,9 +908,6 @@ export class LoadedAppClass extends Component<
       onSyncLaunch: launch => this.health.syncLaunch(launch),
       onServerAnswer: (uri, answer) => this.health.answer(uri, answer),
       onMixnetViewChanged: this.setMixnetView,
-      startMixnetTransport: startMixnetTransport,
-      stopMixnetTransport: stopMixnetTransport,
-      takeMixnetProxyDeath: takeMixnetProxyDeath,
       mixnetSupported: true,
       readOnly: props.readOnly,
       server: props.server,

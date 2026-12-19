@@ -106,7 +106,7 @@ jobs:
             ExecuteAddressFromUfvk \
             ExecuteParseAddressForTex \
             ExecuteParseAddressInvalid \
-            PriceRefusedWithoutMixnet \
+            PriceRefusedOffline \
             FfiOutcomeTests \
             FfiArgsTests \
             WalletFileProtectionTests \
@@ -129,7 +129,6 @@ jobs:
           only=()
           for class in \
             ExecuteSyncFromSeed \
-            ConfirmRefusesWithoutMixnet \
             RecoversConsolidationTransfer
           do
             only+=("-only-testing:ZingoTests/$class")

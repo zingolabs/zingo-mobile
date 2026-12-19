@@ -103,22 +103,10 @@ RCT_EXTERN_METHOD(getZenniesDonationAddress:
 RCT_EXTERN_METHOD(getValueTransfersList:
     (RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
-RCT_EXTERN_METHOD(attachMixnet:
-    (NSString)socks5Addr
-                  exitNode:(NSString)exitNode
-                  resolve:(RCTPromiseResolveBlock)resolve
-                  reject:(RCTPromiseRejectBlock)reject)
-RCT_EXTERN_METHOD(enableMixnet:
-    (NSString)proxyPath
-                  resolve:(RCTPromiseResolveBlock)resolve
-                  reject:(RCTPromiseRejectBlock)reject)
-RCT_EXTERN_METHOD(disableMixnet:
+RCT_EXTERN_METHOD(networkStatusInfo:
     (RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
-RCT_EXTERN_METHOD(mixnetIndicatorInfo:
-    (RCTPromiseResolveBlock)resolve
-                  reject:(RCTPromiseRejectBlock)reject)
-RCT_EXTERN_METHOD(mixnetBootstrapDetailInfo:
+RCT_EXTERN_METHOD(osReportedChange:
     (RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(pollSyncInfo:
@@ -200,11 +188,6 @@ RCT_EXTERN_METHOD(getTotalSpendsToAddressInfo:
                   reject:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(zecPriceInfo:
     (RCTPromiseResolveBlock)resolve
-                  reject:(RCTPromiseRejectBlock)reject)
-RCT_EXTERN_METHOD(mixnetFetchInfo:
-    (NSString)url
-                  timeoutMs:(double)timeoutMs
-                  resolve:(RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(removeTransactionProcess:
     (NSString)txid 

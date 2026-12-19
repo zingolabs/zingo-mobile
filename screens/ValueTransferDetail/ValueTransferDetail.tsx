@@ -47,6 +47,7 @@ import type { DetailRow } from '@screens/Swap/components/DetailRows';
 import { transferIcon } from '@screens/History/transferIcon';
 import Avatar, { avatarCategoryOf } from '@ui/widgets/Avatar';
 import { poolTitleKey } from '@screens/Pools/poolTitleKey';
+import { ADDRESS_KIND_KEY, useAddressKind } from '@app/hooks/useAddressKind';
 
 type ValueTransferDetailProps = NativeStackScreenProps<
   AppDrawerParamList,
@@ -90,6 +91,7 @@ const ValueTransferDetail: React.FunctionComponent<
   const failed = vt.status === RPCValueTransfersStatusEnum.failed;
   const received = vt.kind === ValueTransferKindEnum.Received;
   const sent = vt.kind === ValueTransferKindEnum.Sent;
+  const addressKind = useAddressKind(vt.address ?? '');
   const contact = vt.address
     ? addressBook.find(entry => entry.address === vt.address)
     : undefined;
@@ -178,6 +180,14 @@ const ValueTransferDetail: React.FunctionComponent<
               />
             ) : undefined,
           },
+          ...(addressKind === 'unknown'
+            ? []
+            : [
+                {
+                  label: t('history.tx-address-kind'),
+                  value: t(ADDRESS_KIND_KEY[addressKind]),
+                },
+              ]),
         ]
       : []),
     ...(vt.poolType
