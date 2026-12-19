@@ -126,7 +126,8 @@
     "mine-transparent": "Transparente",
     "no-chain": "Aún no hay contactos de {chain}.",
     "chain-address": "Dirección de {chain}",
-    "not-chain-address": "No es una dirección de {chain}"
+    "not-chain-address": "No es una dirección de {chain}",
+    "kind-pq": "Transparente post-cuántica"
   },
   "change-privacy-legend": ".\nPulsar para revelar los valores ocultos.",
   "txtcopied": "Texto copiado al portapapeles",
@@ -652,7 +653,9 @@
     "done": "Hecho",
     "view-transaction": "Ver transacción",
     "view-transactions": "Ver transacciones",
-    "save-tag": "Guardar etiqueta"
+    "save-tag": "Guardar etiqueta",
+    "review-pq": "Va a una dirección transparente post-cuántica, así que la cantidad y la dirección son públicas.",
+    "to-expired": "Esta dirección ha caducado. Pide una nueva."
   },
   "receive": {
     "u-title": "Blindadas",
@@ -1175,7 +1178,8 @@
     "filter-memo": "Con memo",
     "filter-sub": "Muestra solo un tipo de movimiento.",
     "filter-apply": "Aplicar",
-    "filter-showing": "Mostrando"
+    "filter-showing": "Mostrando",
+    "tx-address-kind": "Tipo de dirección"
   },
   "walleterror": {
     "chain-title": "Esta billetera es de {net}",

@@ -49,6 +49,10 @@ zingodisclosure@proton.me
   says the funds go to Ironwood. Receive and the address book mark Sapling
   addresses as legacy. The address book refuses new Sapling contacts. A saved one shows dimmed,
   offers only Copy and Delete, and an info icon says why
+- The kind of a recipient comes from the wallet's own parse of the address, never its prefix. A
+  `tu1…` address with Ironwood is unified and paid shielded. One whose only receiver is post-quantum
+  shows as "Post-quantum transparent" in Send, the review, the contact sheet and the transaction
+  detail, which also gains an "Address type" row. Send refuses an address whose expiry has passed
 - Max sends what fits one transaction. A wallet with more notes keeps the rest, which a later send
   can move
 - Encrypted memos, with a byte counter

@@ -126,7 +126,8 @@
     "mine-transparent": "Прозрачный",
     "no-chain": "Пока нет контактов в сети {chain}.",
     "chain-address": "Адрес {chain}",
-    "not-chain-address": "Это не адрес {chain}"
+    "not-chain-address": "Это не адрес {chain}",
+    "kind-pq": "Постквантовый прозрачный"
   },
   "change-privacy-legend": ".\nНажмите, чтобы раскрыть скрытые значения.",
   "txtcopied": "Текст скопирован в буфер обмена",
@@ -652,7 +653,9 @@
     "done": "Готово",
     "view-transaction": "Открыть транзакцию",
     "view-transactions": "Открыть транзакции",
-    "save-tag": "Сохранить тег"
+    "save-tag": "Сохранить тег",
+    "review-pq": "Платёж идёт на постквантовый прозрачный адрес, поэтому сумма и адрес публичны.",
+    "to-expired": "Срок действия адреса истёк. Попросите новый."
   },
   "receive": {
     "u-title": "Защищёный",
@@ -1175,7 +1178,8 @@
     "filter-memo": "С мемо",
     "filter-sub": "Показывать только один вид переводов.",
     "filter-apply": "Применить",
-    "filter-showing": "Показано:"
+    "filter-showing": "Показано:",
+    "tx-address-kind": "Тип адреса"
   },
   "walleterror": {
     "chain-title": "Этот кошелёк в сети {net}",

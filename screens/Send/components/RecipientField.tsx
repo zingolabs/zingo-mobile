@@ -7,6 +7,11 @@ import Pressable from '@ui/primitives/Pressable';
 import { AddressBookFileClass } from '@app/AppState';
 import { ContextAppLoaded } from '@app/context';
 import Utils from '@app/utils';
+import {
+  ADDRESS_KIND_KEY,
+  isPublicKind,
+  useAddressKind,
+} from '@app/hooks/useAddressKind';
 import Text from '@ui/primitives/Text';
 import TextField, { FieldAction } from '@ui/primitives/TextField';
 import ListRow from '@ui/primitives/ListRow';
@@ -29,21 +34,11 @@ export type NameLookup =
   | { kind: 'missing'; name: string }
   | { kind: 'failed'; name: string };
 
-/** The catalog key naming a Zcash address kind, from its prefix. */
-export const kindKey = (address: string): string =>
-  /^tex/i.test(address)
-    ? 'addressbook.kind-tex'
-    : /^t/i.test(address)
-      ? 'addressbook.kind-transparent'
-      : /^zs/i.test(address)
-        ? 'addressbook.kind-sapling'
-        : 'addressbook.kind-unified';
-
 type RecipientFieldProps = {
   text: string;
   onChangeText: (text: string) => void;
   onClear: () => void;
-  /** 1 a valid address, 0 nothing to judge yet, -1 not an address, contact or name, -2 a Sapling address, -3 an address kind the wallet cannot pay. */
+  /** 1 a valid address, 0 nothing to judge yet, -1 not an address, contact or name, -2 a Sapling address, -3 an address kind the wallet cannot pay, -4 an expired address. */
   valid: number;
   /** The payment lands in the address's transparent receiver. */
   publicReceiver: boolean;
@@ -127,7 +122,8 @@ export default function RecipientField({
         </Text>
       </Pressable>
     ) : undefined;
-  const transparent = valid === 1 && (publicReceiver || /^t/i.test(text));
+  const kind = useAddressKind(text);
+  const transparent = valid === 1 && (publicReceiver || isPublicKind(kind));
   const searching = matches.length > 0 || lookup.kind !== 'none';
 
   /** A Zcash Name not in the book draws its avatar from the name. */
@@ -190,9 +186,11 @@ export default function RecipientField({
                   tone="muted"
                   style={{ flexShrink: 1 }}
                 >
-                  {t(
-                    legacyReceiver ? 'send.to-legacy-receiver' : kindKey(text),
-                  )}
+                  {legacyReceiver
+                    ? t('send.to-legacy-receiver')
+                    : kind === 'unknown'
+                      ? ''
+                      : t(ADDRESS_KIND_KEY[kind])}
                 </Text>
                 {!token && saveContact}
               </>,
@@ -303,7 +301,9 @@ export default function RecipientField({
               ? t('send.to-sapling')
               : valid === -3
                 ? t('send.to-unsupported')
-                : undefined
+                : valid === -4
+                  ? t('send.to-expired')
+                  : undefined
         }
         onFocus={onFocus}
         onBlur={() => {

@@ -118,7 +118,7 @@ type SendProps = HomeTabScreenProps<'Send'>;
 const NAME_LOOKUP_MS = 700;
 /** Text that starts like a Zcash address or URI, never a name. */
 const ADDRESS_LIKE =
-  /^(u1|utest1|uregtest1|zs1|ztestsapling|zregtestsapling|t1|t3|tm|tex|zcash:)/i;
+  /^(u1|utest1|uregtest1|zu1|zutest1|zuregtest1|tu1|tutest1|turegtest1|zs1|ztestsapling|zregtestsapling|t1|t3|tm|tex|zcash:)/i;
 /** A name the protocol allows, typed without its suffix. */
 const BARE_NAME = /^[a-z0-9]{1,62}$/;
 
@@ -161,7 +161,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
   const quote = fiatQuote(zecPrice, server, server.chainName);
 
   const [memoEnabled, setMemoEnabled] = useState<boolean>(false);
-  const [validAddress, setValidAddress] = useState<number>(0); // 1 - OK, 0 - Empty, -1 - KO, -2 - Sapling, -3 - unsupported
+  const [validAddress, setValidAddress] = useState<number>(0); // 1 - OK, 0 - Empty, -1 - KO, -2 - Sapling, -3 - unsupported, -4 - expired
   const [publicReceiver, setPublicReceiver] = useState<boolean>(false);
   const [legacyReceiver, setLegacyReceiver] = useState<boolean>(false);
   const [ownAddress, setOwnAddress] = useState<boolean>(false);
@@ -723,7 +723,10 @@ const Send: React.FunctionComponent<SendProps> = () => {
     if (addressText) {
       // A name is not an address: the lookup above owns what it shows.
       if (!nameQuery) {
-        Utils.isValidAddress(addressText, server.chainName).then(r => {
+        Utils.isValidAddress(addressText, server.chainName, {
+          height: info.latestBlock,
+          seconds: Math.floor(Date.now() / 1000),
+        }).then(r => {
           if (cancelled) {
             return;
           }
@@ -733,7 +736,9 @@ const Send: React.FunctionComponent<SendProps> = () => {
               ? -2
               : r.reach === 'unsupported'
                 ? -3
-                : 1;
+                : r.reach === 'expired'
+                  ? -4
+                  : 1;
           setValidAddress(code);
           setPublicReceiver(r.isValid && r.reach === 'transparentOnly');
           setLegacyReceiver(r.isValid && r.reach === 'ironwoodOverSapling');
@@ -793,6 +798,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
   }, [
     decimalSeparator,
     server.chainName,
+    info.latestBlock,
     addressText,
     nameQuery,
     amountCurrencyText,
