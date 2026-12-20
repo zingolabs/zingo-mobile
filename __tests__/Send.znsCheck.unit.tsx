@@ -217,6 +217,28 @@ describe('Send ZNS name check', () => {
     ).toBeUndefined();
   });
 
+  test('Tests that the review does not open when the record of the contact name fails its signature check', async () => {
+    mockRecheck.mockResolvedValue({ kind: 'refused', alias: 'pepe.zec' });
+    const addLastSnackbar = jest.fn();
+    const view = render(sendUi(online, jest.fn(), addLastSnackbar));
+    layoutSend();
+    const sendButton = await waitFor(() => view.getByTestId('send.button'), {
+      timeout: 5000,
+    });
+    await act(async () => {
+      fireEvent.press(sendButton);
+    });
+    await waitFor(() =>
+      expect(addLastSnackbar).toHaveBeenCalledWith(
+        'send.zns-bad-signature',
+        expect.anything(),
+      ),
+    );
+    expect(
+      navigate.mock.calls.find(([route]) => route === Route.Confirm),
+    ).toBeUndefined();
+  });
+
   test('Tests that the payment goes to the new address and the contact follows it when the owner moved the name', async () => {
     const check = {
       kind: 'changed',

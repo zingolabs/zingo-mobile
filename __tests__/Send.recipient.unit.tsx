@@ -98,6 +98,18 @@ describe('RecipientField', () => {
     );
   });
 
+  test('Tests that a name whose record failed its signature check says so and offers no address to pick', () => {
+    const { view, handlers } = field({
+      text: 'forged',
+      lookup: { kind: 'bad-signature', name: 'forged.zec' },
+    });
+    expect(view.getByTestId('send.results')).toHaveTextContent(
+      /send\.name-bad-signature/,
+    );
+    fireEvent.press(view.getByTestId('send.result.name'));
+    expect(handlers.onPickName).not.toHaveBeenCalled();
+  });
+
   test('Tests that a found name not in the book is picked with its address', () => {
     const { view, handlers } = field({
       text: 'maria',

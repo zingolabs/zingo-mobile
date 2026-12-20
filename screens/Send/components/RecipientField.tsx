@@ -32,7 +32,9 @@ export type NameLookup =
   | { kind: 'loading'; name: string }
   | { kind: 'found'; name: string; address: string }
   | { kind: 'missing'; name: string }
-  | { kind: 'failed'; name: string };
+  | { kind: 'failed'; name: string }
+  /** The name's record carried an operator signature that did not verify. */
+  | { kind: 'bad-signature'; name: string };
 
 type RecipientFieldProps = {
   text: string;
@@ -254,6 +256,17 @@ export default function RecipientField({
           subtitle={t(
             lookup.kind === 'missing' ? 'send.name-nobody' : 'send.name-failed',
           )}
+        />,
+      );
+    } else if (lookup.kind === 'bad-signature') {
+      rows.push(
+        <ListRow
+          key="name"
+          testID="send.result.name"
+          divider={rows.length > 0}
+          leading={searchAvatar}
+          title={lookup.name}
+          subtitle={t('send.name-bad-signature')}
         />,
       );
     } else if (lookup.kind === 'found') {

@@ -1,6 +1,7 @@
 import { ZNS } from 'zcashname-sdk';
 import { ChainNameEnum } from '@app/AppState';
 import { znsName } from './znsName';
+import { gateRecord, type ZnsNetwork } from './znsRecordGate';
 
 // Zcash Name Service (ZNS) resolution for the Send recipient field.
 //
@@ -18,24 +19,31 @@ const RESOLVE_TIMEOUT_MS = 5000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 export type ZnsResolution =
-  | { ok: true; address: string }
-  | { ok: false; reason: 'not-found' | 'network' | 'unsupported-chain' };
+  | {
+      ok: true;
+      address: string;
+      /** The record's operator signature verified; absent when it carried none. */
+      signature?: 'verified';
+    }
+  | {
+      ok: false;
+      /** `bad-signature`: the record carried a signature that did not verify, so its address is refused. */
+      reason: 'not-found' | 'network' | 'unsupported-chain' | 'bad-signature';
+    };
 
 // The resolver runs off a debounced keystroke, so the client is kept per
 // network rather than rebuilt on every lookup.
 const clients: Map<string, ZNS> = new Map();
 
-const clientFor = (chainName: ChainNameEnum): ZNS | null => {
-  const network =
-    chainName === ChainNameEnum.mainChainName
-      ? 'mainnet'
-      : chainName === ChainNameEnum.testChainName
-        ? 'testnet'
-        : // Regtest is a local dev chain with no ZNS indexer.
-          null;
-  if (!network) {
-    return null;
-  }
+const networkOf = (chainName: ChainNameEnum): ZnsNetwork | null =>
+  chainName === ChainNameEnum.mainChainName
+    ? 'mainnet'
+    : chainName === ChainNameEnum.testChainName
+      ? 'testnet'
+      : // Regtest is a local dev chain with no ZNS indexer.
+        null;
+
+const clientFor = (network: ZnsNetwork): ZNS => {
   const cached = clients.get(network);
   if (cached) {
     return cached;
@@ -73,8 +81,8 @@ export const resolveZnsName = async (
   if (name === null) {
     return { ok: false, reason: 'not-found' };
   }
-  const client = clientFor(chainName);
-  if (!client) {
+  const network = networkOf(chainName);
+  if (!network) {
     return { ok: false, reason: 'unsupported-chain' };
   }
   const key = `${chainName}:${name}`;
@@ -82,14 +90,19 @@ export const resolveZnsName = async (
   if (!fresh && cached && cached.until > Date.now()) {
     return cached.found;
   }
-  const found = await ask(client, name);
+  const found = await ask(clientFor(network), name, network);
+  // A refused record is not cached: the next lookup asks again.
   if (found.ok || found.reason === 'not-found') {
     cache.set(key, { found, until: Date.now() + CACHE_TTL_MS });
   }
   return found;
 };
 
-const ask = async (client: ZNS, name: string): Promise<ZnsResolution> => {
+const ask = async (
+  client: ZNS,
+  name: string,
+  network: ZnsNetwork,
+): Promise<ZnsResolution> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     const registration = await Promise.race([
@@ -104,7 +117,15 @@ const ask = async (client: ZNS, name: string): Promise<ZnsResolution> => {
     if (!registration?.address) {
       return { ok: false, reason: 'not-found' };
     }
-    return { ok: true, address: registration.address };
+    const gate = gateRecord(registration, network);
+    if (gate.kind === 'refused') {
+      return { ok: false, reason: 'bad-signature' };
+    }
+    return {
+      ok: true,
+      address: registration.address,
+      ...(gate.kind === 'verified' ? { signature: 'verified' } : {}),
+    };
   } catch {
     return { ok: false, reason: 'network' };
   } finally {

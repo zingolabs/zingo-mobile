@@ -677,9 +677,11 @@ const Send: React.FunctionComponent<SendProps> = () => {
       setNameLookup(
         resolution.ok
           ? { kind: 'found', name: nameQuery, address: resolution.address }
-          : resolution.reason === 'network'
-            ? { kind: 'failed', name: nameQuery }
-            : { kind: 'missing', name: nameQuery },
+          : resolution.reason === 'bad-signature'
+            ? { kind: 'bad-signature', name: nameQuery }
+            : resolution.reason === 'network'
+              ? { kind: 'failed', name: nameQuery }
+              : { kind: 'missing', name: nameQuery },
       );
     }, NAME_LOOKUP_MS);
     return () => {
@@ -1041,6 +1043,16 @@ const Send: React.FunctionComponent<SendProps> = () => {
     if (check.kind === 'gone') {
       addLastSnackbar(
         (translate('send.zns-gone') as string).replace('{name}', check.alias),
+        SnackbarDurationEnum.longer,
+      );
+      return;
+    }
+    if (check.kind === 'refused') {
+      addLastSnackbar(
+        (translate('send.zns-bad-signature') as string).replace(
+          '{name}',
+          check.alias,
+        ),
         SnackbarDurationEnum.longer,
       );
       return;

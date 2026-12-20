@@ -8,10 +8,10 @@ module.exports = {
   modulePathIgnorePatterns: ['<rootDir>/.claude/'],
   // visual/ holds Playwright specs, run by `yarn visual:capture`.
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/visual/'],
-  // @noble/hashes, @react-navigation and zingolib-bundle-pin ship ESM only,
+  // @noble/hashes, @noble/ed25519, @react-navigation and zingolib-bundle-pin ship ESM only,
   // so babel transforms them like React Native's own packages.
   transformIgnorePatterns: [
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation|@noble/hashes|zingolib-bundle-pin)/)',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation|@noble/hashes|@noble/ed25519|zingolib-bundle-pin)/)',
   ],
   transform: {
     '\\.(mjs|[jt]sx?)$': 'babel-jest',
