@@ -17,45 +17,38 @@ test('F10: every derivable view stays inside the closed key set', () => {
   const keys = new Set<string>(MIXNET_STATUS_KEYS);
   const derived = [
     INITIAL_MIXNET_VIEW,
-    deriveMixnetView(
-      {
-        kind: 'failure',
-        failure: { reason: 'unrecognizedIndicator', claimed: 'sideways' },
-      },
-      null,
-    ),
-    deriveMixnetView(
-      {
-        kind: 'status',
-        indicator: RPCMixnetIndicatorEnum.bootstrapping,
-        socks5Addr: null,
-      },
-      null,
-    ),
-    deriveMixnetView(
-      {
-        kind: 'status',
-        indicator: RPCMixnetIndicatorEnum.ready,
-        socks5Addr: '127.0.0.1:1',
-      },
-      null,
-    ),
-    deriveMixnetView(
-      {
-        kind: 'status',
-        indicator: RPCMixnetIndicatorEnum.off,
-        socks5Addr: null,
-      },
-      null,
-    ),
-    deriveMixnetView(
-      {
-        kind: 'status',
-        indicator: RPCMixnetIndicatorEnum.died,
-        socks5Addr: null,
-      },
-      null,
-    ),
+    deriveMixnetView({
+      kind: 'failure',
+      failure: { reason: 'unrecognizedIndicator', claimed: 'sideways' },
+    }),
+    deriveMixnetView({
+      kind: 'status',
+      indicator: RPCMixnetIndicatorEnum.bootstrapping,
+      detail: null,
+      reconnecting: false,
+      indexer: null,
+    }),
+    deriveMixnetView({
+      kind: 'status',
+      indicator: RPCMixnetIndicatorEnum.ready,
+      detail: null,
+      reconnecting: false,
+      indexer: null,
+    }),
+    deriveMixnetView({
+      kind: 'status',
+      indicator: RPCMixnetIndicatorEnum.off,
+      detail: null,
+      reconnecting: false,
+      indexer: null,
+    }),
+    deriveMixnetView({
+      kind: 'status',
+      indicator: RPCMixnetIndicatorEnum.died,
+      detail: null,
+      reconnecting: false,
+      indexer: null,
+    }),
   ];
   derived.forEach(view => expect(keys.has(view.statusKey)).toBe(true));
 });

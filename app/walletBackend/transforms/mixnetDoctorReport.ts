@@ -1,11 +1,6 @@
-import { RPCMixnetIndicatorEnum } from '@app/walletBackend/enums/RPCMixnetIndicatorEnum';
 import type { ServerProbe } from '@app/walletBackend/utils/walletUtils';
 import type { MixnetJournalEntry } from '@app/walletBackend/modules/MixnetJournal';
-import {
-  MixnetDetailReport,
-  MixnetFailure,
-  MixnetStatusReport,
-} from './mixnetTransform';
+import { MixnetFailure, MixnetStatusReport } from './mixnetTransform';
 
 /**
  * The selected server asked directly, with no tunnel: what tells a dead server
@@ -21,21 +16,12 @@ export function directAnswered(direct: MixnetDirectProbe): boolean {
   return direct.kind === 'probed' && direct.probe.outcome === 'verified';
 }
 
-/**
- * One gathered Mixnet Doctor run: the environment the probes saw, then the two
- * typed reports the native layer returned, each with the wall-clock it took, and
- * the direct probe when one ran. Those two reports read the wallet's own state and
- * never touch the network, so their latency says nothing about the mixnet. Pure
- * input to the renderers below — the screen fills it, the transforms read it,
- * nothing here touches the native surface.
- */
+/** One gathered Mixnet Doctor run: the server, the wallet's network status with its read time, and the direct probe. */
 export type MixnetDoctorRun = {
   readonly serverUri: string;
   readonly chainName: string;
   readonly status: MixnetStatusReport;
   readonly statusMillis: number;
-  readonly detail: MixnetDetailReport;
-  readonly detailMillis: number;
   readonly direct: MixnetDirectProbe;
 };
 
@@ -66,21 +52,9 @@ function statusLine(status: MixnetStatusReport, millis: number): string {
   if (status.kind === 'failure') {
     return `- status probe: FAILED in ${millis} ms — ${failureCause(status.failure)}`;
   }
-  const addr =
-    status.indicator === RPCMixnetIndicatorEnum.ready &&
-    status.socks5Addr !== null
-      ? `, socks5 ${status.socks5Addr}`
-      : '';
-  return `- status probe: ok in ${millis} ms — indicator ${status.indicator}${addr}`;
-}
-
-function detailLine(detail: MixnetDetailReport, millis: number): string {
-  if (detail.kind === 'failure') {
-    return `- bootstrap probe: FAILED in ${millis} ms — ${failureCause(detail.failure)}`;
-  }
-  const narration =
-    detail.detail === '' ? 'no narration' : `"${detail.detail}"`;
-  return `- bootstrap probe: ok in ${millis} ms — ${narration}`;
+  const detail = status.detail === null ? '' : `, "${status.detail}"`;
+  const indexer = status.indexer === null ? '' : `, indexer ${status.indexer}`;
+  return `- status probe: ok in ${millis} ms — indicator ${status.indicator}${detail}${indexer}`;
 }
 
 function directText(direct: MixnetDirectProbe): string {
@@ -131,32 +105,11 @@ function statusRows(
     { label: 'Latency', value: `${millis} ms` },
     { label: 'Indicator', value: status.indicator },
   ];
-  if (
-    status.indicator === RPCMixnetIndicatorEnum.ready &&
-    status.socks5Addr !== null
-  ) {
-    rows.push({ label: 'Socks5', value: status.socks5Addr });
+  if (status.detail !== null) {
+    rows.push({ label: 'Detail', value: status.detail });
   }
-  return rows;
-}
-
-function detailRows(
-  detail: MixnetDetailReport,
-  millis: number,
-): MixnetDoctorRow[] {
-  if (detail.kind === 'failure') {
-    return [
-      { label: 'Bootstrap', value: 'failed' },
-      { label: 'Latency', value: `${millis} ms` },
-      { label: 'Cause', value: failureCause(detail.failure) },
-    ];
-  }
-  const rows: MixnetDoctorRow[] = [
-    { label: 'Bootstrap', value: 'ok' },
-    { label: 'Latency', value: `${millis} ms` },
-  ];
-  if (detail.detail !== '') {
-    rows.push({ label: 'Detail', value: detail.detail });
+  if (status.indexer !== null) {
+    rows.push({ label: 'Indexer', value: status.indexer });
   }
   return rows;
 }
@@ -167,7 +120,6 @@ export function mixnetDoctorRows(run: MixnetDoctorRun): MixnetDoctorRow[] {
     { label: 'Server', value: run.serverUri },
     { label: 'Chain', value: run.chainName },
     ...statusRows(run.status, run.statusMillis),
-    ...detailRows(run.detail, run.detailMillis),
     { label: 'Direct to server', value: directText(run.direct) },
   ];
 }
@@ -181,7 +133,6 @@ export function mixnetDoctorLines(run: MixnetDoctorRun): string[] {
     `- server: ${run.serverUri}`,
     `- chain: ${run.chainName}`,
     statusLine(run.status, run.statusMillis),
-    detailLine(run.detail, run.detailMillis),
     `- direct to server: ${directText(run.direct)}`,
   ];
 }

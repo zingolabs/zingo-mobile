@@ -1,21 +1,10 @@
-/**
- * The go-online / go-offline moment (zingo-mobile#1427): the mixnet's lifetime
- * follows the session's connectivity, never the app's own lifetime. An Offline
- * session — the empty server URI — holds no tunnel, and the transitions in
- * both directions land on `configure`, the one place every caller already goes
- * through after changing the server.
- *
- * zingo-cli gates its own driver call the same way, on
- * `Communications::Online`: "Offline sessions never transmit and skip the
- * driver entirely."
- */
 import { ServerType } from '@app/AppState';
 import {
   mockOfflineServer as OFFLINE,
   mockServer as ONLINE,
 } from '../__mocks__/dataMocks/mockServer';
 import { mockWalletBackendConfig } from '../__mocks__/dataMocks/mockWalletBackendConfig';
-import { mixnetStatusPayload } from '../__mocks__/dataMocks/mockMixnetStatus';
+import { networkStatusPayload } from '../__mocks__/dataMocks/mockMixnetStatus';
 import { MixnetTransportView } from '@app/walletBackend/transforms/mixnetView';
 import WalletBackend from '@app/walletBackend/WalletBackend';
 
@@ -23,8 +12,6 @@ jest.mock('@app/RPCModule', () =>
   require('../__mocks__/rpcModuleProxy').rpcModuleProxyMock(),
 );
 
-// The sync side is out of scope here: this suite judges the connectivity
-// decision alone, so the coordinator that would dial an indexer is inert.
 jest.mock('@app/walletBackend/modules/SyncCoordinator', () => ({
   SyncCoordinator: class {
     async configure(): Promise<void> {}
@@ -36,27 +23,18 @@ import RPCModule from '@app/RPCModule';
 
 const mockedBridge = RPCModule as unknown as Record<string, jest.Mock>;
 
-type Harness = {
-  backend: WalletBackend;
-  start: jest.Mock;
-  stop: jest.Mock;
-  published: MixnetTransportView[];
-};
-
-function harness(server: ServerType, mixnetSupported: boolean = true): Harness {
-  const start = jest
-    .fn()
-    .mockResolvedValue({ socks5Addr: '127.0.0.1:1080', exitNode: 'exit' });
-  const stop = jest.fn().mockResolvedValue(undefined);
+function harness(server: ServerType, mixnetSupported: boolean = true) {
   const published: MixnetTransportView[] = [];
   const config = mockWalletBackendConfig({
     onMixnetViewChanged: (view: MixnetTransportView) => published.push(view),
-    startMixnetTransport: start,
-    stopMixnetTransport: stop,
     mixnetSupported,
     server,
   });
-  return { backend: new WalletBackend(config), start, stop, published };
+  return { backend: new WalletBackend(config), published };
+}
+
+function lastKey(published: MixnetTransportView[]): string {
+  return published[published.length - 1].statusKey;
 }
 
 async function flushPromises(): Promise<void> {
@@ -65,224 +43,143 @@ async function flushPromises(): Promise<void> {
   await Promise.resolve();
 }
 
+beforeEach(() => {
+  jest.useFakeTimers();
+  jest.clearAllMocks();
+  mockedBridge.networkStatusInfo.mockResolvedValue(
+    networkStatusPayload('ready'),
+  );
+  mockedBridge.osReportedChange.mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 describe('the mixnet follows the session connectivity', () => {
-  beforeEach(() => {
-    jest.useFakeTimers();
-    jest.clearAllMocks();
-    mockedBridge.attachMixnet.mockResolvedValue(
-      mixnetStatusPayload('ready', '127.0.0.1:1080'),
-    );
-    mockedBridge.disableMixnet.mockResolvedValue(mixnetStatusPayload('off'));
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
-  // The bug this suite exists for: Offline used to arm the transport anyway,
-  // so a session with no server still bootstrapped a mixnet client.
-  it('never arms a transport for a session that launches Offline', async () => {
-    const { backend, start, stop, published } = harness(OFFLINE);
-
+  it('Tests that an Offline session reads off when it launches Offline', async () => {
+    const { backend, published } = harness(OFFLINE);
     await backend.configure();
     await flushPromises();
-
-    expect(start).not.toHaveBeenCalled();
-    expect(stop).toHaveBeenCalled();
-    expect(published[published.length - 1].statusKey).toBe('mixnet.status.off');
+    expect(mockedBridge.networkStatusInfo).not.toHaveBeenCalled();
+    expect(lastKey(published)).toBe('mixnet.status.off');
     backend.stopMixnetPolling();
   });
 
-  it('arms it once for a connected session', async () => {
-    const { backend, start, stop } = harness(ONLINE);
-
+  it('Tests that one poll starts when a connected session configures twice', async () => {
+    const { backend, published } = harness(ONLINE);
     await backend.configure();
     await flushPromises();
-    // A second configure — a foreground return, a reconnect — must not
-    // restart a transport that is already up.
     await backend.configure();
     await flushPromises();
-
-    expect(start).toHaveBeenCalledTimes(1);
-    expect(stop).not.toHaveBeenCalled();
+    expect(mockedBridge.networkStatusInfo).toHaveBeenCalledTimes(1);
+    expect(lastKey(published)).toBe('mixnet.status.ready');
     backend.stopMixnetPolling();
   });
 
-  it('tears the tunnel down when the session goes Offline', async () => {
-    const { backend, start, stop, published } = harness(ONLINE);
-
+  it('Tests that the status reads off when the session goes Offline', async () => {
+    const { backend, published } = harness(ONLINE);
     await backend.configure();
     await flushPromises();
-    expect(start).toHaveBeenCalledTimes(1);
-
     backend.setServer(OFFLINE);
     await backend.configure();
     await flushPromises();
-
-    expect(stop).toHaveBeenCalledTimes(1);
-    expect(published[published.length - 1].statusKey).toBe('mixnet.status.off');
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(mockedBridge.networkStatusInfo).toHaveBeenCalledTimes(1);
+    expect(lastKey(published)).toBe('mixnet.status.off');
     backend.stopMixnetPolling();
   });
 
-  it('finishes configure while the tunnel stop waits behind a slow start', async () => {
-    const { backend, stop } = harness(ONLINE);
-    stop.mockReturnValue(new Promise<void>(() => {}));
-
+  it('Tests that the poll starts when the session goes back Online', async () => {
+    const { backend, published } = harness(OFFLINE);
     await backend.configure();
-    await flushPromises();
-
-    backend.setServer(OFFLINE);
-    let configured = false;
-    backend.configure().then(() => {
-      configured = true;
-    });
-    await flushPromises();
-    await flushPromises();
-
-    expect(stop).toHaveBeenCalledTimes(1);
-    expect(configured).toBe(true);
-    backend.stopMixnetPolling();
-  });
-
-  it('arms it at the moment the session goes back Online', async () => {
-    const { backend, start, published } = harness(OFFLINE);
-
-    await backend.configure();
-    await flushPromises();
-    expect(start).not.toHaveBeenCalled();
-
     backend.setServer(ONLINE);
     await backend.configure();
     await flushPromises();
-
-    expect(start).toHaveBeenCalledTimes(1);
-    expect(published[published.length - 1].statusKey).toBe(
-      'mixnet.status.ready',
-    );
+    expect(lastKey(published)).toBe('mixnet.status.ready');
     backend.stopMixnetPolling();
   });
 
-  // An Offline re-enable would dial behind the mode's back, so it settles
-  // back at off instead.
-  it('refuses a re-enable while Offline', async () => {
-    const { backend, start, published } = harness(OFFLINE);
-
+  it('Tests that a re-enable rests at off when the session is Offline', async () => {
+    const { backend, published } = harness(OFFLINE);
     await backend.configure();
-    await flushPromises();
     await backend.reenableMixnet();
     await flushPromises();
-
-    expect(start).not.toHaveBeenCalled();
-    expect(published[published.length - 1].statusKey).toBe('mixnet.status.off');
+    expect(mockedBridge.osReportedChange).not.toHaveBeenCalled();
+    expect(lastKey(published)).toBe('mixnet.status.off');
     backend.stopMixnetPolling();
   });
 
-  // A Beta 346 send retry reopened the wallet on another server and met the
-  // new client with no mixnet: "the Nym mixnet is not enabled".
-  it('arms it again for a reopened wallet', async () => {
-    const { backend, start, published } = harness(ONLINE);
+  it('Tests that a reopened wallet is polled again when the session is Online', async () => {
+    const { backend } = harness(ONLINE);
     await backend.configure();
     await flushPromises();
-
-    backend.walletReopened();
-    await backend.configure();
-    await flushPromises();
-
-    expect(start).toHaveBeenCalledTimes(2);
-    expect(mockedBridge.attachMixnet).toHaveBeenCalledTimes(2);
-    expect(published[published.length - 1].statusKey).toBe(
-      'mixnet.status.ready',
-    );
-    backend.stopMixnetPolling();
-  });
-
-  it('leaves an Offline session off when its wallet is reopened', async () => {
-    const { backend, start } = harness(OFFLINE);
-    await backend.configure();
-    await flushPromises();
-
     backend.walletReopened();
     await flushPromises();
-
-    expect(start).not.toHaveBeenCalled();
+    expect(mockedBridge.networkStatusInfo).toHaveBeenCalledTimes(2);
     backend.stopMixnetPolling();
   });
 
-  it('leaves the transport alone where the platform has none', async () => {
-    const { backend, start, stop, published } = harness(OFFLINE, false);
+  it('Tests that a reopened wallet stays unpolled when the session is Offline', async () => {
+    const { backend } = harness(OFFLINE);
+    await backend.configure();
+    backend.walletReopened();
+    await flushPromises();
+    expect(mockedBridge.networkStatusInfo).not.toHaveBeenCalled();
+    backend.stopMixnetPolling();
+  });
 
+  it('Tests that nothing is published when the platform has no mixnet', async () => {
+    const { backend, published } = harness(OFFLINE, false);
     await backend.configure();
     await flushPromises();
-
-    expect(start).not.toHaveBeenCalled();
-    expect(stop).not.toHaveBeenCalled();
     expect(published).toHaveLength(0);
     backend.stopMixnetPolling();
   });
 });
 
-describe('without a device network the mixnet rests as in Offline', () => {
-  beforeEach(() => {
-    jest.useFakeTimers();
-    jest.clearAllMocks();
-    mockedBridge.attachMixnet.mockResolvedValue(
-      mixnetStatusPayload('ready', '127.0.0.1:1080'),
-    );
-    mockedBridge.disableMixnet.mockResolvedValue(mixnetStatusPayload('off'));
-  });
-
-  afterEach(() => {
-    jest.useRealTimers();
-  });
-
-  it('tears the tunnel down and reads off when the network goes', async () => {
-    const { backend, start, stop, published } = harness(ONLINE);
+describe('the device network', () => {
+  it('Tests that the status reads off when the device network goes', async () => {
+    const { backend, published } = harness(ONLINE);
     await backend.configure();
     await flushPromises();
-
     await backend.networkChanged(false);
-    await flushPromises();
-    await jest.advanceTimersByTimeAsync(5 * 60_000);
-
-    expect(start).toHaveBeenCalledTimes(1);
-    expect(stop).toHaveBeenCalledTimes(1);
-    expect(published[published.length - 1].statusKey).toBe('mixnet.status.off');
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(mockedBridge.networkStatusInfo).toHaveBeenCalledTimes(1);
+    expect(lastKey(published)).toBe('mixnet.status.off');
     backend.stopMixnetPolling();
   });
 
-  it('a configure or a re-enable without network never arms it', async () => {
-    const { backend, start, published } = harness(ONLINE);
-
+  it('Tests that a configure or a re-enable keeps off when the device has no network', async () => {
+    const { backend, published } = harness(ONLINE);
     await backend.networkChanged(false);
     await backend.configure();
     await backend.reenableMixnet();
     await flushPromises();
-
-    expect(start).not.toHaveBeenCalled();
-    expect(published[published.length - 1].statusKey).toBe('mixnet.status.off');
+    expect(mockedBridge.networkStatusInfo).not.toHaveBeenCalled();
+    expect(lastKey(published)).toBe('mixnet.status.off');
     backend.stopMixnetPolling();
   });
 
-  it('arms it again when the network is back', async () => {
-    const { backend, start } = harness(ONLINE);
+  it('Tests that the wallet hears of the change and is polled when the network comes back', async () => {
+    const { backend, published } = harness(ONLINE);
     await backend.networkChanged(false);
     await backend.configure();
-    await flushPromises();
-
     await backend.networkChanged(true);
     await flushPromises();
-
-    expect(start).toHaveBeenCalledTimes(1);
+    expect(mockedBridge.osReportedChange).toHaveBeenCalledTimes(1);
+    expect(lastKey(published)).toBe('mixnet.status.ready');
     backend.stopMixnetPolling();
   });
 
-  it('the network coming back leaves an Offline session off', async () => {
-    const { backend, start } = harness(OFFLINE);
+  it('Tests that an Offline session stays off when the network comes back', async () => {
+    const { backend, published } = harness(OFFLINE);
+    await backend.configure();
     await backend.networkChanged(false);
     await backend.networkChanged(true);
     await flushPromises();
-
-    expect(start).not.toHaveBeenCalled();
+    expect(mockedBridge.osReportedChange).not.toHaveBeenCalled();
+    expect(lastKey(published)).toBe('mixnet.status.off');
     backend.stopMixnetPolling();
   });
 });

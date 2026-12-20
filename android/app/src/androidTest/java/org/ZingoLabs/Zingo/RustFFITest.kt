@@ -27,6 +27,7 @@ fun testConnection(serverUri: String, chainHint: String): uniffi.zingo.IndexerCo
         indexer = indexerChoice(serverUri),
         chainHint = chainHint,
         sync = uniffi.zingo.SyncSettings(performanceLevel = "Medium", minConfirmations = 1u),
+        nymCacheDir = null,
     )
 
 /** The zingo-mobile part of a build descriptor that received no descriptor from the build. */
@@ -45,16 +46,6 @@ fun initOfflineWalletFromSeed(mapper: ObjectMapper, seed: String): InitFromSeed 
 
 inline fun <reified T> ObjectMapper.readValue(src: String): T =
     readValue(src, object : TypeReference<T>() {})
-
-/** Returns the mixnet refusal [attempt] raises, and fails the test if it answers instead. */
-fun <T> refusedWithoutMixnet(what: String, attempt: () -> T): String? =
-    try {
-        val answered = attempt()
-        throw AssertionError("the $what answered without a mixnet: $answered")
-    } catch (e: uniffi.zingo.ZingolibException.Failed) {
-        if (e.failure != uniffi.zingo.FailureKind.MIXNET) throw e
-        e.detail
-    }
 
 object Seeds {
     const val HOSPITAL = "hospital museum valve antique skate museum unfold vocal weird milk scale social vessel identify crowd hospital control album rib bulb path oven civil tank"
@@ -448,96 +439,6 @@ class ExecuteSyncFromSeed {
 }
 
 @PublicChainTest
-class ConfirmRefusesWithoutMixnet {
-    @Test
-    fun confirmRefusesWithoutMixnet() {
-        assumeConsolidationPublished()
-        val mapper = testMapper()
-
-        val amount = 100_000L
-        val fee = 20_000L
-        val start = System.nanoTime()
-        val elapsedSeconds = { (System.nanoTime() - start) / 1e9 }
-
-        val (serveruri, tip) = firstAnsweringServer("testnet", TestnetFixture.SERVERS)
-
-        val initFromSeedJson: String = uniffi.zingo.initFromSeed(seed = TestnetFixture.SEED, birthday = TestnetFixture.BIRTHDAY.toUInt(), connection = testConnection(serveruri, TestnetFixture.CHAIN_HINT))
-        println("\nInit from seed:")
-        println(initFromSeedJson)
-        val initFromSeed: InitFromSeed = mapper.readValue(initFromSeedJson)
-
-        assertThat(initFromSeed.seed_phrase).isEqualTo(TestnetFixture.SEED)
-        assertThat(initFromSeed.birthday).isEqualTo(TestnetFixture.BIRTHDAY)
-
-        val infoJson: String = uniffi.zingo.infoServer()
-        println("\nInfo:")
-        println(infoJson)
-        val info: Info = mapper.readValue(infoJson)
-        assertThat(info.latest_block_height).isAtLeast(tip - TestnetFixture.TIP_SKEW_BLOCKS)
-
-        val addressesJson: String = uniffi.zingo.getUnifiedAddresses()
-        println("\nAddresses:")
-        println(addressesJson)
-        val addresses: List<UnifiedAddress> = mapper.readValue(addressesJson)
-        assertThat(addresses[0].encoded_address).isEqualTo(TestnetFixture.UNIFIED_ADDRESS)
-
-        val taddressesJson: String = uniffi.zingo.getTransparentAddresses()
-        println("\nT Addresses:")
-        println(taddressesJson)
-        val taddresses: List<TransparentAddress> = mapper.readValue(taddressesJson)
-        assertThat(taddresses[0].encoded_address).isEqualTo(TestnetFixture.TRANSPARENT_ADDRESS)
-
-        syncToCompletion("${tip - TestnetFixture.BIRTHDAY} testnet blocks", TestnetFixture.DEADLINE_SECONDS, elapsedSeconds)
-
-        val heightJson: String = uniffi.zingo.getLatestBlockWallet()
-        println("\nHeight post-sync:")
-        println(heightJson)
-        val heightPostSync: Height = mapper.readValue(heightJson)
-        assertThat(heightPostSync.height).isAtLeast(tip - TestnetFixture.TIP_SKEW_BLOCKS)
-
-        val valueTransfersJson: String = uniffi.zingo.getValueTransfers()
-        val valueTransfers: ValueTransfers = mapper.readValue(valueTransfersJson)
-        assertThat(valueTransfers.value_transfers.map { it.txid }).contains(TestnetFixture.CONSOLIDATION_TXID)
-
-        syncUntilSpendable(mapper, amount + fee, TestnetFixture.DEADLINE_SECONDS, elapsedSeconds)
-
-        var balanceJson: String = uniffi.zingo.getBalance()
-        println("\nBalance pre-send:")
-        println(balanceJson)
-        val balancePreSend: Balance = mapper.readValue(balanceJson)
-
-        val send = Send(TestnetFixture.TRANSPARENT_ADDRESS, amount, null)
-
-        val proposeJson: String = uniffi.zingo.send(mapper.writeValueAsString(listOf(send)))
-        println("\nPropose:")
-        println(proposeJson)
-
-        val refusal: String? = refusedWithoutMixnet("transmission") { uniffi.zingo.confirm() }
-        println("\nTransmission refused without a mixnet:")
-        println(refusal)
-        assertThat(refusal).contains("the Nym mixnet is not enabled")
-
-        val retry: String? = try {
-            val txid = uniffi.zingo.confirm()
-            throw AssertionError("a consumed proposal confirmed on retry: $txid")
-        } catch (e: uniffi.zingo.ZingolibException.Failed) {
-            if (e.failure != uniffi.zingo.FailureKind.SEND) throw e
-            e.detail
-        }
-        println("\nRetry after the refusal:")
-        println(retry)
-
-        syncToCompletion("the blocks mined since the first sync", TestnetFixture.DEADLINE_SECONDS, elapsedSeconds)
-
-        balanceJson = uniffi.zingo.getBalance()
-        println("\nBalance post-refusal:")
-        println(balanceJson)
-        val balancePostRefusal: Balance = mapper.readValue(balanceJson)
-        assertThat(balancePostRefusal.confirmed_transparent_balance).isEqualTo(balancePreSend.confirmed_transparent_balance)
-    }
-}
-
-@PublicChainTest
 class RecoversConsolidationTransfer {
     @Test
     fun recoversConsolidationTransfer() {
@@ -583,16 +484,20 @@ class RecoversConsolidationTransfer {
 }
 
 @OfflineDeviceTest
-class PriceRefusedWithoutMixnet {
+class PriceRefusedOffline {
+    /** Tests that the price fetch refuses as Offline when the wallet has no indexer. */
     @Test
-    fun priceRefusedWithoutMixnet() {
+    fun priceRefusedOffline() {
         val mapper = testMapper()
 
         initOfflineWalletFromSeed(mapper, Seeds.HOSPITAL)
 
-        val refusal: String? = refusedWithoutMixnet("price fetch") { uniffi.zingo.zecPrice() }
-        println("\nPrice refused without a mixnet:")
-        println(refusal)
+        try {
+            val answered = uniffi.zingo.zecPrice()
+            throw AssertionError("the price fetch answered offline: $answered")
+        } catch (e: uniffi.zingo.ZingolibException.Offline) {
+            println("\nPrice refused offline")
+        }
     }
 }
 

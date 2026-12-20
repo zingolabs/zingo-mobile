@@ -11,6 +11,7 @@ import {
 } from '@app/context';
 import { AddressBookFileClass, ChainNameEnum } from '@app/AppState';
 import RecipientField from '@screens/Send/components/RecipientField';
+import Utils from '@app/utils/Utils';
 import type { NameLookup } from '@screens/Send/components/RecipientField';
 
 const irene = new AddressBookFileClass(
@@ -21,6 +22,8 @@ const irene = new AddressBookFileClass(
   ChainNameEnum.mainChainName,
   'ZEC',
 );
+
+afterEach(() => jest.restoreAllMocks());
 
 const field = (props: Partial<React.ComponentProps<typeof RecipientField>>) => {
   const handlers = {
@@ -110,15 +113,24 @@ describe('RecipientField', () => {
     expect(view.queryByTestId('send.addressplaceholder')).toBeNull();
   });
 
-  test('Tests that a pasted transparent address warns that the payment is public', () => {
+  test('Tests that a pasted transparent address warns that the payment is public', async () => {
+    jest.spyOn(Utils, 'addressKind').mockResolvedValue('transparent');
     const { view } = field({
       text: 't1abcdefghijklmnopqrstuvwxyz1234567',
       valid: 1,
     });
-    expect(view.getByText('send.to-public')).toBeTruthy();
+    expect(await view.findByText('send.to-public')).toBeTruthy();
   });
 
-  test('Tests that a contact with a transparent address warns that the payment is public', () => {
+  test('Tests that a tu1 address with an Orchard receiver gives no public warning when the wallet parses it as unified.', async () => {
+    jest.spyOn(Utils, 'addressKind').mockResolvedValue('unified');
+    const { view } = field({ text: 'tu1abcdefghijklmnopqrstuvwxyz', valid: 1 });
+    expect(await view.findByText('addressbook.kind-unified')).toBeTruthy();
+    expect(view.queryByText('send.to-public')).toBeNull();
+  });
+
+  test('Tests that a contact with a transparent address warns that the payment is public', async () => {
+    jest.spyOn(Utils, 'addressKind').mockResolvedValue('transparent');
     const tContact = {
       ...irene,
       address: 't1abcdefghijklmnopqrstuvwxyz1234567',
@@ -129,7 +141,7 @@ describe('RecipientField', () => {
       contact: tContact,
     });
     expect(view.getByTestId('send.token')).toHaveTextContent(/Irene/);
-    expect(view.getByText('send.to-public')).toBeTruthy();
+    expect(await view.findByText('send.to-public')).toBeTruthy();
     expect(view.queryByTestId('send.add-address')).toBeNull();
   });
 

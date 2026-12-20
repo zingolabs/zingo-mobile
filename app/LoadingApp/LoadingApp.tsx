@@ -1503,14 +1503,13 @@ export class LoadingAppClass extends Component<
     await this.timeServers(recommendedServers(this.state.translate, chain));
   };
 
-  /** Loads a chain's Other servers once from the registry, straight from the device, and times them. */
+  /** Loads a chain's Other servers once from the registry and times them. */
   listServers = async (chain: ChainNameEnum) => {
     if (!this.state.serverLists[chain]) {
       const list = await otherServersFor(
         this.state.translate,
         chain,
         !!this.state.netInfo.isConnected,
-        'direct',
       );
       if (this.unmounted) {
         return;

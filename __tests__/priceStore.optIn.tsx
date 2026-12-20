@@ -34,7 +34,6 @@ const price = getZecPrice as jest.MockedFunction<typeof getZecPrice>;
 const viewFor = (statusKey: MixnetStatusKey): MixnetTransportView => ({
   kind: 'transport',
   statusKey,
-  socks5Addr: null,
   narration: null,
   sendBlocked: true,
   recovery: 'none',

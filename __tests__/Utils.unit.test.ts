@@ -8,7 +8,11 @@ jest.mock('@app/RPCModule', () => ({
   },
 }));
 
-import Utils, { recipientReach } from '@app/utils/Utils';
+import Utils, {
+  addressExpired,
+  addressKindOf,
+  recipientReach,
+} from '@app/utils/Utils';
 import { RPCAddressKindEnum } from '@app/walletBackend/enums/RPCAddressKindEnum';
 import { RPCParseAddressStatusEnum } from '@app/walletBackend/enums/RPCParseAddressStatusEnum';
 import { RPCReceiversEnum } from '@app/walletBackend/enums/RPCReceiversEnum';
@@ -450,5 +454,83 @@ describe('recipientReach', () => {
 
   test('Tests that a unified address is unsupported when the wallet names none of its receivers.', () => {
     expect(recipientReach(unified([]))).toBe('unsupported');
+  });
+});
+
+describe('addressKindOf', () => {
+  const parsed = (
+    kind: RPCAddressKindEnum,
+    receivers: RPCReceiversEnum[] = [],
+    transparent?: 'p2pkh' | 'p2sh' | 'pq_p2sh',
+  ) => ({
+    status: RPCParseAddressStatusEnum.successAddressParse,
+    address_kind: kind as RPCAddressKindEnum.unifiedAddressKind,
+    receivers_available: receivers,
+    transparent_receiver: transparent,
+  });
+  const { orchardRPCReceiver: o, transparentRPCReceiver: t } = RPCReceiversEnum;
+
+  test('Tests that a unified address reads as unified when it has an Orchard receiver beside a post-quantum one.', () => {
+    expect(
+      addressKindOf(
+        parsed(RPCAddressKindEnum.unifiedAddressKind, [t, o], 'pq_p2sh'),
+      ),
+    ).toBe('unified');
+  });
+
+  test('Tests that a unified address reads as post-quantum transparent when its only receiver is post-quantum.', () => {
+    expect(
+      addressKindOf(
+        parsed(RPCAddressKindEnum.unifiedAddressKind, [t], 'pq_p2sh'),
+      ),
+    ).toBe('pqTransparent');
+  });
+
+  test('Tests that a unified address reads as transparent when its only receiver is a legacy one.', () => {
+    expect(
+      addressKindOf(
+        parsed(RPCAddressKindEnum.unifiedAddressKind, [t], 'p2pkh'),
+      ),
+    ).toBe('transparent');
+  });
+
+  test('Tests that a standalone address keeps its own kind when it is TEX, transparent or Sapling.', () => {
+    expect(addressKindOf(parsed(RPCAddressKindEnum.texAddressKind))).toBe(
+      'tex',
+    );
+    expect(
+      addressKindOf(parsed(RPCAddressKindEnum.transparentAddressKind)),
+    ).toBe('transparent');
+    expect(addressKindOf(parsed(RPCAddressKindEnum.saplingAddressKind))).toBe(
+      'sapling',
+    );
+  });
+});
+
+describe('addressExpired', () => {
+  const parse = (expiry: { expiry_height?: number; expiry_time?: number }) => ({
+    status: RPCParseAddressStatusEnum.successAddressParse,
+    ...expiry,
+  });
+
+  test('Tests that an address is expired when the chain tip reached its expiry height.', () => {
+    expect(
+      addressExpired(parse({ expiry_height: 100 }), {
+        height: 100,
+        seconds: 0,
+      }),
+    ).toBe(true);
+  });
+
+  test('Tests that an address is expired when the clock passed its expiry time.', () => {
+    expect(
+      addressExpired(parse({ expiry_time: 50 }), { height: 0, seconds: 60 }),
+    ).toBe(true);
+  });
+
+  test('Tests that an address is not expired when the tip is unknown and it has no expiry time.', () => {
+    expect(
+      addressExpired(parse({ expiry_height: 100 }), { height: 0, seconds: 60 }),
+    ).toBe(false);
   });
 });

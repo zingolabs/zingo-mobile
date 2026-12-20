@@ -270,7 +270,7 @@ private func syncUntilSpendable(_ minimum: Int64, deadlineSeconds: TimeInterval,
 private func syncFixtureWallet(start: Date) throws -> UInt64 {
     let (serveruri, tip) = try firstAnsweringServer("testnet", TestnetFixture.SERVERS)
 
-    let initJson = try initFromSeed(seed: TestnetFixture.SEED, birthday: UInt32(TestnetFixture.BIRTHDAY), connection: IndexerConnection(indexer: .named(uri: serveruri), chainHint: TestnetFixture.CHAIN_HINT, sync: SyncSettings(performanceLevel: "Medium", minConfirmations: UInt32(1))))
+    let initJson = try initFromSeed(seed: TestnetFixture.SEED, birthday: UInt32(TestnetFixture.BIRTHDAY), connection: IndexerConnection(indexer: .named(uri: serveruri), chainHint: TestnetFixture.CHAIN_HINT, sync: SyncSettings(performanceLevel: "Medium", minConfirmations: UInt32(1)), nymCacheDir: nil))
     print("\nInit from seed:\n\(initJson)")
     let initRes: InitFromSeed = try decodeJSON(initJson)
     XCTAssertEqual(initRes.seed_phrase, TestnetFixture.SEED)
@@ -285,24 +285,13 @@ private func syncFixtureWallet(start: Date) throws -> UInt64 {
     return tip
 }
 
-/// Runs `attempt`, which must refuse for want of a mixnet, and returns the refusal message, failing when it answers.
-private func refusedWithoutMixnet<T>(_ what: String, _ attempt: () throws -> T) throws -> String {
-    do {
-        let answered = try attempt()
-        throw ChainFailure(description: "the \(what) answered without a mixnet: \(answered)")
-    } catch ZingolibError.Failed(.mixnet, let message) {
-        print("\nThe \(what) refused without a mixnet:\n\(message)")
-        return message
-    }
-}
-
 final class ExecuteAddressesFromSeed: XCTestCase {
     func testExecuteAddressesFromSeed() throws {
 
         let seed = Seeds.HOSPITAL
 
         do {
-            let initJson = try initFromSeed(seed: seed, birthday:UInt32(1), connection: IndexerConnection(indexer: .offline, chainHint: "regtest", sync: SyncSettings(performanceLevel: "Medium", minConfirmations: UInt32(1))))
+            let initJson = try initFromSeed(seed: seed, birthday:UInt32(1), connection: IndexerConnection(indexer: .offline, chainHint: "regtest", sync: SyncSettings(performanceLevel: "Medium", minConfirmations: UInt32(1)), nymCacheDir: nil))
             print("\nInit from seed:\n\(initJson)")
             let initRes: InitFromSeed = try decodeJSON(initJson)
             XCTAssertEqual(initRes.seed_phrase, seed)
@@ -344,7 +333,7 @@ final class ExecuteAddressFromUfvk: XCTestCase {
         let ufvk = UfvkConst.HOSPITAL
 
         do {
-          let initJson = try initFromUfvk(ufvk: ufvk, birthday: UInt32(1), connection: IndexerConnection(indexer: .offline, chainHint: "regtest", sync: SyncSettings(performanceLevel: "Medium", minConfirmations: UInt32(1))))
+          let initJson = try initFromUfvk(ufvk: ufvk, birthday: UInt32(1), connection: IndexerConnection(indexer: .offline, chainHint: "regtest", sync: SyncSettings(performanceLevel: "Medium", minConfirmations: UInt32(1)), nymCacheDir: nil))
           print("\nInit From UFVK:\n\(initJson)")
           let initRes: InitFromUfvk = try decodeJSON(initJson)
           XCTAssertEqual(initRes.ufvk, ufvk)
@@ -397,7 +386,7 @@ final class ExecuteVersionFromSeed: XCTestCase {
         let seed = Seeds.HOSPITAL
 
         do {
-          let initJson = try initFromSeed(seed: seed, birthday: UInt32(1), connection: IndexerConnection(indexer: .offline, chainHint: "regtest", sync: SyncSettings(performanceLevel: "Medium", minConfirmations: UInt32(1))))
+          let initJson = try initFromSeed(seed: seed, birthday: UInt32(1), connection: IndexerConnection(indexer: .offline, chainHint: "regtest", sync: SyncSettings(performanceLevel: "Medium", minConfirmations: UInt32(1)), nymCacheDir: nil))
           print("\nInit from seed:\n\(initJson)")
           let initRes: InitFromSeed = try decodeJSON(initJson)
           XCTAssertEqual(initRes.seed_phrase, seed)
@@ -430,7 +419,7 @@ final class ExecuteSyncFromSeed: XCTestCase {
         let (serveruri, tip) = try firstAnsweringServer("mainnet", MainnetServers.SERVERS)
 
         let birthday = tip - window
-        let initJson = try initFromSeed(seed: seed, birthday: UInt32(birthday), connection: IndexerConnection(indexer: .named(uri: serveruri), chainHint: "main", sync: SyncSettings(performanceLevel: "Medium", minConfirmations: UInt32(1))))
+        let initJson = try initFromSeed(seed: seed, birthday: UInt32(birthday), connection: IndexerConnection(indexer: .named(uri: serveruri), chainHint: "main", sync: SyncSettings(performanceLevel: "Medium", minConfirmations: UInt32(1)), nymCacheDir: nil))
         print("\nInit from seed:\n\(initJson)")
         let initRes: InitFromSeed = try decodeJSON(initJson)
         XCTAssertEqual(initRes.seed_phrase, seed)
@@ -455,62 +444,6 @@ final class ExecuteSyncFromSeed: XCTestCase {
     }
 }
 
-final class ConfirmRefusesWithoutMixnet: XCTestCase {
-    func testConfirmRefusesWithoutMixnet() throws {
-        let amount: Int64 = 100_000
-        let fee: Int64 = 20_000
-        let start = Date()
-
-        let tip = try syncFixtureWallet(start: start)
-
-        let addrsJson = try getUnifiedAddresses()
-        print("\nAddresses:\n\(addrsJson)")
-        let addrs: [UnifiedAddress] = try decodeJSON(addrsJson)
-        XCTAssertEqual(try XCTUnwrap(addrs.first).encoded_address, TestnetFixture.UNIFIED_ADDRESS)
-
-        let tAddrsJson = try getTransparentAddresses()
-        print("\nT Addresses:\n\(tAddrsJson)")
-        let tAddrs: [TransparentAddress] = try decodeJSON(tAddrsJson)
-        XCTAssertEqual(try XCTUnwrap(tAddrs.first).encoded_address, TestnetFixture.TRANSPARENT_ADDRESS)
-
-        let hPostJson = try getLatestBlockWallet()
-        print("\nHeight post-sync:\n\(hPostJson)")
-        let hPost: Height = try decodeJSON(hPostJson)
-        XCTAssertGreaterThanOrEqual(hPost.height, tip - TestnetFixture.TIP_SKEW_BLOCKS)
-
-        let vts: ValueTransfers = try decodeJSON(try getValueTransfers())
-        XCTAssertTrue(vts.value_transfers.map(\.txid).contains(TestnetFixture.CONSOLIDATION_TXID))
-
-        try syncUntilSpendable(amount + fee, deadlineSeconds: PublicChain.DEADLINE_SECONDS, start: start)
-
-        let balPreJson = try getBalance()
-        print("\nBalance pre-send:\n\(balPreJson)")
-        let balPre: Balance = try decodeJSON(balPreJson)
-
-        let sendBodyData = try JSONEncoder().encode([SendResult(address: TestnetFixture.TRANSPARENT_ADDRESS, amount: amount, memo: nil)])
-        let proposeJson = try send(sendJson: String(decoding: sendBodyData, as: UTF8.self))
-        print("\nPropose:\n\(proposeJson)")
-
-        let refusal = try refusedWithoutMixnet("transmission") { try confirm() }
-        XCTAssertTrue(refusal.contains("the Nym mixnet is not enabled"), refusal)
-
-        do {
-            let txid = try confirm()
-            XCTFail("\nA consumed proposal confirmed on retry:\n\(txid)")
-            return
-        } catch ZingolibError.Failed(.send, let message) {
-            print("\nRetry after the refusal:\n\(message)")
-        }
-
-        try syncToCompletion("the blocks mined since the first sync", deadlineSeconds: PublicChain.DEADLINE_SECONDS, start: start)
-
-        let balPostJson = try getBalance()
-        print("\nBalance post-refusal:\n\(balPostJson)")
-        let balPost: Balance = try decodeJSON(balPostJson)
-        XCTAssertEqual(balPost.confirmed_transparent_balance, balPre.confirmed_transparent_balance)
-    }
-}
-
 final class RecoversConsolidationTransfer: XCTestCase {
     func testRecoversConsolidationTransfer() throws {
         _ = try syncFixtureWallet(start: Date())
@@ -531,12 +464,13 @@ final class RecoversConsolidationTransfer: XCTestCase {
     }
 }
 
-final class PriceRefusedWithoutMixnet: XCTestCase {
-    func testPriceRefusedWithoutMixnet() throws {
+final class PriceRefusedOffline: XCTestCase {
+    /// Tests that the price fetch refuses as Offline when the wallet has no indexer.
+    func testPriceRefusedOffline() throws {
         let seed = Seeds.HOSPITAL
 
         do {
-          let initJson = try initFromSeed(seed: seed, birthday: UInt32(1), connection: IndexerConnection(indexer: .offline, chainHint: "regtest", sync: SyncSettings(performanceLevel: "Medium", minConfirmations: UInt32(1))))
+          let initJson = try initFromSeed(seed: seed, birthday: UInt32(1), connection: IndexerConnection(indexer: .offline, chainHint: "regtest", sync: SyncSettings(performanceLevel: "Medium", minConfirmations: UInt32(1)), nymCacheDir: nil))
           print("\nInit from seed:\n\(initJson)")
           let initRes: InitFromSeed = try decodeJSON(initJson)
           XCTAssertEqual(initRes.seed_phrase, seed)
@@ -545,7 +479,12 @@ final class PriceRefusedWithoutMixnet: XCTestCase {
           return
         }
 
-        _ = try refusedWithoutMixnet("price fetch") { try zecPrice() }
+        do {
+            let answered = try zecPrice()
+            XCTFail("the price fetch answered offline: \(answered)")
+        } catch ZingolibError.Offline {
+            print("\nPrice refused offline")
+        }
     }
 }
 
@@ -883,7 +822,7 @@ class WalletFileDiagnosisTests: XCTestCase {
 
     func testALegacyTextFileMigratesToRawBytesOnRead() throws {
         _ = try initFromSeed(
-            seed: Seeds.HOSPITAL, birthday: UInt32(2_000_000), connection: IndexerConnection(indexer: .offline, chainHint: "main", sync: SyncSettings(performanceLevel: "Medium", minConfirmations: UInt32(1))))
+            seed: Seeds.HOSPITAL, birthday: UInt32(2_000_000), connection: IndexerConnection(indexer: .offline, chainHint: "main", sync: SyncSettings(performanceLevel: "Medium", minConfirmations: UInt32(1)), nymCacheDir: nil))
         let wallet = try XCTUnwrap(try saveWalletBytes())
 
         let rpc = RPCModule()

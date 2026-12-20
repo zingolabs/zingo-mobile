@@ -8,11 +8,6 @@ import {
 } from '@app/AppState';
 import { RPCSyncStatusType } from '@app/walletBackend/types/RPCSyncStatusType';
 import { RPCPerformanceLevelEnum } from '@app/walletBackend/enums/RPCPerformanceLevelEnum';
-import {
-  StartMixnetTransport,
-  StopMixnetTransport,
-  TakeProxyDeathReason,
-} from '@app/walletBackend/modules/MixnetCoordinator';
 import { MixnetTransportView } from '@app/walletBackend/transforms/mixnetView';
 import { ProbeAnswer, SyncLaunch } from '@app/services/serverHealth';
 
@@ -37,9 +32,6 @@ export type WalletBackendConfig = {
   /** Each direct answer of the server, or its failure. */
   onServerAnswer?: (uri: string, answer: ProbeAnswer) => void;
   onMixnetViewChanged: (view: MixnetTransportView) => void;
-  startMixnetTransport: StartMixnetTransport;
-  stopMixnetTransport: StopMixnetTransport;
-  takeMixnetProxyDeath: TakeProxyDeathReason;
   // Tests inject false to keep the coordinator unstarted.
   mixnetSupported: boolean;
   keepAwake: (keep: boolean) => void;

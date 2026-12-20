@@ -72,16 +72,13 @@ const mixnetStatus = (
   indicator: RPCMixnetIndicatorEnum,
   reconnecting = false,
 ) =>
-  deriveMixnetView(
-    {
-      kind: 'status',
-      indicator,
-      socks5Addr:
-        indicator === RPCMixnetIndicatorEnum.ready ? '127.0.0.1:1080' : null,
-    },
-    null,
+  deriveMixnetView({
+    kind: 'status',
+    indicator,
+    detail: null,
     reconnecting,
-  );
+    indexer: null,
+  });
 
 export const mixnetConnecting = mixnetStatus(
   RPCMixnetIndicatorEnum.bootstrapping,

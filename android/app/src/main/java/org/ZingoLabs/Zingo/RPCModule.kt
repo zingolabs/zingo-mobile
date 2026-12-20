@@ -633,7 +633,10 @@ class RPCModule internal constructor(private val reactContext: ReactApplicationC
         uniffi.zingo.SyncSettings(performanceLevel = performancelevel, minConfirmations = minconfirmations.toUInt())
 
     private fun connection(serveruri: String, chainhint: String, performancelevel: String, minconfirmations: String) =
-        uniffi.zingo.IndexerConnection(indexer = indexerChoice(serveruri), chainHint = chainhint, sync = syncSettings(performancelevel, minconfirmations))
+        uniffi.zingo.IndexerConnection(indexer = indexerChoice(serveruri), chainHint = chainhint, sync = syncSettings(performancelevel, minconfirmations), nymCacheDir = nymCacheDir())
+
+    /** The app-private directory where the Nym client keeps its network snapshot. */
+    private fun nymCacheDir(): String = File(filesDir, "nym").apply { mkdirs() }.absolutePath
 
     /** Opens a folder for the wallet just initialized, committed by its first save as the active wallet. */
     private fun openNewWallet(serveruri: String, chainhint: String, kind: String) {
@@ -1022,15 +1025,6 @@ class RPCModule internal constructor(private val reactContext: ReactApplicationC
         }
     }
 
-    /** Fetches one https URL over the mixnet and resolves its status and body. */
-    @ReactMethod
-    fun mixnetFetchInfo(url: String, timeoutMs: Double, promise: Promise) {
-        FfiOutcome.settling(promise, "mixnet_fetch") {
-            uniffi.zingo.initLogging()
-            uniffi.zingo.mixnetFetch(url = url, timeoutMs = timeoutMs.toLong().toULong())
-        }
-    }
-
     @ReactMethod
     fun removeTransactionProcess(txid: String, promise: Promise) {
         FfiOutcome.settling(promise, "remove_transaction") {
@@ -1039,48 +1033,22 @@ class RPCModule internal constructor(private val reactContext: ReactApplicationC
         }
     }
 
-    // Mixnet Mode (send-over-nym). Out-of-band error settlement per
-    // FfiOutcome (zingo-mobile#1151, audit Issues Q and R): the resolved
-    // value is always data, a typed ZingolibException rejects, and nothing
-    // is ever encoded as error prose inside the success channel.
-
+    /** Resolves the wallet's indexer link and Nym client state as JSON, or "null" while offline. */
     @ReactMethod
-    fun attachMixnet(socks5Addr: String, exitNode: String, promise: Promise) {
-        FfiOutcome.settling(promise, "attach_mixnet") {
+    fun networkStatusInfo(promise: Promise) {
+        FfiOutcome.settling(promise, "network_status") {
             uniffi.zingo.initLogging()
-            uniffi.zingo.attachMixnet(socks5Addr = socks5Addr, exitNode = exitNode)
+            NetworkStatusJson.of(uniffi.zingo.networkStatus())
         }
     }
 
+    /** Tells the wallet that the device's network changed. */
     @ReactMethod
-    fun enableMixnet(proxyPath: String, promise: Promise) {
-        FfiOutcome.settling(promise, "enable_mixnet") {
+    fun osReportedChange(promise: Promise) {
+        FfiOutcome.settling(promise, "os_reported_change") {
             uniffi.zingo.initLogging()
-            uniffi.zingo.enableMixnet(proxyPath = proxyPath)
-        }
-    }
-
-    @ReactMethod
-    fun disableMixnet(promise: Promise) {
-        FfiOutcome.settling(promise, "disable_mixnet") {
-            uniffi.zingo.initLogging()
-            uniffi.zingo.disableMixnet()
-        }
-    }
-
-    @ReactMethod
-    fun mixnetIndicatorInfo(promise: Promise) {
-        FfiOutcome.settling(promise, "mixnet_indicator") {
-            uniffi.zingo.initLogging()
-            uniffi.zingo.mixnetIndicator()
-        }
-    }
-
-    @ReactMethod
-    fun mixnetBootstrapDetailInfo(promise: Promise) {
-        FfiOutcome.settling(promise, "mixnet_bootstrap_detail") {
-            uniffi.zingo.initLogging()
-            uniffi.zingo.mixnetBootstrapDetail()
+            uniffi.zingo.osReportedChange()
+            null
         }
     }
 

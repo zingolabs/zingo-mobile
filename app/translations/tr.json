@@ -126,7 +126,8 @@
     "mine-transparent": "Şeffaf",
     "no-chain": "Henüz {chain} kişisi yok.",
     "chain-address": "{chain} adresi",
-    "not-chain-address": "{chain} adresi değil"
+    "not-chain-address": "{chain} adresi değil",
+    "kind-pq": "Kuantum sonrası şeffaf"
   },
   "change-privacy-legend": ".\nGizli değerleri göstermek için dokunun.",
   "txtcopied": "Metin panoya kopyalandı",
@@ -409,10 +410,7 @@
       "unknown": "Mixnet kullanılamıyor"
     },
     "reenable": "Mixnet'i yeniden etkinleştir",
-    "reconnecting": "Mixnet'e yeniden bağlanılıyor…",
-    "error-fetch": "Mixnet üzerinden istek başarısız oldu.",
-    "error-fetch-url": "Bu adres mixnet üzerinden istenemez.",
-    "error-fetch-payload": "Mixnet'ten gelen yanıt bozuk."
+    "reconnecting": "Mixnet'e yeniden bağlanılıyor…"
   },
   "mixnetdoctor": {
     "back-acc": "Geri",
@@ -655,7 +653,9 @@
     "done": "Tamam",
     "view-transaction": "İşlemi görüntüle",
     "view-transactions": "İşlemleri görüntüle",
-    "save-tag": "Etiketi kaydet"
+    "save-tag": "Etiketi kaydet",
+    "review-pq": "Bu ödeme kuantum sonrası şeffaf bir adrese gidiyor, bu yüzden tutar ve adres herkese açık.",
+    "to-expired": "Bu adresin süresi doldu. Yeni bir adres isteyin."
   },
   "receive": {
     "u-title": "Korumalı",
@@ -1178,7 +1178,8 @@
     "filter-memo": "Notlu",
     "filter-sub": "Yalnızca bir tür işlemi göster.",
     "filter-apply": "Uygula",
-    "filter-showing": "Gösterilen:"
+    "filter-showing": "Gösterilen:",
+    "tx-address-kind": "Adres türü"
   },
   "walleterror": {
     "chain-title": "Bu cüzdan {net} ağında",

@@ -917,7 +917,20 @@ class RPCModule: NSObject {
     IndexerConnection(
       indexer: indexerChoice(serveruri),
       chainHint: chainhint,
-      sync: syncSettings(performancelevel: performancelevel, minconfirmations: minconfirmations))
+      sync: syncSettings(performancelevel: performancelevel, minconfirmations: minconfirmations),
+      nymCacheDir: nymCacheDir())
+  }
+
+  /// The app-private directory where the Nym client keeps its network snapshot, or nil when it cannot be made.
+  private func nymCacheDir() -> String? {
+    guard let support = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
+      return nil
+    }
+    let nym = support.appendingPathComponent("nym", isDirectory: true)
+    guard (try? FileManager.default.createDirectory(at: nym, withIntermediateDirectories: true)) != nil else {
+      return nil
+    }
+    return nym.path
   }
 
   /// Opens a folder for the wallet just initialized, committed by its first save as the active wallet.
@@ -1355,49 +1368,23 @@ class RPCModule: NSObject {
       }
   }
 
-  // Mixnet Mode (send-over-nym). The wallet-side FFI seam, bridged on both
-  // platforms; the local proxy is hosted separately by NymTransportModule.
-  @objc(attachMixnet:exitNode:resolve:reject:)
-  func attachMixnetProcess(_ socks5Addr: String, exitNode: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
+  /// Resolves the wallet's indexer link and Nym client state as JSON, or "null" while offline.
+  @objc(networkStatusInfo:reject:)
+  func networkStatusInfo(_ resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
       DispatchQueue.global(qos: .userInitiated).async {
         FfiOutcome.of {
-          try attachMixnet(socks5Addr: socks5Addr, exitNode: exitNode)
+          NetworkStatusJson.of(try networkStatus())
         }.settle(resolve: resolve, reject: reject)
       }
   }
 
-  @objc(enableMixnet:resolve:reject:)
-  func enableMixnetProcess(_ proxyPath: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
+  /// Tells the wallet that the device's network changed.
+  @objc(osReportedChange:reject:)
+  func osReportedChangeProcess(_ resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
       DispatchQueue.global(qos: .userInitiated).async {
         FfiOutcome.of {
-          try enableMixnet(proxyPath: proxyPath)
-        }.settle(resolve: resolve, reject: reject)
-      }
-  }
-
-  @objc(disableMixnet:reject:)
-  func disableMixnetProcess(_ resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
-      DispatchQueue.global(qos: .userInitiated).async {
-        FfiOutcome.of {
-          try disableMixnet()
-        }.settle(resolve: resolve, reject: reject)
-      }
-  }
-
-  @objc(mixnetIndicatorInfo:reject:)
-  func mixnetIndicatorInfo(_ resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
-      DispatchQueue.global(qos: .userInitiated).async {
-        FfiOutcome.of {
-          try mixnetIndicator()
-        }.settle(resolve: resolve, reject: reject)
-      }
-  }
-
-  @objc(mixnetBootstrapDetailInfo:reject:)
-  func mixnetBootstrapDetailInfo(_ resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
-      DispatchQueue.global(qos: .userInitiated).async {
-        FfiOutcome.of {
-          try mixnetBootstrapDetail()
+          try osReportedChange()
+          return ""
         }.settle(resolve: resolve, reject: reject)
       }
   }
@@ -1599,16 +1586,6 @@ class RPCModule: NSObject {
       DispatchQueue.global(qos: .userInitiated).async {
         FfiOutcome.of {
           try zecPrice()
-        }.settle(resolve: resolve, reject: reject)
-      }
-  }
-
-  /// Fetches one https URL over the mixnet and resolves its status and body.
-  @objc(mixnetFetchInfo:timeoutMs:resolve:reject:)
-  func mixnetFetchInfo(_ url: String, timeoutMs: Double, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
-      DispatchQueue.global(qos: .userInitiated).async {
-        FfiOutcome.of {
-          try mixnetFetch(url: url, timeoutMs: UInt64(timeoutMs))
         }.settle(resolve: resolve, reject: reject)
       }
   }
@@ -1905,4 +1882,60 @@ class RPCModule: NSObject {
       }
   }
 
+}
+
+/// Writes the wallet's network status as the JSON both bridges resolve to the app.
+enum NetworkStatusJson {
+  /// The status as JSON, or "null" while the wallet is offline.
+  static func of(_ status: NetworkStatus?) -> String {
+    guard let status = status,
+          let data = try? JSONSerialization.data(withJSONObject: json(status)),
+          let text = String(data: data, encoding: .utf8) else {
+      return "null"
+    }
+    return text
+  }
+
+  private static func json(_ status: NetworkStatus) -> [String: Any] {
+    [
+      "indexer": [
+        "status": uplinkStatus(status.indexer.status),
+        "label": status.indexer.label,
+        "severity": severity(status.indexer.severity),
+      ],
+      "nym": status.nym.map(nym) ?? NSNull(),
+    ]
+  }
+
+  private static func uplinkStatus(_ status: UplinkStatus) -> String {
+    switch status {
+    case .connecting: return "connecting"
+    case .fast: return "fast"
+    case .connected: return "connected"
+    case .degraded: return "degraded"
+    case .slow: return "slow"
+    case .intermittent: return "intermittent"
+    case .serverOverloaded: return "server_overloaded"
+    case .serverOffline: return "server_offline"
+    case .noConnection: return "no_connection"
+    }
+  }
+
+  private static func severity(_ severity: UplinkSeverity) -> String {
+    switch severity {
+    case .good: return "good"
+    case .warn: return "warn"
+    case .bad: return "bad"
+    }
+  }
+
+  private static func nym(_ nym: NymStatus) -> [String: Any] {
+    switch nym {
+    case .starting: return ["state": "starting"]
+    case .ready: return ["state": "ready"]
+    case .stalled: return ["state": "stalled"]
+    case .reconnecting(let attempt, let cause): return ["state": "reconnecting", "attempt": attempt, "cause": cause]
+    case .stopped: return ["state": "stopped"]
+    }
+  }
 }

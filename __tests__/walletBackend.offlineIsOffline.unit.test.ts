@@ -24,7 +24,6 @@
  *
  *   removed gate                              caught by the call
  *   ----------------------------------------  -----------------------------
- *   the mixnet arms while Offline             startMixnetTransport, attachMixnet
  *   the sync poll and its launch              pollSyncInfo
  *   the value transfers ask a server height   getLatestBlockServerInfo
  *   the server info asks the server           infoServerInfo
@@ -34,7 +33,7 @@
  * mutation that does not change behaviour must not fail a suite.
  *
  * Two of this harness's own first findings were bugs in the harness, not the
- * product: an Online phase's transport start judged in the next Offline phase,
+ * product: an Online phase's call judged in the next Offline phase,
  * and a previous script's 5 s tick firing inside the next one. Both are why the
  * mutation table above exists rather than a green run.
  */
@@ -68,9 +67,7 @@ const mockAnswers: Record<string, string> = {
   getMessagesInfo: JSON.stringify({ value_transfers: [] }),
   getLatestBlockWallet: JSON.stringify({ height: 100 }),
   getWalletSaveRequired: JSON.stringify({ save_required: false }),
-  mixnetIndicatorInfo: JSON.stringify({ mixnet_indicator: 'off' }),
-  mixnetBootstrapDetailInfo: JSON.stringify({ detail: '' }),
-  disableMixnet: JSON.stringify({ mixnet_indicator: 'off' }),
+  networkStatusInfo: 'null',
   getConfigWalletPerformance: JSON.stringify({ performance: 'High' }),
   pollSyncInfo: 'Sync task has not been launched.',
 };
@@ -78,10 +75,6 @@ const mockAnswers: Record<string, string> = {
 /**
  * Every bridge member an Offline session may legitimately reach: the wallet on
  * disk and the wallet's own bookkeeping. Nothing here opens a socket.
- *
- * `disableMixnet` belongs here because it only vacates the wallet's transport
- * slot, and `mixnetIndicatorInfo` / `mixnetBootstrapDetailInfo` because both
- * read state the wallet already holds.
  */
 const WALLET_LOCAL = new Set([
   // Wallet state on disk, read or written in place.
@@ -124,11 +117,7 @@ const WALLET_LOCAL = new Set([
   'pauseSyncProcess',
   'stopSyncProcess',
   'syncCaughtUpInfo',
-  // The wallet's transport bookkeeping. `disableMixnet` only vacates the slot,
-  // and the two reads answer from state the wallet already holds.
-  'disableMixnet',
-  'mixnetIndicatorInfo',
-  'mixnetBootstrapDetailInfo',
+  'networkStatusInfo',
   // ZIP 318 classification reads what the wallet recorded. The acts that
   // transmit are not here, and must not be.
   'migrationStatusProcess',
@@ -167,7 +156,6 @@ const SYNC_TICK_MILLIS = 5_000;
 type Breach = {
   script: string;
   call: string;
-  transport: boolean;
 };
 
 async function walk(script: readonly Act[]): Promise<Breach[]> {
@@ -176,14 +164,9 @@ async function walk(script: readonly Act[]): Promise<Breach[]> {
   // as this session dialling.
   jest.clearAllTimers();
   mockCalls.length = 0;
-  const startMixnetTransport = jest.fn().mockResolvedValue({
-    socks5Addr: '127.0.0.1:1080',
-    exitNode: 'exit',
-  });
   const config = mockWalletBackendConfig({
     server: OFFLINE,
     mixnetSupported: true,
-    startMixnetTransport,
   });
   const backend = new WalletBackend(config);
   const breaches: Breach[] = [];
@@ -194,21 +177,12 @@ async function walk(script: readonly Act[]): Promise<Breach[]> {
       // An Online phase is allowed everything, so its calls are forgotten
       // rather than carried into the next judgement.
       mockCalls.length = 0;
-      startMixnetTransport.mockClear();
       return;
     }
     for (const call of mockCalls.splice(0)) {
       if (!WALLET_LOCAL.has(call)) {
-        breaches.push({ script: script.join('>'), call, transport: false });
+        breaches.push({ script: script.join('>'), call });
       }
-    }
-    if (startMixnetTransport.mock.calls.length > 0) {
-      startMixnetTransport.mockClear();
-      breaches.push({
-        script: script.join('>'),
-        call: 'startMixnetTransport',
-        transport: true,
-      });
     }
   };
 

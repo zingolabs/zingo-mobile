@@ -16,7 +16,9 @@ import { MixnetStatusReport } from '@app/walletBackend/transforms/mixnetTransfor
 const status = (indicator: RPCMixnetIndicatorEnum): MixnetStatusReport => ({
   kind: 'status',
   indicator,
-  socks5Addr: null,
+  detail: null,
+  reconnecting: false,
+  indexer: null,
 });
 
 const notRun: MixnetDirectProbe = { kind: 'not-run' };
@@ -159,17 +161,15 @@ describe('the Mixnet Doctor report', () => {
     chainName: 'main',
     status: status(RPCMixnetIndicatorEnum.ready),
     statusMillis: 1,
-    detail: { kind: 'detail', detail: '' },
-    detailMillis: 1,
     direct: silent,
   };
 
   it('Tests that the report carries the direct probe and the journal', () => {
     const report = mixnetDoctorReport(run, [
-      { atMillis: 0, kind: 'proxy-death', text: 'listener refused' },
+      { atMillis: 0, kind: 'retry', text: 'attempt 2: gateway lost' },
     ]);
     expect(report).toContain('direct to server: zec.rocks:443 gave no answer');
-    expect(report).toContain('proxy-death: listener refused');
+    expect(report).toContain('retry: attempt 2: gateway lost');
   });
 
   it('Tests that the rows say so when the direct probe has not run', () => {

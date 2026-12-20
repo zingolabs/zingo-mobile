@@ -24,6 +24,7 @@ jest.mock('@app/RPCModule', () =>
   require('../__mocks__/rpcModuleProxy').rpcModuleProxyMock(),
 );
 
+import { networkStatusPayload } from '../__mocks__/dataMocks/mockMixnetStatus';
 import RPCModule from '@app/RPCModule';
 
 const mockedBridge = RPCModule as unknown as Record<string, jest.Mock>;
@@ -62,11 +63,8 @@ const silentServer = JSON.stringify({
 describe('the Mixnet Doctor direct probe', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockedBridge.mixnetIndicatorInfo.mockResolvedValue(
-      JSON.stringify({ mixnet_indicator: 'died' }),
-    );
-    mockedBridge.mixnetBootstrapDetailInfo.mockResolvedValue(
-      JSON.stringify({ detail: '' }),
+    mockedBridge.networkStatusInfo.mockResolvedValue(
+      networkStatusPayload('stopped'),
     );
     mockedBridge.probeServerInfo.mockResolvedValue(silentServer);
   });
@@ -96,8 +94,8 @@ describe('the Mixnet Doctor direct probe', () => {
     fireEvent.press(await findByTestId('mixnetdoctor.run'));
     await findByText('mixnetdoctor.server-silent');
 
-    mockedBridge.mixnetIndicatorInfo.mockResolvedValue(
-      JSON.stringify({ mixnet_indicator: 'ready', socks5_addr: '127.0.0.1:1' }),
+    mockedBridge.networkStatusInfo.mockResolvedValue(
+      networkStatusPayload('ready'),
     );
     rerender(screen(mixnetReady));
 

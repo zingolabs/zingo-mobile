@@ -31,6 +31,7 @@ jest.mock('@app/RPCModule', () =>
   require('../__mocks__/rpcModuleProxy').rpcModuleProxyMock(),
 );
 
+import { networkStatusPayload } from '../__mocks__/dataMocks/mockMixnetStatus';
 import RPCModule from '@app/RPCModule';
 
 const mockedBridge = RPCModule as unknown as Record<string, jest.Mock>;
@@ -65,12 +66,7 @@ function renderScreen(
 describe('the Mixnet Doctor while nym rests at off', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockedBridge.mixnetIndicatorInfo.mockResolvedValue(
-      JSON.stringify({ mixnet_indicator: 'off' }),
-    );
-    mockedBridge.mixnetBootstrapDetailInfo.mockResolvedValue(
-      JSON.stringify({ detail: '' }),
-    );
+    mockedBridge.networkStatusInfo.mockResolvedValue('null');
   });
 
   it('says why there is nothing to diagnose instead of promising a probe', () => {
@@ -88,14 +84,13 @@ describe('the Mixnet Doctor while nym rests at off', () => {
 
     expect(queryByText('mixnetdoctor.nonetwork')).not.toBeNull();
     expect(queryByText('mixnetdoctor.offline')).toBeNull();
-    expect(mockedBridge.mixnetIndicatorInfo).not.toHaveBeenCalled();
+    expect(mockedBridge.networkStatusInfo).not.toHaveBeenCalled();
   });
 
   it('never probes on entry', () => {
     renderScreen(mixnetOff);
 
-    expect(mockedBridge.mixnetIndicatorInfo).not.toHaveBeenCalled();
-    expect(mockedBridge.mixnetBootstrapDetailInfo).not.toHaveBeenCalled();
+    expect(mockedBridge.networkStatusInfo).not.toHaveBeenCalled();
   });
 
   it('leaves the run inert and offers nothing to copy', () => {
@@ -111,17 +106,14 @@ describe('the Mixnet Doctor while nym rests at off', () => {
 
   // The control: a session with a transport still gets the whole screen.
   it('probes and offers the report for a session that has a transport', async () => {
-    mockedBridge.mixnetIndicatorInfo.mockResolvedValue(
-      JSON.stringify({
-        mixnet_indicator: 'ready',
-        socks5_addr: '127.0.0.1:1080',
-      }),
+    mockedBridge.networkStatusInfo.mockResolvedValue(
+      networkStatusPayload('ready'),
     );
     const { findByTestId, queryByText } = renderScreen(mixnetReady);
 
     expect(queryByText('mixnetdoctor.intro')).not.toBeNull();
     expect(await findByTestId('mixnetdoctor.copy')).not.toBeNull();
-    expect(mockedBridge.mixnetIndicatorInfo).toHaveBeenCalled();
+    expect(mockedBridge.networkStatusInfo).toHaveBeenCalled();
     // The disabled assertion above is only worth making if the same button
     // reads enabled here.
     expect(

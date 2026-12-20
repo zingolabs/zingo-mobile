@@ -1,10 +1,10 @@
 {
-  "commit": "1b088d2c63fb798e92799186a2061bcae17260d1",
+  "commit": "a71bd053d4d5d177d787066d9abaf2552ec1753d",
   "digests": {
-    "android": "sha256:7f36cebc90b43b2e738408ebf42bcdf335a0a2874b32e78bb36c62401e9cba74",
-    "ios": "sha256:6ed98f00b9ff2a7b244e0af06dfe169bd6494679a75fb5500ded0a8776b4d11f"
+    "android": "sha256:069e85daf745c0f37eb2a222be4888bcd41e1ef942547853e59014cd03135033",
+    "ios": "sha256:d17b4280fe2dbc01d1191977d8b49a332bb74d7b9773e49845e99a84103c6a9e"
   },
   "coordinates": {
-    "android": "org.zingolabs:zingo-binding-layer:9.0.0-1b088d2c63fb798e"
+    "android": "org.zingolabs:zingo-binding-layer:9.0.0-a71bd053d4d5d177"
   }
 }
