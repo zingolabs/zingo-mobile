@@ -217,7 +217,10 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
         )
       : [];
 
-  const choose = (address: string) => {
+  const choose = (address: string, znsAlias = '') => {
+    if (pick === 'send.contact') {
+      deliver('send.contact-name', znsAlias);
+    }
     if (pick) {
       deliver(pick, address);
     }
@@ -579,7 +582,7 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
                     leaving={leavingAddress === contact.address}
                     onToggle={() =>
                       pick
-                        ? choose(contact.address)
+                        ? choose(contact.address, contact.znsAlias)
                         : setOpenAddress(current =>
                             current === contact.address ? '' : contact.address,
                           )

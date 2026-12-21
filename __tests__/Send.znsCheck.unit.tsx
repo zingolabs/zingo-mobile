@@ -286,4 +286,18 @@ describe('Send ZNS name check', () => {
       online.server.chainName,
     );
   });
+
+  const checkedName = () => mockRecheck.mock.calls.at(-1)?.[1];
+
+  test('Tests that the name of an entry picked from the book is checked when Send asked the book for it.', async () => {
+    mockRecheck.mockResolvedValue({ kind: 'none' });
+    const view = render(sendUi(online, jest.fn(), jest.fn(), pasted));
+    layoutSend();
+    await act(async () => {
+      deliver('send.contact-name', 'pepe.zec');
+      deliver('send.contact', pasted.toaddr.to);
+    });
+    await openConfirmScreen(view);
+    expect(checkedName()).toBe('pepe.zec');
+  });
 });

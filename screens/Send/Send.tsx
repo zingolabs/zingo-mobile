@@ -864,7 +864,14 @@ const Send: React.FunctionComponent<SendProps> = () => {
   ]);
 
   /** A contact or own address chosen in the book; replacing a valid address asks first. */
+  const pickedName = useRef('');
   const pickFromBook = async (itemValue: string) => {
+    const name = pickedName.current;
+    pickedName.current = '';
+    const take = () => {
+      setZns(name ? { alias: name, address: itemValue } : null);
+      updateToField(itemValue, null, null, null, null);
+    };
     if (
       validAddress === 1 &&
       addressText &&
@@ -873,20 +880,21 @@ const Send: React.FunctionComponent<SendProps> = () => {
     ) {
       setUpdatingToField(true);
       await ShowAddressAlertAsync(translate)
-        .then(() => {
-          updateToField(itemValue, null, null, null, null);
-        })
+        .then(take)
         .catch(() => {
           updateToField(addressText, null, null, null, null);
         });
       setTimeout(() => {
         setUpdatingToField(false);
       }, 500);
-    } else if (addressText !== itemValue) {
-      updateToField(itemValue, null, null, null, null);
+    } else {
+      take();
     }
   };
 
+  useResult('send.contact-name', name => {
+    pickedName.current = name;
+  });
   useResult('send.contact', a => pickFromBook(a));
   const openBook = () =>
     navigation.navigate(Route.AddressBook, { pick: 'send.contact' });
