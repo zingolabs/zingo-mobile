@@ -604,6 +604,7 @@
     "zns-changed-title": "{name} points to a new address",
     "zns-changed": "It is no longer the one you saved ({previous}). The payment goes to the new one, and the contact will follow it. If you did not expect this, check with them first.",
     "zns-changed-typed": "It no longer points to the address you entered ({previous}). The payment goes to the new one. If you did not expect this, check with them first.",
+    "zns-address-only": "{name}, saved from {alias}, holds this address. The payment goes to the address entered, and {alias} was not checked.",
     "zns-unchecked": "Could not check {name} right now, so this pays the address shown.",
     "confirm-nym-new": "Send to the new address",
     "review-transparent": "This goes to a transparent address, so the amount and address are public.",

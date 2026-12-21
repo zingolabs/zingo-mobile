@@ -4,7 +4,11 @@ jest.mock('@app/RPCModule', () =>
 
 import { AddressBookFileClass, ChainNameEnum } from '@app/AppState';
 import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
-import { ownCheck, recheckZnsContact } from '@app/uris/recheckZnsContact';
+import {
+  namesRecipient,
+  ownCheck,
+  recheckZnsContact,
+} from '@app/uris/recheckZnsContact';
 
 const MAIN = ChainNameEnum.mainChainName;
 
@@ -228,5 +232,34 @@ describe('recheckZnsContact with a typed name', () => {
         reason: 'not-found',
       })),
     ).resolves.toEqual({ kind: 'gone', alias: 'ana.zec' });
+  });
+});
+
+describe('namesRecipient', () => {
+  const savedPepe = new AddressBookFileClass(
+    'Pepe',
+    'u1ana',
+    '#e35f36',
+    false,
+    MAIN,
+    'ZEC',
+    'pepe.zec',
+  );
+
+  test('Tests that an entry saved from a name names a recipient reached by that name at another address.', () => {
+    expect(namesRecipient(savedPepe, 'u1elsewhere', 'pepe.zec')).toBe(true);
+  });
+
+  test('Tests that an entry saved from a name is false when the recipient at its address was reached by another name.', () => {
+    expect(namesRecipient(savedPepe, 'u1ana', 'ana.zec')).toBe(false);
+  });
+
+  test('Tests that an entry saved without a name names a recipient reached by a name at its address.', () => {
+    expect(namesRecipient(plain, 'u1ana', 'ana.zec')).toBe(true);
+  });
+
+  test('Tests that any entry holding the address names a recipient reached by no name.', () => {
+    expect(namesRecipient(savedPepe, 'u1ana', '')).toBe(true);
+    expect(namesRecipient(plain, 'u1ana', '')).toBe(true);
   });
 });

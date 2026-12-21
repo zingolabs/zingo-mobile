@@ -27,7 +27,7 @@ import { sendSubject } from '@screens/Send/sendSubject';
 import { fiatQuote } from '@app/price/fiatQuote';
 import { formatAmount, formatFiat } from '@app/utils/formatAmount';
 import { sendPermit } from '@app/walletBackend/transforms/sendPermit';
-import { isSameZnsAlias } from '@app/uris/znsName';
+import { namesRecipient } from '@app/uris/recheckZnsContact';
 import { Route, ProposalPoolsType } from '@app/AppState';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -94,16 +94,12 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
   const total = amount + calculatedFee;
 
   const contact = useMemo(
-    () =>
-      addressBook.find(
-        entry =>
-          entry.address === to.to ||
-          (!!to.znsAlias &&
-            !!entry.znsAlias &&
-            isSameZnsAlias(entry.znsAlias, to.znsAlias)),
-      ),
+    () => addressBook.find(entry => namesRecipient(entry, to.to, to.znsAlias)),
     [addressBook, to.to, to.znsAlias],
   );
+  const savedFromName = to.znsAlias
+    ? undefined
+    : addressBook.find(entry => !!entry.znsAlias && entry.address === to.to);
   const kind = useAddressKind(to.to);
   const kindText = kind === 'unknown' ? '' : t(ADDRESS_KIND_KEY[kind]);
   const who = contact?.label ?? (to.znsAlias || '');
@@ -282,6 +278,18 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
             ).replace('{previous}', Utils.trimToSmall(znsCheck.previous, 6))}
           </Banner>
         </View>
+      )}
+      {!!savedFromName && (
+        <Text
+          testID="send.confirm.zns-address-only"
+          variant="caption"
+          tone="muted"
+          style={{ marginTop: space16, textAlign: 'center' }}
+        >
+          {t('send.zns-address-only')
+            .replace('{name}', savedFromName.label)
+            .replace(/\{alias\}/g, savedFromName.znsAlias ?? '')}
+        </Text>
       )}
       {znsCheck.kind === 'unchecked' && (
         <Text

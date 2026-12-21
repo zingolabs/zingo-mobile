@@ -95,3 +95,16 @@ export const ownCheck = (check: ZnsCheck, znsAlias: string): ZnsCheck =>
   (!!znsAlias && isSameZnsAlias(check.alias, znsAlias))
     ? check
     : { kind: 'none' };
+
+/**
+ * Whether `entry` names the recipient at `address` reached by `znsAlias`, where an entry saved from a name names only a recipient reached by that name.
+ */
+export const namesRecipient = (
+  entry: AddressBookFileClass,
+  address: string,
+  znsAlias: string,
+): boolean =>
+  znsAlias
+    ? (!!entry.znsAlias && isSameZnsAlias(entry.znsAlias, znsAlias)) ||
+      (!entry.znsAlias && entry.address === address)
+    : entry.address === address;

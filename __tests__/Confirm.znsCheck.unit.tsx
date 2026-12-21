@@ -31,7 +31,13 @@ import {
   ContextAppLoadedProvider,
   defaultAppContextLoaded,
 } from '@app/context';
-import { Route } from '@app/AppState';
+import {
+  AddressBookFileClass,
+  ChainNameEnum,
+  Route,
+  SendPageStateClass,
+  ToAddrClass,
+} from '@app/AppState';
 import type { TranslateType } from '@app/AppState';
 import { AppDrawerParamList } from '@app/types';
 import type { ZnsCheck } from '@app/uris/recheckZnsContact';
@@ -43,12 +49,14 @@ import mockSendPageState from '../__mocks__/dataMocks/mockSendPageState';
 import { mockTotalBalance } from '../__mocks__/dataMocks/mockTotalBalance';
 import { mockZecPrice } from '../__mocks__/dataMocks/mockZecPrice';
 
-const translate = (key: string): TranslateType => key;
+const translate = (key: string): TranslateType =>
+  key === 'send.sending-to' ? 'to {who}' : key;
 
 const online = mockOnline;
 
 function makeProps(
   znsCheck?: ZnsCheck,
+  page: SendPageStateClass = mockSendPageState,
 ): NativeStackScreenProps<AppDrawerParamList, 'Confirm'> {
   return {
     navigation: mockNavigation,
@@ -59,14 +67,19 @@ function makeProps(
         calculatedFee: 0.00001,
         proposalPools: { source: ['ironwood'], destination: ['ironwood'] },
         sendAllAmount: false,
-        sendPageState: mockSendPageState,
+        sendPageState: page,
         znsCheck,
       },
     },
   };
 }
 
-const confirmUi = (inputs: SendPermitInputs, znsCheck?: ZnsCheck) => {
+const confirmUi = (
+  inputs: SendPermitInputs,
+  znsCheck?: ZnsCheck,
+  addressBook: AddressBookFileClass[] = [],
+  page: SendPageStateClass = mockSendPageState,
+) => {
   const state = { ...defaultAppContextLoaded };
   state.translate = translate;
   state.info = mockInfo;
@@ -76,9 +89,10 @@ const confirmUi = (inputs: SendPermitInputs, znsCheck?: ZnsCheck) => {
   state.server = inputs.server;
   state.netInfo = inputs.netInfo;
   state.mixnetView = inputs.mixnetView;
+  state.addressBook = addressBook;
   return (
     <ContextAppLoadedProvider value={state}>
-      <Confirm {...makeProps(znsCheck)} />
+      <Confirm {...makeProps(znsCheck, page)} />
     </ContextAppLoadedProvider>
   );
 };
@@ -104,6 +118,40 @@ describe('Confirm ZNS name', () => {
     expect(getByTestId('send.confirm.zns-unchecked')).toBeTruthy();
     expect(queryByTestId('send.confirm.zns-changed')).toBeNull();
   });
+
+  const savedPepe = new AddressBookFileClass(
+    'Pepe',
+    mockSendPageState.toaddr.to,
+    '#e35f36',
+    false,
+    ChainNameEnum.mainChainName,
+    'ZEC',
+    'pepe.zec',
+  );
+
+  const reachedBy = (znsAlias: string) => {
+    const page = new SendPageStateClass(new ToAddrClass(0));
+    page.toaddr.to = mockSendPageState.toaddr.to;
+    page.toaddr.amount = '0.1';
+    page.toaddr.znsAlias = znsAlias;
+    return page;
+  };
+
+  test('Tests that the review names the typed name when an entry saved from another name holds the address.', () => {
+    const { getAllByText, queryByText } = render(
+      confirmUi(online, undefined, [savedPepe], reachedBy('ana.zec')),
+    );
+    expect(getAllByText('to ana.zec').length).toBeGreaterThan(0);
+    expect(queryByText('to Pepe')).toBeNull();
+  });
+
+  test('Tests that the review says the name went unchecked when a pasted address is held by an entry saved from a name.', () => {
+    const { getByTestId } = render(
+      confirmUi(online, undefined, [savedPepe], reachedBy('')),
+    );
+    expect(getByTestId('send.confirm.zns-address-only')).toBeTruthy();
+  });
+
   test('Tests that the review speaks of the typed address when a typed name moved. No entry is saved from it.', () => {
     const { getByText, queryByText } = render(
       confirmUi(online, {

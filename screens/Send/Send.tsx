@@ -60,6 +60,7 @@ import { hasUnconfirmedFunds } from '@app/wallet/classes';
 // serves (the wallet backend among them).
 import { isZnsAlias, resolveZnsName } from '@app/uris/resolveZnsName';
 import {
+  namesRecipient,
   ownCheck,
   recheckZnsContact,
   ZnsCheck,
@@ -1104,8 +1105,12 @@ const Send: React.FunctionComponent<SendProps> = () => {
     validAddress === 1
       ? addressBook.find(
           entry =>
-            entry.address === addressText &&
-            entry.swapChain === GlobalConst.zecSwapChain,
+            entry.swapChain === GlobalConst.zecSwapChain &&
+            namesRecipient(
+              entry,
+              addressText,
+              zns?.address === addressText ? zns.alias : '',
+            ),
         )
       : undefined;
   /** Contacts whose name starts with what is typed, while it is not an address. */

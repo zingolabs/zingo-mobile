@@ -604,6 +604,7 @@
     "zns-changed-title": "{name} apunta a una dirección nueva",
     "zns-changed": "Ya no es la que guardaste ({previous}). El pago va a la nueva y el contacto la seguirá. Si no lo esperabas, confírmalo antes con esa persona.",
     "zns-changed-typed": "Ya no apunta a la dirección que introdujiste ({previous}). El pago va a la nueva. Si no lo esperabas, confírmalo antes con esa persona.",
+    "zns-address-only": "{name}, guardado desde {alias}, tiene esta dirección. El pago va a la dirección introducida y {alias} no se ha comprobado.",
     "zns-unchecked": "No se ha podido comprobar {name} ahora, así que se paga a la dirección que ves.",
     "confirm-nym-new": "Enviar a la dirección nueva",
     "review-transparent": "Va a una dirección transparente, así que la cantidad y la dirección son públicas.",
