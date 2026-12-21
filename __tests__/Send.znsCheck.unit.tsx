@@ -37,6 +37,10 @@ jest.mock('@app/RPCModule', () =>
 jest.mock('@app/uris', () => ({
   ...jest.requireActual('@app/uris'),
   fetchServerList: jest.fn(),
+  parseZcashURI: async (uri: string) => ({
+    kind: 'target',
+    target: { address: uri.replace(/^zcash:/, '') },
+  }),
 }));
 
 jest.mock('@app/services/selectingServer', () => ({
@@ -299,5 +303,36 @@ describe('Send ZNS name check', () => {
     });
     await openConfirmScreen(view);
     expect(checkedName()).toBe('pepe.zec');
+  });
+
+  test('Tests that a typed address is paid as it is when it is the address a name gave before.', async () => {
+    mockRecheck.mockResolvedValue({ kind: 'none' });
+    const view = render(sendUi(online, jest.fn(), jest.fn()));
+    layoutSend();
+    const field = () => {
+      const [input] = view
+        .getAllByTestId('send.addressplaceholder')
+        .filter(element => !!element.props.onChangeText);
+      return input;
+    };
+    await act(async () => {
+      fireEvent.changeText(field(), 'p');
+    });
+    await act(async () => {
+      fireEvent.changeText(field(), sendPageState.toaddr.to);
+    });
+    await openConfirmScreen(view);
+    expect(checkedName()).toBe('');
+  });
+
+  test('Tests that a scanned address is paid as it is when it is the address a name gave before.', async () => {
+    mockRecheck.mockResolvedValue({ kind: 'none' });
+    const view = render(sendUi(online, jest.fn(), jest.fn()));
+    layoutSend();
+    await act(async () => {
+      deliver('send.address', sendPageState.toaddr.to);
+    });
+    await openConfirmScreen(view);
+    expect(checkedName()).toBe('');
   });
 });

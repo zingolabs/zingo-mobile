@@ -991,7 +991,8 @@ const Send: React.FunctionComponent<SendProps> = () => {
 
   // The shared scanner opens from the scan button and takes a Zcash
   // address or a zcash: URI; a bare address goes in as a URI.
-  useResult('send.address', a =>
+  useResult('send.address', a => {
+    setZns(null);
     updateToField(
       a.toLowerCase().startsWith(GlobalConst.zcash) || a.includes(':')
         ? a
@@ -1000,8 +1001,8 @@ const Send: React.FunctionComponent<SendProps> = () => {
       null,
       null,
       null,
-    ),
-  );
+    );
+  });
   // The confirmation screen, beneath which this form keeps its state, asks
   // for the proposal on entry and for the send on its button.
   useResult('send.propose', () =>
@@ -1203,10 +1204,14 @@ const Send: React.FunctionComponent<SendProps> = () => {
               >
                 <RecipientField
                   text={addressText}
-                  onChangeText={text =>
-                    updateToField(text, null, null, null, null)
-                  }
-                  onClear={() => updateToField('', null, null, null, null)}
+                  onChangeText={text => {
+                    setZns(null);
+                    updateToField(text, null, null, null, null);
+                  }}
+                  onClear={() => {
+                    setZns(null);
+                    updateToField('', null, null, null, null);
+                  }}
                   valid={validAddress}
                   publicReceiver={publicReceiver}
                   legacyReceiver={legacyReceiver}
