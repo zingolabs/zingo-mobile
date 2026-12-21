@@ -9209,10 +9209,10 @@ store2@^2.14.3:
   resolved "https://registry.yarnpkg.com/store2/-/store2-2.14.4.tgz#81b313abaddade4dcd7570c5cc0e3264a8f7a242"
   integrity sha512-srTItn1GOvyvOycgxjAnPA63FZNwy0PTyUBFMHRM+hVFltAeoh0LmNBz9SZqUS9mMqGk8rfyWyXn3GH5ReJ8Zw==
 
-storybook@^9.1.21:
-  version "9.1.21"
-  resolved "https://registry.yarnpkg.com/storybook/-/storybook-9.1.21.tgz#f5649b193cc99a1be9dd5b63b88894436ffcfa41"
-  integrity sha512-ntKPfAlG6quovR5i40q3tOxgUq36o9mweZ1JA9YfNz/zpGvN5/Qw9IP3NUBFZ+KN3fps3FRa+X3YtY2+Wp3UcA==
+storybook@^9.1.22:
+  version "9.1.22"
+  resolved "https://registry.yarnpkg.com/storybook/-/storybook-9.1.22.tgz#23a9b1dcd357498110e8ba9da55b7c68d727232e"
+  integrity sha512-KeRX8DL0+kHVkNmJhJzseVUpReyN8W2M3PbJoPrmBlI9wtK3SQ9Goe8SkCdqm7S0/vnb68Dnk2YG+eKMEQC4EQ==
   dependencies:
     "@storybook/global" "^5.0.0"
     "@testing-library/jest-dom" "^6.6.3"
