@@ -104,4 +104,17 @@ describe('Confirm ZNS name', () => {
     expect(getByTestId('send.confirm.zns-unchecked')).toBeTruthy();
     expect(queryByTestId('send.confirm.zns-changed')).toBeNull();
   });
+  test('Tests that the review speaks of the typed address when a typed name moved. No entry is saved from it.', () => {
+    const { getByText, queryByText } = render(
+      confirmUi(online, {
+        kind: 'changed',
+        alias: 'ana.zec',
+        previous: 'u1ana',
+        address: 'u1ana2',
+        typed: true,
+      }),
+    );
+    expect(getByText('send.zns-changed-typed')).toBeTruthy();
+    expect(queryByText('send.zns-changed')).toBeNull();
+  });
 });

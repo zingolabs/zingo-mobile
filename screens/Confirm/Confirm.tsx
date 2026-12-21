@@ -277,10 +277,9 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
               znsCheck.alias,
             )}
           >
-            {t('send.zns-changed').replace(
-              '{previous}',
-              Utils.trimToSmall(znsCheck.previous, 6),
-            )}
+            {t(
+              znsCheck.typed ? 'send.zns-changed-typed' : 'send.zns-changed',
+            ).replace('{previous}', Utils.trimToSmall(znsCheck.previous, 6))}
           </Banner>
         </View>
       )}

@@ -51,10 +51,15 @@ describe('recheckZnsContact with a contact saved from another name', () => {
   });
 
   test('Tests that a recipient reached by another name is paid where that name pointed when a contact saved from a name holds its address.', async () => {
+    const resolve = jest.fn(async (alias: string) =>
+      alias === 'ana.zec'
+        ? { ok: true as const, address: 'u1ana' }
+        : attacker(),
+    );
     await expect(
-      recheckZnsContact('u1ana', 'ana.zec', [savedPepe], MAIN, attacker),
-    ).resolves.toEqual({ kind: 'none' });
-    expect(attacker).not.toHaveBeenCalledWith('pepe.zec');
+      recheckZnsContact('u1ana', 'ana.zec', [savedPepe], MAIN, resolve),
+    ).resolves.toEqual({ kind: 'current', alias: 'ana.zec', address: 'u1ana' });
+    expect(resolve).not.toHaveBeenCalledWith('pepe.zec');
   });
 });
 
@@ -197,5 +202,31 @@ describe('ownCheck', () => {
       kind: 'gone',
       alias: 'pepe.zec',
     });
+  });
+});
+
+describe('recheckZnsContact with a typed name', () => {
+  test('Tests that the payment follows the name when its owner pointed it elsewhere after it was typed. No entry is saved from it.', async () => {
+    await expect(
+      recheckZnsContact('u1ana', 'ana.zec', [], MAIN, async () => ({
+        ok: true,
+        address: 'u1ana2',
+      })),
+    ).resolves.toEqual({
+      kind: 'changed',
+      alias: 'ana.zec',
+      previous: 'u1ana',
+      address: 'u1ana2',
+      typed: true,
+    });
+  });
+
+  test('Tests that the payment stops when nobody holds a typed name any more.', async () => {
+    await expect(
+      recheckZnsContact('u1ana', 'ana.zec', [], MAIN, async () => ({
+        ok: false,
+        reason: 'not-found',
+      })),
+    ).resolves.toEqual({ kind: 'gone', alias: 'ana.zec' });
   });
 });
