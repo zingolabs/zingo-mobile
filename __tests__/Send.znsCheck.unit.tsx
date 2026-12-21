@@ -107,6 +107,11 @@ const navigate = mockNavigation.navigate as jest.Mock;
 const sendPageState = new SendPageStateClass(new ToAddrClass(0));
 sendPageState.toaddr.to = 'UA-12345678901234567890';
 sendPageState.toaddr.amount = '0.1';
+sendPageState.toaddr.znsAlias = 'pepe.zec';
+
+const pasted = new SendPageStateClass(new ToAddrClass(0));
+pasted.toaddr.to = 'UA-12345678901234567890';
+pasted.toaddr.amount = '0.1';
 
 function makeDrawerProps(): HomeTabScreenProps<'Send'> {
   return {
@@ -132,6 +137,7 @@ const sendUi = (
   inputs: SendPermitInputs,
   sendTransaction: jest.Mock,
   addLastSnackbar: jest.Mock,
+  page: SendPageStateClass = sendPageState,
 ) => {
   appState = inputs;
   const state = { ...defaultAppContextLoaded };
@@ -140,7 +146,7 @@ const sendUi = (
   state.translate = translate;
   state.info = mockInfo;
   state.totalBalance = mockTotalBalance;
-  state.sendPageState = sendPageState;
+  state.sendPageState = page;
   state.addLastSnackbar = addLastSnackbar;
   state.server = inputs.server;
   state.netInfo = inputs.netInfo;
@@ -247,5 +253,23 @@ describe('Send ZNS name check', () => {
       ),
     );
     expect(setAddressBook).toHaveBeenCalledWith(followed);
+  });
+
+  test('Tests that a pasted address is paid as it is when the check names a contact saved from another name.', async () => {
+    mockRecheck.mockResolvedValue({
+      kind: 'changed',
+      alias: 'pepe.zec',
+      previous: pasted.toaddr.to,
+      address: 'u1attacker',
+    });
+    const view = render(sendUi(online, jest.fn(), jest.fn(), pasted));
+    layoutSend();
+    await openConfirmScreen(view);
+    const [, params] = navigate.mock.calls.find(
+      ([route]) => route === Route.Confirm,
+    );
+    expect(params.sendPageState.toaddr.to).toBe(pasted.toaddr.to);
+    expect(params.sendPageState.toaddr.znsAlias).toBe('');
+    expect(params.znsCheck).toEqual({ kind: 'none' });
   });
 });

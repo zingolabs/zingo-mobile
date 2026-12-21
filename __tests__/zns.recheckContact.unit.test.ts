@@ -26,6 +26,38 @@ const plain = new AddressBookFileClass(
   'ZEC',
 );
 
+describe('recheckZnsContact with a contact saved from another name', () => {
+  const savedPepe = new AddressBookFileClass(
+    'Pepe',
+    'u1ana',
+    '#e35f36',
+    false,
+    MAIN,
+    'ZEC',
+    'pepe.zec',
+  );
+  const attacker = jest.fn(async () => ({
+    ok: true as const,
+    address: 'u1attacker',
+  }));
+
+  beforeEach(() => attacker.mockClear());
+
+  test('Tests that a pasted address is paid as it is when a contact saved from a name holds it. The owner of pepe.zec pointed it elsewhere.', async () => {
+    await expect(
+      recheckZnsContact('u1ana', '', [savedPepe], MAIN, attacker),
+    ).resolves.toEqual({ kind: 'none' });
+    expect(attacker).not.toHaveBeenCalled();
+  });
+
+  test('Tests that a recipient reached by another name is paid where that name pointed when a contact saved from a name holds its address.', async () => {
+    await expect(
+      recheckZnsContact('u1ana', 'ana.zec', [savedPepe], MAIN, attacker),
+    ).resolves.toEqual({ kind: 'none' });
+    expect(attacker).not.toHaveBeenCalledWith('pepe.zec');
+  });
+});
+
 describe('recheckZnsContact', () => {
   test('Tests that nothing is asked when the recipient is no contact saved from a name', async () => {
     const resolve = jest.fn();
@@ -37,7 +69,7 @@ describe('recheckZnsContact', () => {
 
   test('Tests that the payment keeps its address when the name still points to the saved one', async () => {
     await expect(
-      recheckZnsContact('u1old', '', [pepe], MAIN, async () => ({
+      recheckZnsContact('u1old', 'pepe.zec', [pepe], MAIN, async () => ({
         ok: true,
         address: 'u1old',
       })),
@@ -50,7 +82,7 @@ describe('recheckZnsContact', () => {
 
   test('Tests that the payment moves to the new address when the owner pointed the name elsewhere', async () => {
     await expect(
-      recheckZnsContact('u1old', '', [pepe], MAIN, async () => ({
+      recheckZnsContact('u1old', 'pepe.zec', [pepe], MAIN, async () => ({
         ok: true,
         address: 'u1new',
       })),
@@ -73,7 +105,7 @@ describe('recheckZnsContact', () => {
 
   test('Tests that the payment stops when nobody holds the name any more', async () => {
     await expect(
-      recheckZnsContact('u1old', '', [pepe], MAIN, async () => ({
+      recheckZnsContact('u1old', 'pepe.zec', [pepe], MAIN, async () => ({
         ok: false,
         reason: 'not-found',
       })),
@@ -82,7 +114,7 @@ describe('recheckZnsContact', () => {
 
   test('Tests that the saved address is paid unchecked when the resolver does not answer', async () => {
     await expect(
-      recheckZnsContact('u1old', '', [pepe], MAIN, async () => ({
+      recheckZnsContact('u1old', 'pepe.zec', [pepe], MAIN, async () => ({
         ok: false,
         reason: 'network',
       })),
@@ -93,7 +125,7 @@ describe('recheckZnsContact', () => {
     jest.useFakeTimers();
     const check = recheckZnsContact(
       'u1old',
-      '',
+      'pepe.zec',
       [pepe],
       MAIN,
       () => new Promise(() => {}),
