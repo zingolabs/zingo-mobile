@@ -1,9 +1,10 @@
 /* eslint-disable react-native/no-inline-styles */
-import React, { useContext, useEffect, useMemo, useRef } from 'react';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
 import Text from '@ui/primitives/Text';
 import Button from '@ui/primitives/Button';
+import Checkbox from '@ui/primitives/Checkbox';
 import ButtonStack from '@ui/primitives/ButtonStack';
 import FullPanel from '@ui/widgets/FullPanel';
 import Banner from '@ui/widgets/Banner';
@@ -75,6 +76,7 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
   const authorize = useAuthorize();
   /** One press sends once, however long the device lock takes to answer. */
   const sending = useRef(false);
+  const [accepted, setAccepted] = useState(false);
 
   const {
     calculatedFee,
@@ -168,6 +170,17 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
               {t(permit.errorKey)}
             </Text>
           )}
+          {znsCheck.kind === 'changed' && (
+            <Checkbox
+              testID="send.confirm.zns-accept"
+              label={t('send.zns-accept').replace(
+                '{name}',
+                contact?.label ?? znsCheck.alias,
+              )}
+              checked={accepted}
+              onChange={setAccepted}
+            />
+          )}
           <ButtonStack>
             <Button variant="quiet" title={t('cancel')} onPress={close} />
             <Button
@@ -196,7 +209,10 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
                 });
                 deliver('send.confirm', '');
               }}
-              disabled={permit.kind === 'error'}
+              disabled={
+                permit.kind === 'error' ||
+                (znsCheck.kind === 'changed' && !accepted)
+              }
             />
           </ButtonStack>
         </View>
@@ -273,9 +289,19 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
               znsCheck.alias,
             )}
           >
-            {t(
-              znsCheck.typed ? 'send.zns-changed-typed' : 'send.zns-changed',
-            ).replace('{previous}', Utils.trimToSmall(znsCheck.previous, 6))}
+            {[
+              t(
+                znsCheck.typed ? 'send.zns-changed-typed' : 'send.zns-changed',
+              ).replace('{previous}', Utils.trimToSmall(znsCheck.previous, 6)),
+              znsCheck.height
+                ? t('send.zns-changed-at').replace(
+                    '{height}',
+                    String(znsCheck.height),
+                  )
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
           </Banner>
         </View>
       )}

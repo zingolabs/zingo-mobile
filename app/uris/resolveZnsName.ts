@@ -17,8 +17,16 @@ import { znsName } from './znsName';
 const RESOLVE_TIMEOUT_MS = 5000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
+/** The registry action that last set where a name points. */
+export type ZnsAction = 'CLAIM' | 'BUY' | 'UPDATE' | 'DELIST';
+
+const ZNS_ACTIONS: readonly string[] = ['CLAIM', 'BUY', 'UPDATE', 'DELIST'];
+
+const isZnsAction = (action: string): action is ZnsAction =>
+  ZNS_ACTIONS.includes(action);
+
 export type ZnsResolution =
-  | { ok: true; address: string }
+  | { ok: true; address: string; action?: ZnsAction; height?: number }
   | { ok: false; reason: 'not-found' | 'network' | 'unsupported-chain' };
 
 // The resolver runs off a debounced keystroke, so the client is kept per
@@ -104,7 +112,16 @@ const ask = async (client: ZNS, name: string): Promise<ZnsResolution> => {
     if (!registration?.address) {
       return { ok: false, reason: 'not-found' };
     }
-    return { ok: true, address: registration.address };
+    return {
+      ok: true,
+      address: registration.address,
+      ...(isZnsAction(registration.lastAction)
+        ? { action: registration.lastAction }
+        : {}),
+      ...(Number.isSafeInteger(registration.height) && registration.height > 0
+        ? { height: registration.height }
+        : {}),
+    };
   } catch {
     return { ok: false, reason: 'network' };
   } finally {

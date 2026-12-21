@@ -262,4 +262,59 @@ describe('namesRecipient', () => {
     expect(namesRecipient(savedPepe, 'u1ana', '')).toBe(true);
     expect(namesRecipient(plain, 'u1ana', '')).toBe(true);
   });
+
+  describe('recheckZnsContact and how the name changed', () => {
+    test('Tests that the payment stops when the name was claimed again since the saved address', async () => {
+      await expect(
+        recheckZnsContact('u1old', 'pepe.zec', [pepe], MAIN, async () => ({
+          ok: true,
+          address: 'u1new',
+          action: 'CLAIM',
+          height: 3100000,
+        })),
+      ).resolves.toEqual({ kind: 'newOwner', alias: 'pepe.zec' });
+    });
+
+    test('Tests that the payment stops when the name was bought since the saved address', async () => {
+      await expect(
+        recheckZnsContact('u1old', 'pepe.zec', [pepe], MAIN, async () => ({
+          ok: true,
+          address: 'u1new',
+          action: 'BUY',
+        })),
+      ).resolves.toEqual({ kind: 'newOwner', alias: 'pepe.zec' });
+    });
+
+    test('Tests that a move by the owner carries the block of the change', async () => {
+      await expect(
+        recheckZnsContact('u1old', 'pepe.zec', [pepe], MAIN, async () => ({
+          ok: true,
+          address: 'u1new',
+          action: 'UPDATE',
+          height: 3100000,
+        })),
+      ).resolves.toEqual({
+        kind: 'changed',
+        alias: 'pepe.zec',
+        previous: 'u1old',
+        address: 'u1new',
+        height: 3100000,
+      });
+    });
+
+    test('Tests that a move back to the saved address is reported against the address shown', async () => {
+      await expect(
+        recheckZnsContact('u1shown', 'pepe.zec', [pepe], MAIN, async () => ({
+          ok: true,
+          address: 'u1old',
+          action: 'UPDATE',
+        })),
+      ).resolves.toEqual({
+        kind: 'changed',
+        alias: 'pepe.zec',
+        previous: 'u1shown',
+        address: 'u1old',
+      });
+    });
+  });
 });

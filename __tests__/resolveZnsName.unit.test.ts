@@ -65,6 +65,23 @@ describe('resolveZnsName', () => {
     ).resolves.toEqual({ ok: true, address: UA });
   });
 
+  it('passes on the registry action and the block of a registered name', async () => {
+    jest.spyOn(ZNS.prototype, 'resolveName').mockResolvedValue({
+      address: UA,
+      lastAction: 'UPDATE',
+      height: 3100000,
+    } as never);
+
+    await expect(
+      resolveZnsName('alice.zcash', ChainNameEnum.mainChainName),
+    ).resolves.toEqual({
+      ok: true,
+      address: UA,
+      action: 'UPDATE',
+      height: 3100000,
+    });
+  });
+
   it('strips the suffix before asking the indexer', async () => {
     const resolveName = jest
       .spyOn(ZNS.prototype, 'resolveName')

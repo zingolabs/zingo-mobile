@@ -14,14 +14,17 @@ export type ZnsCheck =
   | { kind: 'none' }
   /** The name points to `address`, the address the contact holds. */
   | { kind: 'current'; alias: string; address: string }
-  /** The owner pointed the name from `previous`, the saved or typed address, to `address`. */
+  /** The owner pointed the name from `previous`, the address shown or saved, to `address` at block `height`. */
   | {
       kind: 'changed';
       alias: string;
       previous: string;
       address: string;
       typed?: boolean;
+      height?: number;
     }
+  /** The name was claimed or bought again since the address the user had: the payment does not go ahead. */
+  | { kind: 'newOwner'; alias: string }
   /** The resolver did not answer: the payment goes to the address shown. */
   | { kind: 'unchecked'; alias: string }
   /** Nobody holds the name any more: the payment does not go ahead. */
@@ -71,15 +74,21 @@ export const recheckZnsContact = async (
     return { kind: 'unchecked', alias };
   }
   if (answer.ok) {
-    return answer.address === saved
-      ? { kind: 'current', alias, address: answer.address }
-      : {
-          kind: 'changed',
-          alias,
-          previous: saved,
-          address: answer.address,
-          ...(contact ? {} : { typed: true }),
-        };
+    const previous = answer.address === to ? saved : to;
+    if (answer.address === previous) {
+      return { kind: 'current', alias, address: answer.address };
+    }
+    if (answer.action === 'CLAIM' || answer.action === 'BUY') {
+      return { kind: 'newOwner', alias };
+    }
+    return {
+      kind: 'changed',
+      alias,
+      previous,
+      address: answer.address,
+      ...(contact ? {} : { typed: true }),
+      ...(answer.height ? { height: answer.height } : {}),
+    };
   }
   return answer.reason === 'not-found'
     ? { kind: 'gone', alias }
@@ -92,6 +101,7 @@ export const recheckZnsContact = async (
 export const ownCheck = (check: ZnsCheck, znsAlias: string): ZnsCheck =>
   check.kind === 'none' ||
   check.kind === 'gone' ||
+  check.kind === 'newOwner' ||
   (!!znsAlias && isSameZnsAlias(check.alias, znsAlias))
     ? check
     : { kind: 'none' };
