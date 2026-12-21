@@ -13,6 +13,17 @@ import type { ComputingSubject } from '@app/walletBackend/transforms/sendSettlem
 /** A TEX address only takes transparent funds, so a send to it goes in two transactions. */
 const TEX = /^tex(test)?1/i;
 
+/** The contact a recipient is shown as. Reached by a name, never one saved from another name. */
+export const recipientContactOf = (
+  to: ToAddrClass,
+  addressBook: AddressBookFileClass[],
+): AddressBookFileClass | undefined =>
+  addressBook.find(entry =>
+    to.znsAlias && entry.znsAlias
+      ? isSameZnsAlias(entry.znsAlias, to.znsAlias)
+      : entry.address === to.to,
+  );
+
 /** What the sending screen names: how much goes, and the contact, Zcash Name or short address it goes to. */
 export function sendSubject(
   to: ToAddrClass,
@@ -21,13 +32,7 @@ export function sendSubject(
   return {
     amount: formatAmount(Utils.parseStringLocaleToNumberFloat(to.amount)),
     who:
-      addressBook.find(
-        entry =>
-          entry.address === to.to ||
-          (!!to.znsAlias &&
-            !!entry.znsAlias &&
-            isSameZnsAlias(entry.znsAlias, to.znsAlias)),
-      )?.label ||
+      recipientContactOf(to, addressBook)?.label ||
       to.znsAlias ||
       Utils.trimToSmall(to.to, 6),
     kind: 'send',

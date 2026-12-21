@@ -570,6 +570,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
           // redo the to addresses
           [target].forEach(tgt => {
             if (tgt.address) {
+              setZns(null);
               setAddressText(tgt.address);
             }
             if (tgt.amount) {
@@ -581,6 +582,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
           });
         }
       } else {
+        setZns(null);
         setAddressText(addressPar.replace(/[ \t\n\r]+/g, '')); // Remove spaces
       }
     }
@@ -837,18 +839,28 @@ const Send: React.FunctionComponent<SendProps> = () => {
   ]);
 
   useEffect(() => {
-    setAddressText(sendPageState.toaddr.to);
+    const { to, znsAlias } = sendPageState.toaddr;
+    setAddressText(to);
+    setZns(znsAlias ? { alias: znsAlias, address: to } : null);
     setAmountText(sendPageState.toaddr.amount);
     setAmountCurrencyText(sendPageState.toaddr.amountCurrency);
     setMemoText(sendPageState.toaddr.memo);
     setIncludeUAMemoBoolean(sendPageState.toaddr.includeUAMemo);
-  }, [
-    sendPageState.toaddr.amount,
-    sendPageState.toaddr.amountCurrency,
-    sendPageState.toaddr.includeUAMemo,
-    sendPageState.toaddr.memo,
-    sendPageState.toaddr.to,
-  ]);
+  }, [sendPageState.toaddr]);
+
+  /** Fills To with a contact's address, keeping the name it was saved from so the payment follows it. */
+  const fillFromBook = (address: string) => {
+    updateToField(address, null, null, null, null);
+    const alias = addressBook.find(
+      entry =>
+        entry.address === address &&
+        entry.chain === server.chainName &&
+        entry.swapChain === GlobalConst.zecSwapChain,
+    )?.znsAlias;
+    if (alias) {
+      setZns({ alias, address });
+    }
+  };
 
   /** A contact or own address chosen in the book; replacing a valid address asks first. */
   const pickFromBook = async (itemValue: string) => {
@@ -861,16 +873,14 @@ const Send: React.FunctionComponent<SendProps> = () => {
       setUpdatingToField(true);
       await ShowAddressAlertAsync(translate)
         .then(() => {
-          updateToField(itemValue, null, null, null, null);
+          fillFromBook(itemValue);
         })
-        .catch(() => {
-          updateToField(addressText, null, null, null, null);
-        });
+        .catch(() => {});
       setTimeout(() => {
         setUpdatingToField(false);
       }, 500);
-    } else if (addressText !== itemValue) {
-      updateToField(itemValue, null, null, null, null);
+    } else if (itemValue) {
+      fillFromBook(itemValue);
     }
   };
 
@@ -1032,7 +1042,6 @@ const Send: React.FunctionComponent<SendProps> = () => {
     const shown = buildSendState();
     setCheckingName(true);
     const check = await recheckZnsContact(
-      shown.toaddr.to,
       shown.toaddr.znsAlias,
       addressBook,
       server.chainName,
@@ -1198,12 +1207,10 @@ const Send: React.FunctionComponent<SendProps> = () => {
                   }
                   matches={contactMatches}
                   lookup={nameLookup}
-                  onPickContact={entry =>
-                    updateToField(entry.address, null, null, null, null)
-                  }
+                  onPickContact={entry => fillFromBook(entry.address)}
                   onPickName={(name, address) => {
-                    setZns({ alias: name, address });
                     updateToField(address, null, null, null, null);
+                    setZns({ alias: name, address });
                   }}
                   onOpenBook={openBook}
                   onScan={setQrcodeModalShow}

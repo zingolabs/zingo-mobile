@@ -72,7 +72,12 @@ import {
   ContextAppLoadedProvider,
   defaultAppContextLoaded,
 } from '@app/context';
-import { Route, SendPageStateClass, ToAddrClass } from '@app/AppState';
+import {
+  AddressBookFileClass,
+  Route,
+  SendPageStateClass,
+  ToAddrClass,
+} from '@app/AppState';
 import type { TranslateType } from '@app/AppState';
 import { HomeTabScreenProps } from '@app/types';
 import Utils from '@app/utils';
@@ -128,6 +133,17 @@ let appState = online;
 
 const setAddressBook = jest.fn();
 
+/** Holds the address on the form, saved from a name. */
+const pepe = new AddressBookFileClass(
+  'Pepe',
+  sendPageState.toaddr.to,
+  '#e35f36',
+  false,
+  online.server.chainName,
+  'ZEC',
+  'pepe.zec',
+);
+
 const sendUi = (
   inputs: SendPermitInputs,
   sendTransaction: jest.Mock,
@@ -148,6 +164,7 @@ const sendUi = (
   state.sendPermitNow = () => sendPermit(appState);
   state.sendTransaction = sendTransaction;
   state.setAddressBook = setAddressBook;
+  state.addressBook = [pepe];
   return (
     <ContextAppLoadedProvider value={state}>
       <Send {...makeDrawerProps()} />
@@ -195,6 +212,25 @@ afterEach(() => {
 const sent = { kind: 'sent', receipt: 'txid' };
 
 describe('Send ZNS name check', () => {
+  test('Tests that no name is asked for when the address of a contact saved from one was not picked from the book', async () => {
+    mockRecheck.mockResolvedValue({ kind: 'none' });
+    const view = render(sendUi(online, jest.fn(), jest.fn()));
+    layoutSend();
+    await openConfirmScreen(view);
+    expect(mockRecheck.mock.calls[0][0]).toBe('');
+  });
+
+  test('Tests that the name of the contact is asked for when the contact was picked from the book', async () => {
+    mockRecheck.mockResolvedValue({ kind: 'none' });
+    const view = render(sendUi(online, jest.fn(), jest.fn()));
+    layoutSend();
+    await act(async () => {
+      deliver('send.contact', pepe.address);
+    });
+    await openConfirmScreen(view);
+    expect(mockRecheck.mock.calls[0][0]).toBe('pepe.zec');
+  });
+
   test('Tests that the review does not open when nobody holds the name of the contact any more', async () => {
     mockRecheck.mockResolvedValue({ kind: 'gone', alias: 'pepe.zec' });
     const addLastSnackbar = jest.fn();

@@ -22,11 +22,10 @@ export type ZnsCheck =
   | { kind: 'gone'; alias: string };
 
 /**
- * The contact saved from a ZNS name that a payment to `to` reaches: by the
- * address the contact holds, or by the name the recipient was resolved from.
+ * The contact saved from the ZNS name the recipient was reached by. Never one
+ * that only holds the same address: a plain address is paid as it is.
  */
 export const znsContactFor = (
-  to: string,
   znsAlias: string,
   book: AddressBookFileClass[],
   chain: ChainNameEnum,
@@ -36,23 +35,22 @@ export const znsContactFor = (
       entry.chain === chain &&
       entry.swapChain === GlobalConst.zecSwapChain &&
       !!entry.znsAlias &&
-      (entry.address === to ||
-        (!!znsAlias && isSameZnsAlias(entry.znsAlias, znsAlias))),
+      !!znsAlias &&
+      isSameZnsAlias(entry.znsAlias, znsAlias),
   );
 
 /**
- * Resolves again, past the cache and within 8 s, the name of the contact a
- * payment to `to` reaches, and compares it with the address the contact holds.
+ * Resolves again, past the cache and within 8 s, the name of the contact the
+ * recipient was reached by, and compares it with the address the contact holds.
  */
 export const recheckZnsContact = async (
-  to: string,
   znsAlias: string,
   book: AddressBookFileClass[],
   chain: ChainNameEnum,
   resolve: (alias: string) => Promise<ZnsResolution> = alias =>
     resolveZnsName(alias, chain, { fresh: true }),
 ): Promise<ZnsCheck> => {
-  const contact = znsContactFor(to, znsAlias, book, chain);
+  const contact = znsContactFor(znsAlias, book, chain);
   if (!contact?.znsAlias) {
     return { kind: 'none' };
   }

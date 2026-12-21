@@ -42,7 +42,10 @@ const contact = new AddressBookFileClass(
   false,
   ChainNameEnum.mainChainName,
   'ZEC',
+  'lolo.zec',
 );
+
+const setSendPageState = jest.fn();
 
 const renderBook = () =>
   render(
@@ -51,6 +54,7 @@ const renderBook = () =>
         ...defaultAppContextLoaded,
         translate: mockTranslate,
         addressBook: [contact],
+        setSendPageState,
         walletChainName: ChainNameEnum.mainChainName,
         server: remoteServer(
           'https://example.test:443',
@@ -100,5 +104,9 @@ describe('AddressBook send', () => {
       { pop: true },
     );
     expect(kind()).toBe('closed');
+    expect(setSendPageState.mock.calls[0][0].toaddr).toMatchObject({
+      to: 'u1lolo',
+      znsAlias: 'lolo.zec',
+    });
   });
 });

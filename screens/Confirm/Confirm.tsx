@@ -23,11 +23,10 @@ import {
 import { AppDrawerParamList } from '@app/types';
 import Utils from '@app/utils';
 import { deliver } from '@app/navigation/results';
-import { sendSubject } from '@screens/Send/sendSubject';
+import { recipientContactOf, sendSubject } from '@screens/Send/sendSubject';
 import { fiatQuote } from '@app/price/fiatQuote';
 import { formatAmount, formatFiat } from '@app/utils/formatAmount';
 import { sendPermit } from '@app/walletBackend/transforms/sendPermit';
-import { isSameZnsAlias } from '@app/uris/znsName';
 import { Route, ProposalPoolsType } from '@app/AppState';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -94,15 +93,8 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
   const total = amount + calculatedFee;
 
   const contact = useMemo(
-    () =>
-      addressBook.find(
-        entry =>
-          entry.address === to.to ||
-          (!!to.znsAlias &&
-            !!entry.znsAlias &&
-            isSameZnsAlias(entry.znsAlias, to.znsAlias)),
-      ),
-    [addressBook, to.to, to.znsAlias],
+    () => recipientContactOf(to, addressBook),
+    [addressBook, to],
   );
   const kind = useAddressKind(to.to);
   const kindText = kind === 'unknown' ? '' : t(ADDRESS_KIND_KEY[kind]);
