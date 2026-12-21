@@ -270,11 +270,7 @@ export default function RecipientField({
               ? t('send.name-your-contact').replace('{name}', saved.label)
               : t('send.name-not-contact')
           } · ${Utils.trimToSmall(lookup.address, 6)}`}
-          onPress={() =>
-            saved
-              ? onPickContact(saved)
-              : onPickName(lookup.name, lookup.address)
-          }
+          onPress={() => onPickName(lookup.name, lookup.address)}
         />,
       );
     }
