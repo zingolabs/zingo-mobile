@@ -59,7 +59,11 @@ import { hasUnconfirmedFunds } from '@app/wallet/classes';
 // the ZNS SDK stays out of the module graph of everything else that barrel
 // serves (the wallet backend among them).
 import { isZnsAlias, resolveZnsName } from '@app/uris/resolveZnsName';
-import { recheckZnsContact, ZnsCheck } from '@app/uris/recheckZnsContact';
+import {
+  ownCheck,
+  recheckZnsContact,
+  ZnsCheck,
+} from '@app/uris/recheckZnsContact';
 import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
 import {
   getSpendableBalanceWithAddress,
@@ -842,12 +846,21 @@ const Send: React.FunctionComponent<SendProps> = () => {
     setAmountCurrencyText(sendPageState.toaddr.amountCurrency);
     setMemoText(sendPageState.toaddr.memo);
     setIncludeUAMemoBoolean(sendPageState.toaddr.includeUAMemo);
+    setZns(
+      sendPageState.toaddr.znsAlias
+        ? {
+            alias: sendPageState.toaddr.znsAlias,
+            address: sendPageState.toaddr.to,
+          }
+        : null,
+    );
   }, [
     sendPageState.toaddr.amount,
     sendPageState.toaddr.amountCurrency,
     sendPageState.toaddr.includeUAMemo,
     sendPageState.toaddr.memo,
     sendPageState.toaddr.to,
+    sendPageState.toaddr.znsAlias,
   ]);
 
   /** A contact or own address chosen in the book; replacing a valid address asks first. */
@@ -1031,11 +1044,14 @@ const Send: React.FunctionComponent<SendProps> = () => {
   const setConfirmModalShow = async () => {
     const shown = buildSendState();
     setCheckingName(true);
-    const check = await recheckZnsContact(
-      shown.toaddr.to,
+    const check = ownCheck(
+      await recheckZnsContact(
+        shown.toaddr.to,
+        shown.toaddr.znsAlias,
+        addressBook,
+        server.chainName,
+      ),
       shown.toaddr.znsAlias,
-      addressBook,
-      server.chainName,
     );
     setCheckingName(false);
     if (check.kind === 'gone') {
@@ -1050,8 +1066,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
       check.address !== shown.toaddr.to
     ) {
       shown.toaddr.to = check.address;
-      shown.toaddr.znsAlias = check.alias;
-      setZns({ alias: check.alias, address: check.address });
+      setZns({ alias: shown.toaddr.znsAlias, address: check.address });
       setAddressText(check.address);
     }
     confirmedState.current = shown;
@@ -1198,9 +1213,14 @@ const Send: React.FunctionComponent<SendProps> = () => {
                   }
                   matches={contactMatches}
                   lookup={nameLookup}
-                  onPickContact={entry =>
-                    updateToField(entry.address, null, null, null, null)
-                  }
+                  onPickContact={entry => {
+                    setZns(
+                      entry.znsAlias
+                        ? { alias: entry.znsAlias, address: entry.address }
+                        : null,
+                    );
+                    updateToField(entry.address, null, null, null, null);
+                  }}
                   onPickName={(name, address) => {
                     setZns({ alias: name, address });
                     updateToField(address, null, null, null, null);

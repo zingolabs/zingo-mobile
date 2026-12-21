@@ -224,6 +224,7 @@ const AddressItem: React.FunctionComponent<AddressItemProps> = ({
             // enviar
             const sendPageState = new SendPageStateClass(new ToAddrClass(0));
             sendPageState.toaddr.to = address;
+            sendPageState.toaddr.znsAlias = znsAlias ?? '';
             setSendPageState(sendPageState);
             navigation.navigate(
               Route.Home,

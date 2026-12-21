@@ -44,13 +44,26 @@ const contact = new AddressBookFileClass(
   'ZEC',
 );
 
+const pepe = new AddressBookFileClass(
+  'Pepe',
+  'u1pepe',
+  '#FFFFFF',
+  false,
+  ChainNameEnum.mainChainName,
+  'ZEC',
+  'pepe.zec',
+);
+
+const setSendPageState = jest.fn();
+
 const renderBook = () =>
   render(
     <ContextAppLoadedProvider
       value={{
         ...defaultAppContextLoaded,
         translate: mockTranslate,
-        addressBook: [contact],
+        addressBook: [contact, pepe],
+        setSendPageState,
         walletChainName: ChainNameEnum.mainChainName,
         server: remoteServer(
           'https://example.test:443',
@@ -100,5 +113,15 @@ describe('AddressBook send', () => {
       { pop: true },
     );
     expect(kind()).toBe('closed');
+  });
+
+  test('Tests that the Send screen gets the name of a contact saved from a ZNS name when the user sends to it.', () => {
+    renderBook();
+    fireEvent.press(screen.getByTestId('addressbook.row.u1pepe.send'));
+    expect(setSendPageState).toHaveBeenCalledWith(
+      expect.objectContaining({
+        toaddr: expect.objectContaining({ to: 'u1pepe', znsAlias: 'pepe.zec' }),
+      }),
+    );
   });
 });

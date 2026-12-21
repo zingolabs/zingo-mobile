@@ -4,7 +4,7 @@ jest.mock('@app/RPCModule', () =>
 
 import { AddressBookFileClass, ChainNameEnum } from '@app/AppState';
 import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
-import { recheckZnsContact } from '@app/uris/recheckZnsContact';
+import { ownCheck, recheckZnsContact } from '@app/uris/recheckZnsContact';
 
 const MAIN = ChainNameEnum.mainChainName;
 
@@ -169,5 +169,33 @@ describe('followZnsAlias', () => {
     await AddressBookFileImpl.followZnsAlias(MAIN, 'pepe.zec', 'u1new');
 
     expect(write).not.toHaveBeenCalled();
+  });
+});
+
+describe('ownCheck', () => {
+  const moved = {
+    kind: 'changed' as const,
+    alias: 'pepe.zec',
+    previous: 'u1ana',
+    address: 'u1attacker',
+  };
+
+  test('Tests that a check for another name becomes none when the payment was reached by no name.', () => {
+    expect(ownCheck(moved, '')).toEqual({ kind: 'none' });
+  });
+
+  test('Tests that a check for another name becomes none when the payment was reached by a different name.', () => {
+    expect(ownCheck(moved, 'ana.zec')).toEqual({ kind: 'none' });
+  });
+
+  test('Tests that the check is kept when it concerns the name the payment was reached by. The suffix may differ.', () => {
+    expect(ownCheck(moved, 'pepe.zcash')).toEqual(moved);
+  });
+
+  test('Tests that a name nobody holds still stops the payment when the payment was reached by no name.', () => {
+    expect(ownCheck({ kind: 'gone', alias: 'pepe.zec' }, '')).toEqual({
+      kind: 'gone',
+      alias: 'pepe.zec',
+    });
   });
 });

@@ -269,6 +269,7 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
   const send = (contact: AddressBookFileClass) => {
     const sendPageState = new SendPageStateClass(new ToAddrClass(0));
     sendPageState.toaddr.to = contact.address;
+    sendPageState.toaddr.znsAlias = contact.znsAlias ?? '';
     setSendPageState(sendPageState);
     // The book was opened from the options panel, which waits under it for
     // the pop. Sending leaves for the Send tab, not back to the panel.

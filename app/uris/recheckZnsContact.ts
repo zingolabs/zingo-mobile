@@ -22,11 +22,9 @@ export type ZnsCheck =
   | { kind: 'gone'; alias: string };
 
 /**
- * The contact saved from a ZNS name that a payment to `to` reaches: by the
- * address the contact holds, or by the name the recipient was resolved from.
+ * The contact saved from `znsAlias`, the ZNS name the payment was reached by.
  */
 export const znsContactFor = (
-  to: string,
   znsAlias: string,
   book: AddressBookFileClass[],
   chain: ChainNameEnum,
@@ -36,8 +34,8 @@ export const znsContactFor = (
       entry.chain === chain &&
       entry.swapChain === GlobalConst.zecSwapChain &&
       !!entry.znsAlias &&
-      (entry.address === to ||
-        (!!znsAlias && isSameZnsAlias(entry.znsAlias, znsAlias))),
+      !!znsAlias &&
+      isSameZnsAlias(entry.znsAlias, znsAlias),
   );
 
 /**
@@ -52,7 +50,7 @@ export const recheckZnsContact = async (
   resolve: (alias: string) => Promise<ZnsResolution> = alias =>
     resolveZnsName(alias, chain, { fresh: true }),
 ): Promise<ZnsCheck> => {
-  const contact = znsContactFor(to, znsAlias, book, chain);
+  const contact = znsContactFor(znsAlias, book, chain);
   if (!contact?.znsAlias) {
     return { kind: 'none' };
   }
@@ -80,3 +78,13 @@ export const recheckZnsContact = async (
     ? { kind: 'gone', alias }
     : { kind: 'unchecked', alias };
 };
+
+/**
+ * The check when it concerns `znsAlias`, the name the payment was reached by, and `none` when it moves the payment after another name.
+ */
+export const ownCheck = (check: ZnsCheck, znsAlias: string): ZnsCheck =>
+  check.kind === 'none' ||
+  check.kind === 'gone' ||
+  (!!znsAlias && isSameZnsAlias(check.alias, znsAlias))
+    ? check
+    : { kind: 'none' };

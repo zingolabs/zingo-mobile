@@ -26,6 +26,7 @@ jest.mock('@ui/widgets/priceFetcherStore', () => ({
 
 const mockRecheck = jest.fn();
 jest.mock('@app/uris/recheckZnsContact', () => ({
+  ...jest.requireActual('@app/uris/recheckZnsContact'),
   recheckZnsContact: (...args: unknown[]) => mockRecheck(...args),
 }));
 
@@ -271,5 +272,18 @@ describe('Send ZNS name check', () => {
     expect(params.sendPageState.toaddr.to).toBe(pasted.toaddr.to);
     expect(params.sendPageState.toaddr.znsAlias).toBe('');
     expect(params.znsCheck).toEqual({ kind: 'none' });
+  });
+
+  test('Tests that the name of a contact the user sends to is checked when the Send screen opens with it.', async () => {
+    mockRecheck.mockResolvedValue({ kind: 'none' });
+    const view = render(sendUi(online, jest.fn(), jest.fn()));
+    layoutSend();
+    await openConfirmScreen(view);
+    expect(mockRecheck).toHaveBeenCalledWith(
+      sendPageState.toaddr.to,
+      'pepe.zec',
+      expect.anything(),
+      online.server.chainName,
+    );
   });
 });
