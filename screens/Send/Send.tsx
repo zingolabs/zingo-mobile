@@ -854,14 +854,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
           }
         : null,
     );
-  }, [
-    sendPageState.toaddr.amount,
-    sendPageState.toaddr.amountCurrency,
-    sendPageState.toaddr.includeUAMemo,
-    sendPageState.toaddr.memo,
-    sendPageState.toaddr.to,
-    sendPageState.toaddr.znsAlias,
-  ]);
+  }, [sendPageState.toaddr]);
 
   /** A contact or own address chosen in the book; replacing a valid address asks first. */
   const pickedName = useRef('');

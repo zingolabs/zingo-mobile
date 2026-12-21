@@ -77,7 +77,12 @@ import {
   ContextAppLoadedProvider,
   defaultAppContextLoaded,
 } from '@app/context';
-import { Route, SendPageStateClass, ToAddrClass } from '@app/AppState';
+import {
+  AddressBookFileClass,
+  Route,
+  SendPageStateClass,
+  ToAddrClass,
+} from '@app/AppState';
 import type { TranslateType } from '@app/AppState';
 import { HomeTabScreenProps } from '@app/types';
 import Utils from '@app/utils';
@@ -143,6 +148,7 @@ const sendUi = (
   sendTransaction: jest.Mock,
   addLastSnackbar: jest.Mock,
   page: SendPageStateClass = sendPageState,
+  book: AddressBookFileClass[] = [],
 ) => {
   appState = inputs;
   const state = { ...defaultAppContextLoaded };
@@ -152,6 +158,7 @@ const sendUi = (
   state.info = mockInfo;
   state.totalBalance = mockTotalBalance;
   state.sendPageState = page;
+  state.addressBook = book;
   state.addLastSnackbar = addLastSnackbar;
   state.server = inputs.server;
   state.netInfo = inputs.netInfo;
@@ -332,6 +339,34 @@ describe('Send ZNS name check', () => {
     await act(async () => {
       deliver('send.address', sendPageState.toaddr.to);
     });
+    await openConfirmScreen(view);
+    expect(checkedName()).toBe('');
+  });
+
+  const pepeAtUa = new AddressBookFileClass(
+    'Pepe',
+    sendPageState.toaddr.to,
+    '#e35f36',
+    false,
+    online.server.chainName,
+    'ZEC',
+    'pepe.zec',
+  );
+
+  test('Tests that an address arriving again from elsewhere drops a name picked since then.', async () => {
+    mockRecheck.mockResolvedValue({ kind: 'none' });
+    const view = render(
+      sendUi(online, jest.fn(), jest.fn(), pasted, [pepeAtUa]),
+    );
+    layoutSend();
+    await act(async () => {
+      deliver('send.contact-name', 'pepe.zec');
+      deliver('send.contact', pasted.toaddr.to);
+    });
+    const again = new SendPageStateClass(new ToAddrClass(0));
+    again.toaddr.to = pasted.toaddr.to;
+    again.toaddr.amount = pasted.toaddr.amount;
+    view.rerender(sendUi(online, jest.fn(), jest.fn(), again, [pepeAtUa]));
     await openConfirmScreen(view);
     expect(checkedName()).toBe('');
   });
