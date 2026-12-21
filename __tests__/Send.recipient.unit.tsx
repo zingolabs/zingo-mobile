@@ -132,6 +132,26 @@ describe('RecipientField', () => {
     expect(handlers.onPickContact).not.toHaveBeenCalled();
   });
 
+  test('Tests that a looked-up name keeps its own label when an entry saved from another name holds its address.', () => {
+    const pepe = new AddressBookFileClass(
+      'Pepe',
+      'u1ana',
+      '#e35f36',
+      false,
+      ChainNameEnum.mainChainName,
+      'ZEC',
+      'pepe.zec',
+    );
+    const { view } = field({
+      text: 'ana',
+      lookup: { kind: 'found', name: 'ana.zec', address: 'u1ana' },
+      book: [pepe],
+    });
+    expect(view.getByTestId('send.result.name')).toHaveTextContent(
+      /send\.name-not-contact/,
+    );
+  });
+
   test('Tests that a contact becomes a token with its name when the address is theirs', () => {
     const { view } = field({ text: irene.address, valid: 1, contact: irene });
     expect(view.getByTestId('send.token')).toHaveTextContent(/Irene/);
