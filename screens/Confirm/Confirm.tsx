@@ -29,7 +29,7 @@ import { fiatQuote } from '@app/price/fiatQuote';
 import { formatAmount, formatFiat } from '@app/utils/formatAmount';
 import { sendPermit } from '@app/walletBackend/transforms/sendPermit';
 import { namesRecipient } from '@app/uris/recheckZnsContact';
-import { Route, ProposalPoolsType } from '@app/AppState';
+import { GlobalConst, Route, ProposalPoolsType } from '@app/AppState';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 type ConfirmProps = NativeStackScreenProps<AppDrawerParamList, 'Confirm'>;
@@ -95,13 +95,22 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
   const amount = Utils.parseStringLocaleToNumberFloat(to.amount);
   const total = amount + calculatedFee;
 
+  const zcashBook = useMemo(
+    () =>
+      addressBook.filter(
+        entry =>
+          entry.chain === server.chainName &&
+          entry.swapChain === GlobalConst.zecSwapChain,
+      ),
+    [addressBook, server.chainName],
+  );
   const contact = useMemo(
-    () => addressBook.find(entry => namesRecipient(entry, to.to, to.znsAlias)),
-    [addressBook, to.to, to.znsAlias],
+    () => zcashBook.find(entry => namesRecipient(entry, to.to, to.znsAlias)),
+    [zcashBook, to.to, to.znsAlias],
   );
   const savedFromName = to.znsAlias
     ? undefined
-    : addressBook.find(entry => !!entry.znsAlias && entry.address === to.to);
+    : zcashBook.find(entry => !!entry.znsAlias && entry.address === to.to);
   const kind = useAddressKind(to.to);
   const kindText = kind === 'unknown' ? '' : t(ADDRESS_KIND_KEY[kind]);
   const who = contact?.label ?? (to.znsAlias || '');

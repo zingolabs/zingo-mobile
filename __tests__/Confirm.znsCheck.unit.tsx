@@ -181,4 +181,21 @@ describe('Confirm ZNS name', () => {
     fireEvent.press(getByTestId('send.confirm.zns-accept'));
     expect(getByTestId('send.confirm.button')).toBeEnabled();
   });
+
+  test('Tests that an entry of another network never names the recipient when it was saved from the name reached by.', () => {
+    const testnetPepe = new AddressBookFileClass(
+      'TestnetPepe',
+      'utest1pepe',
+      '#e35f36',
+      false,
+      ChainNameEnum.testChainName,
+      'ZEC',
+      'pepe.zec',
+    );
+    const { getAllByText, queryByText } = render(
+      confirmUi(online, undefined, [testnetPepe], reachedBy('pepe.zec')),
+    );
+    expect(getAllByText('to pepe.zec').length).toBeGreaterThan(0);
+    expect(queryByText('to TestnetPepe')).toBeNull();
+  });
 });
