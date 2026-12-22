@@ -127,19 +127,9 @@ const ADDRESS_LIKE =
 /** A name the protocol allows, typed without its suffix. */
 const BARE_NAME = /^[a-z0-9]{1,62}$/;
 
-/** Whether a payment may follow a name from `before` to `after`, an address of this chain that keeps a unified address unified. */
-const mayMoveTo = async (
-  before: string,
-  after: string,
-  chain: string,
-): Promise<boolean> => {
-  const [valid, was, now] = await Promise.all([
-    Utils.isValidAddress(after, chain),
-    Utils.addressKind(before),
-    Utils.addressKind(after),
-  ]);
-  return valid.isValid && (was !== 'unified' || now === 'unified');
-};
+/** Whether a payment may follow a name to `after`, an address of this chain. */
+const mayMoveTo = async (after: string, chain: string): Promise<boolean> =>
+  (await Utils.isValidAddress(after, chain)).isValid;
 
 const Send: React.FunctionComponent<SendProps> = () => {
   const { edges, fades } = useScrollEdges({
@@ -1080,15 +1070,15 @@ const Send: React.FunctionComponent<SendProps> = () => {
           ? 'send.zns-new-owner'
           : check.kind === 'changed' &&
               check.address !== shown.toaddr.to &&
-              !(await mayMoveTo(
-                shown.toaddr.to,
-                check.address,
-                server.chainName,
-              ))
+              !(await mayMoveTo(check.address, server.chainName))
             ? 'send.zns-bad-address'
             : '';
     setCheckingName(false);
     if (edited) {
+      addLastSnackbar(
+        translate('send.zns-recipient-edited') as string,
+        SnackbarDurationEnum.longer,
+      );
       return;
     }
     if (stop && check.kind !== 'none') {

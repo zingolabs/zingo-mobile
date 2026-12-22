@@ -6,6 +6,9 @@ import {
 import {
   isNewOwnerAction,
   resolveZnsName,
+  ZnsEvent,
+  ZnsHistory,
+  znsHistory,
   ZnsResolution,
 } from './resolveZnsName';
 import { isSameZnsAlias } from './znsName';
@@ -18,16 +21,15 @@ export type ZnsCheck =
   | { kind: 'none' }
   /** The name points to `address`, the address the contact holds. */
   | { kind: 'current'; alias: string; address: string }
-  /** The owner pointed the name from `previous`, the address shown or saved, to `address` at block `height`. */
+  /** The owner pointed the name from `previous`, the address shown or saved, to `address`. */
   | {
       kind: 'changed';
       alias: string;
       previous: string;
       address: string;
       typed?: boolean;
-      height?: number;
     }
-  /** The name was claimed or bought again since the address the user had: the payment does not go ahead. */
+  /** The name has a new owner since the address the user had, and the payment does not go ahead. */
   | { kind: 'newOwner'; alias: string }
   /** The resolver did not answer: the payment goes to the address shown. */
   | { kind: 'unchecked'; alias: string }
@@ -61,6 +63,8 @@ export const recheckZnsContact = async (
   chain: ChainNameEnum,
   resolve: (alias: string) => Promise<ZnsResolution> = alias =>
     resolveZnsName(alias, chain, { fresh: true }),
+  history: (alias: string) => Promise<ZnsHistory> = alias =>
+    znsHistory(alias, chain),
 ): Promise<ZnsCheck> => {
   if (!znsAlias) {
     return { kind: 'none' };
@@ -82,7 +86,11 @@ export const recheckZnsContact = async (
     if (answer.address === previous) {
       return { kind: 'current', alias, address: answer.address };
     }
-    if (isNewOwnerAction(answer.action)) {
+    const owner = changedHandsSince(await history(alias), previous);
+    if (
+      owner === 'newOwner' ||
+      (owner === 'unknown' && isNewOwnerAction(answer.action))
+    ) {
       return { kind: 'newOwner', alias };
     }
     return {
@@ -91,12 +99,39 @@ export const recheckZnsContact = async (
       previous,
       address: answer.address,
       ...(contact ? {} : { typed: true }),
-      ...(answer.height ? { height: answer.height } : {}),
     };
   }
   return answer.reason === 'not-found'
     ? { kind: 'gone', alias }
     : { kind: 'unchecked', alias };
+};
+
+const byChainOrder = (a: ZnsEvent, b: ZnsEvent) =>
+  a.height - b.height || a.index - b.index;
+
+/**
+ * Whether the name changed hands since it last pointed at `previous`, read from its history.
+ */
+export const changedHandsSince = (
+  history: ZnsHistory,
+  previous: string,
+): 'newOwner' | 'sameOwner' | 'unknown' => {
+  if (history.kind === 'unread') {
+    return 'unknown';
+  }
+  const events = [...history.events].sort(byChainOrder);
+  const at = events.map(event => event.address).lastIndexOf(previous);
+  if (at < 0) {
+    return 'unknown';
+  }
+  return events
+    .slice(at)
+    .some(
+      (event, i) =>
+        event.action === 'RELEASE' || (i > 0 && isNewOwnerAction(event.action)),
+    )
+    ? 'newOwner'
+    : 'sameOwner';
 };
 
 /**

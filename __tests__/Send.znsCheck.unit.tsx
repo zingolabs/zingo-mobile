@@ -397,18 +397,38 @@ describe('Send ZNS name check', () => {
     ).toBeUndefined();
   });
 
-  test('Tests that the review does not open when the name moved a unified address to a transparent one', async () => {
+  test('Tests that the review opens on the new address when the name moved to a transparent address. The review shows the public payment warning.', async () => {
     mockRecheck.mockResolvedValue({
       kind: 'changed',
       alias: 'pepe.zec',
       previous: sendPageState.toaddr.to,
       address: 't1new',
     });
-    jest
-      .spyOn(Utils, 'addressKind')
-      .mockImplementation(async (address: string) =>
-        address.startsWith('t1') ? 'transparent' : 'unified',
+    const view = render(sendUi(online, jest.fn(), jest.fn()));
+    layoutSend();
+    await pressSend(view);
+    await waitFor(() => {
+      const call = navigate.mock.calls.find(
+        ([route]) => route === Route.Confirm,
       );
+      expect(call?.[1].sendPageState.toaddr.to).toBe('t1new');
+    });
+  });
+
+  test('Tests that the review does not open when the name moved to an address of another network', async () => {
+    mockRecheck.mockResolvedValue({
+      kind: 'changed',
+      alias: 'pepe.zec',
+      previous: sendPageState.toaddr.to,
+      address: 'utest1new',
+    });
+    jest
+      .spyOn(Utils, 'isValidAddress')
+      .mockImplementation(async (address: string) => ({
+        isValid: !address.startsWith('utest'),
+        shieldedOnlyUA: '',
+        reach: 'payable',
+      }));
     const addLastSnackbar = jest.fn();
     const view = render(sendUi(online, jest.fn(), addLastSnackbar));
     layoutSend();
@@ -432,7 +452,8 @@ describe('Send ZNS name check', () => {
           answer = done;
         }),
     );
-    const view = render(sendUi(online, jest.fn(), jest.fn()));
+    const addLastSnackbar = jest.fn();
+    const view = render(sendUi(online, jest.fn(), addLastSnackbar));
     layoutSend();
     await pressSend(view);
     await act(async () => {
@@ -445,5 +466,9 @@ describe('Send ZNS name check', () => {
     expect(
       navigate.mock.calls.find(([route]) => route === Route.Confirm),
     ).toBeUndefined();
+    expect(addLastSnackbar).toHaveBeenCalledWith(
+      'send.zns-recipient-edited',
+      expect.anything(),
+    );
   });
 });

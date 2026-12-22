@@ -24,7 +24,7 @@ jest.mock('@app/hooks/useAuthorize', () => ({
 import 'react-native';
 import React from 'react';
 
-import { fireEvent, render } from '@testing-library/react-native';
+import { render } from '@testing-library/react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Confirm from '@screens/Confirm';
 import {
@@ -166,19 +166,17 @@ describe('Confirm ZNS name', () => {
     expect(queryByText('send.zns-changed')).toBeNull();
   });
 
-  test('Tests that the send stays off until the user checks the new address when the name moved. The review gives the block of the change.', () => {
-    const { getByTestId, getByText } = render(
+  test('Tests that the send button is on when the name moved. The banner and the button name the new address.', () => {
+    const { getByTestId, queryByTestId } = render(
       confirmUi(online, {
         kind: 'changed',
         alias: 'pepe.zec',
         previous: 'u1old',
         address: 'u1new',
-        height: 3100000,
       }),
     );
-    expect(getByText(/send\.zns-changed-at/)).toBeTruthy();
-    expect(getByTestId('send.confirm.button')).toBeDisabled();
-    fireEvent.press(getByTestId('send.confirm.zns-accept'));
+    expect(getByTestId('send.confirm.zns-changed')).toBeTruthy();
+    expect(queryByTestId('send.confirm.zns-accept')).toBeNull();
     expect(getByTestId('send.confirm.button')).toBeEnabled();
   });
 

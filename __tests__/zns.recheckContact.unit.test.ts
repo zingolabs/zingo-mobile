@@ -5,10 +5,12 @@ jest.mock('@app/RPCModule', () =>
 import { AddressBookFileClass, ChainNameEnum } from '@app/AppState';
 import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
 import {
+  changedHandsSince,
   namesRecipient,
   ownCheck,
   recheckZnsContact,
 } from '@app/uris/recheckZnsContact';
+import { ZnsEvent, ZnsHistory } from '@app/uris/resolveZnsName';
 
 const MAIN = ChainNameEnum.mainChainName;
 
@@ -295,20 +297,18 @@ describe('namesRecipient', () => {
       ).resolves.toEqual({ kind: 'newOwner', alias: 'pepe.zec' });
     });
 
-    test('Tests that a move by the owner carries the block of the change', async () => {
+    test('Tests that a move by the owner reads as a change when the name has no history', async () => {
       await expect(
         recheckZnsContact('u1old', 'pepe.zec', [pepe], MAIN, async () => ({
           ok: true,
           address: 'u1new',
           action: 'UPDATE',
-          height: 3100000,
         })),
       ).resolves.toEqual({
         kind: 'changed',
         alias: 'pepe.zec',
         previous: 'u1old',
         address: 'u1new',
-        height: 3100000,
       });
     });
 
@@ -326,5 +326,118 @@ describe('namesRecipient', () => {
         address: 'u1old',
       });
     });
+  });
+});
+
+describe('recheckZnsContact and the history of a name that moved', () => {
+  const event = (
+    action: ZnsEvent['action'],
+    address: string,
+    height: number,
+    index = 0,
+  ): ZnsEvent => ({ action, address, height, index });
+  const update = async () => ({
+    ok: true as const,
+    address: 'u1new',
+    action: 'UPDATE' as const,
+  });
+  const check = (events: ZnsEvent[]) =>
+    recheckZnsContact('u1old', 'pepe.zec', [pepe], MAIN, update, async () => ({
+      kind: 'history',
+      events,
+    }));
+
+  test('Tests that the payment stops when the name was registered again and then updated. The last action reads UPDATE.', async () => {
+    await expect(
+      check([
+        event('CLAIM', 'u1old', 100),
+        event('RELEASE', 'u1old', 200),
+        event('CLAIM', 'u1mid', 300),
+        event('UPDATE', 'u1new', 400),
+      ]),
+    ).resolves.toEqual({ kind: 'newOwner', alias: 'pepe.zec' });
+  });
+
+  test('Tests that the payment stops when the name was sold and then updated', async () => {
+    await expect(
+      check([
+        event('CLAIM', 'u1old', 100),
+        event('SALE', 'u1mid', 200),
+        event('UPDATE', 'u1new', 300),
+      ]),
+    ).resolves.toEqual({ kind: 'newOwner', alias: 'pepe.zec' });
+  });
+
+  test('Tests that the payment follows a name its owner only updated since the saved address', async () => {
+    await expect(
+      check([
+        event('CLAIM', 'u1first', 50),
+        event('UPDATE', 'u1old', 100),
+        event('UPDATE', 'u1new', 200),
+      ]),
+    ).resolves.toMatchObject({ kind: 'changed', address: 'u1new' });
+  });
+
+  test('Tests that the history is read only when the name moved', async () => {
+    const history = jest.fn();
+    await recheckZnsContact(
+      'u1old',
+      'pepe.zec',
+      [pepe],
+      MAIN,
+      async () => ({ ok: true, address: 'u1old', action: 'UPDATE' }),
+      history,
+    );
+    expect(history).not.toHaveBeenCalled();
+  });
+});
+
+describe('changedHandsSince', () => {
+  const event = (
+    action: ZnsEvent['action'],
+    address: string,
+    height: number,
+    index = 0,
+  ): ZnsEvent => ({ action, address, height, index });
+  const of = (events: ZnsEvent[]): ZnsHistory => ({ kind: 'history', events });
+
+  test('Tests that the history is read in chain order when it arrives newest first', () => {
+    expect(
+      changedHandsSince(
+        of([event('UPDATE', 'u1new', 300), event('CLAIM', 'u1old', 100)]),
+        'u1old',
+      ),
+    ).toBe('sameOwner');
+    expect(
+      changedHandsSince(
+        of([event('CLAIM', 'u1new', 300), event('CLAIM', 'u1old', 100)]),
+        'u1old',
+      ),
+    ).toBe('newOwner');
+  });
+
+  test('Tests that two entries of one block are read in their order in the block', () => {
+    expect(
+      changedHandsSince(
+        of([event('CLAIM', 'u1new', 100, 1), event('UPDATE', 'u1old', 100, 0)]),
+        'u1old',
+      ),
+    ).toBe('newOwner');
+  });
+
+  test('Tests that a release of the saved address counts as a new owner', () => {
+    expect(
+      changedHandsSince(
+        of([event('CLAIM', 'u1old', 100), event('RELEASE', 'u1old', 200)]),
+        'u1old',
+      ),
+    ).toBe('newOwner');
+  });
+
+  test('Tests that the answer is unknown when the history never held the saved address or was unread', () => {
+    expect(changedHandsSince(of([event('CLAIM', 'u1new', 100)]), 'u1old')).toBe(
+      'unknown',
+    );
+    expect(changedHandsSince({ kind: 'unread' }, 'u1old')).toBe('unknown');
   });
 });
