@@ -26,6 +26,7 @@ jest.mock('@ui/widgets/priceFetcherStore', () => ({
 
 const mockRecheck = jest.fn();
 jest.mock('@app/uris/recheckZnsContact', () => ({
+  ...jest.requireActual('@app/uris/recheckZnsContact'),
   recheckZnsContact: (...args: unknown[]) => mockRecheck(...args),
 }));
 
@@ -36,6 +37,10 @@ jest.mock('@app/RPCModule', () =>
 jest.mock('@app/uris', () => ({
   ...jest.requireActual('@app/uris'),
   fetchServerList: jest.fn(),
+  parseZcashURI: async (uri: string) => ({
+    kind: 'target',
+    target: { address: uri.replace(/^zcash:/, '') },
+  }),
 }));
 
 jest.mock('@app/services/selectingServer', () => ({
@@ -72,7 +77,12 @@ import {
   ContextAppLoadedProvider,
   defaultAppContextLoaded,
 } from '@app/context';
-import { Route, SendPageStateClass, ToAddrClass } from '@app/AppState';
+import {
+  AddressBookFileClass,
+  Route,
+  SendPageStateClass,
+  ToAddrClass,
+} from '@app/AppState';
 import type { TranslateType } from '@app/AppState';
 import { HomeTabScreenProps } from '@app/types';
 import Utils from '@app/utils';
@@ -107,6 +117,11 @@ const navigate = mockNavigation.navigate as jest.Mock;
 const sendPageState = new SendPageStateClass(new ToAddrClass(0));
 sendPageState.toaddr.to = 'UA-12345678901234567890';
 sendPageState.toaddr.amount = '0.1';
+sendPageState.toaddr.znsAlias = 'pepe.zec';
+
+const pasted = new SendPageStateClass(new ToAddrClass(0));
+pasted.toaddr.to = 'UA-12345678901234567890';
+pasted.toaddr.amount = '0.1';
 
 function makeDrawerProps(): HomeTabScreenProps<'Send'> {
   return {
@@ -132,6 +147,8 @@ const sendUi = (
   inputs: SendPermitInputs,
   sendTransaction: jest.Mock,
   addLastSnackbar: jest.Mock,
+  page: SendPageStateClass = sendPageState,
+  book: AddressBookFileClass[] = [],
 ) => {
   appState = inputs;
   const state = { ...defaultAppContextLoaded };
@@ -140,7 +157,8 @@ const sendUi = (
   state.translate = translate;
   state.info = mockInfo;
   state.totalBalance = mockTotalBalance;
-  state.sendPageState = sendPageState;
+  state.sendPageState = page;
+  state.addressBook = book;
   state.addLastSnackbar = addLastSnackbar;
   state.server = inputs.server;
   state.netInfo = inputs.netInfo;
@@ -247,5 +265,109 @@ describe('Send ZNS name check', () => {
       ),
     );
     expect(setAddressBook).toHaveBeenCalledWith(followed);
+  });
+
+  test('Tests that a pasted address is paid as it is when the check names a contact saved from another name.', async () => {
+    mockRecheck.mockResolvedValue({
+      kind: 'changed',
+      alias: 'pepe.zec',
+      previous: pasted.toaddr.to,
+      address: 'u1attacker',
+    });
+    const view = render(sendUi(online, jest.fn(), jest.fn(), pasted));
+    layoutSend();
+    await openConfirmScreen(view);
+    const [, params] = navigate.mock.calls.find(
+      ([route]) => route === Route.Confirm,
+    );
+    expect(params.sendPageState.toaddr.to).toBe(pasted.toaddr.to);
+    expect(params.sendPageState.toaddr.znsAlias).toBe('');
+    expect(params.znsCheck).toEqual({ kind: 'none' });
+  });
+
+  test('Tests that the name of a contact the user sends to is checked when the Send screen opens with it.', async () => {
+    mockRecheck.mockResolvedValue({ kind: 'none' });
+    const view = render(sendUi(online, jest.fn(), jest.fn()));
+    layoutSend();
+    await openConfirmScreen(view);
+    expect(mockRecheck).toHaveBeenCalledWith(
+      sendPageState.toaddr.to,
+      'pepe.zec',
+      expect.anything(),
+      online.server.chainName,
+    );
+  });
+
+  const checkedName = () => mockRecheck.mock.calls.at(-1)?.[1];
+
+  test('Tests that the name of an entry picked from the book is checked when Send asked the book for it.', async () => {
+    mockRecheck.mockResolvedValue({ kind: 'none' });
+    const view = render(sendUi(online, jest.fn(), jest.fn(), pasted));
+    layoutSend();
+    await act(async () => {
+      deliver('send.contact-name', 'pepe.zec');
+      deliver('send.contact', pasted.toaddr.to);
+    });
+    await openConfirmScreen(view);
+    expect(checkedName()).toBe('pepe.zec');
+  });
+
+  test('Tests that a typed address is paid as it is when it is the address a name gave before.', async () => {
+    mockRecheck.mockResolvedValue({ kind: 'none' });
+    const view = render(sendUi(online, jest.fn(), jest.fn()));
+    layoutSend();
+    const field = () => {
+      const [input] = view
+        .getAllByTestId('send.addressplaceholder')
+        .filter(element => !!element.props.onChangeText);
+      return input;
+    };
+    await act(async () => {
+      fireEvent.changeText(field(), 'p');
+    });
+    await act(async () => {
+      fireEvent.changeText(field(), sendPageState.toaddr.to);
+    });
+    await openConfirmScreen(view);
+    expect(checkedName()).toBe('');
+  });
+
+  test('Tests that a scanned address is paid as it is when it is the address a name gave before.', async () => {
+    mockRecheck.mockResolvedValue({ kind: 'none' });
+    const view = render(sendUi(online, jest.fn(), jest.fn()));
+    layoutSend();
+    await act(async () => {
+      deliver('send.address', sendPageState.toaddr.to);
+    });
+    await openConfirmScreen(view);
+    expect(checkedName()).toBe('');
+  });
+
+  const pepeAtUa = new AddressBookFileClass(
+    'Pepe',
+    sendPageState.toaddr.to,
+    '#e35f36',
+    false,
+    online.server.chainName,
+    'ZEC',
+    'pepe.zec',
+  );
+
+  test('Tests that an address arriving again from elsewhere drops a name picked since then.', async () => {
+    mockRecheck.mockResolvedValue({ kind: 'none' });
+    const view = render(
+      sendUi(online, jest.fn(), jest.fn(), pasted, [pepeAtUa]),
+    );
+    layoutSend();
+    await act(async () => {
+      deliver('send.contact-name', 'pepe.zec');
+      deliver('send.contact', pasted.toaddr.to);
+    });
+    const again = new SendPageStateClass(new ToAddrClass(0));
+    again.toaddr.to = pasted.toaddr.to;
+    again.toaddr.amount = pasted.toaddr.amount;
+    view.rerender(sendUi(online, jest.fn(), jest.fn(), again, [pepeAtUa]));
+    await openConfirmScreen(view);
+    expect(checkedName()).toBe('');
   });
 });

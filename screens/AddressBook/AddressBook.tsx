@@ -217,7 +217,10 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
         )
       : [];
 
-  const choose = (address: string) => {
+  const choose = (address: string, znsAlias = '') => {
+    if (pick === 'send.contact') {
+      deliver('send.contact-name', znsAlias);
+    }
     if (pick) {
       deliver(pick, address);
     }
@@ -269,6 +272,7 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
   const send = (contact: AddressBookFileClass) => {
     const sendPageState = new SendPageStateClass(new ToAddrClass(0));
     sendPageState.toaddr.to = contact.address;
+    sendPageState.toaddr.znsAlias = contact.znsAlias ?? '';
     setSendPageState(sendPageState);
     // The book was opened from the options panel, which waits under it for
     // the pop. Sending leaves for the Send tab, not back to the panel.
@@ -578,7 +582,7 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
                     leaving={leavingAddress === contact.address}
                     onToggle={() =>
                       pick
-                        ? choose(contact.address)
+                        ? choose(contact.address, contact.znsAlias)
                         : setOpenAddress(current =>
                             current === contact.address ? '' : contact.address,
                           )
