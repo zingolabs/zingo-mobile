@@ -285,6 +285,16 @@ describe('namesRecipient', () => {
       ).resolves.toEqual({ kind: 'newOwner', alias: 'pepe.zec' });
     });
 
+    test('Tests that the payment stops when the new mint sold the name since the saved address', async () => {
+      await expect(
+        recheckZnsContact('u1old', 'pepe.zec', [pepe], MAIN, async () => ({
+          ok: true,
+          address: 'u1new',
+          action: 'SALE',
+        })),
+      ).resolves.toEqual({ kind: 'newOwner', alias: 'pepe.zec' });
+    });
+
     test('Tests that a move by the owner carries the block of the change', async () => {
       await expect(
         recheckZnsContact('u1old', 'pepe.zec', [pepe], MAIN, async () => ({

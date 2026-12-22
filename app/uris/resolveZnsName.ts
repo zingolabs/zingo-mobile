@@ -18,12 +18,28 @@ const RESOLVE_TIMEOUT_MS = 5000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 /** The registry action that last set where a name points. */
-export type ZnsAction = 'CLAIM' | 'BUY' | 'UPDATE' | 'DELIST';
+export type ZnsAction =
+  'CLAIM' | 'BUY' | 'SALE' | 'UPDATE' | 'LIST' | 'AUCTION' | 'DELIST';
 
-const ZNS_ACTIONS: readonly string[] = ['CLAIM', 'BUY', 'UPDATE', 'DELIST'];
+const ZNS_ACTIONS: readonly ZnsAction[] = [
+  'CLAIM',
+  'BUY',
+  'SALE',
+  'UPDATE',
+  'LIST',
+  'AUCTION',
+  'DELIST',
+];
 
-const isZnsAction = (action: string): action is ZnsAction =>
-  ZNS_ACTIONS.includes(action);
+/** The known action the indexer reported, read in any letter case. */
+const toZnsAction = (raw: unknown): ZnsAction | undefined =>
+  typeof raw === 'string'
+    ? ZNS_ACTIONS.find(action => action === raw.toUpperCase())
+    : undefined;
+
+/** Whether the action gave the name a new owner. */
+export const isNewOwnerAction = (action: ZnsAction | undefined): boolean =>
+  action === 'CLAIM' || action === 'BUY' || action === 'SALE';
 
 export type ZnsResolution =
   | { ok: true; address: string; action?: ZnsAction; height?: number }
@@ -112,12 +128,11 @@ const ask = async (client: ZNS, name: string): Promise<ZnsResolution> => {
     if (!registration?.address) {
       return { ok: false, reason: 'not-found' };
     }
+    const action = toZnsAction(registration.lastAction);
     return {
       ok: true,
       address: registration.address,
-      ...(isZnsAction(registration.lastAction)
-        ? { action: registration.lastAction }
-        : {}),
+      ...(action ? { action } : {}),
       ...(Number.isSafeInteger(registration.height) && registration.height > 0
         ? { height: registration.height }
         : {}),

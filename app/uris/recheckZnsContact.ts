@@ -3,7 +3,11 @@ import {
   ChainNameEnum,
   GlobalConst,
 } from '@app/AppState';
-import { resolveZnsName, ZnsResolution } from './resolveZnsName';
+import {
+  isNewOwnerAction,
+  resolveZnsName,
+  ZnsResolution,
+} from './resolveZnsName';
 import { isSameZnsAlias } from './znsName';
 
 const RECHECK_TIMEOUT_MS = 8000;
@@ -78,7 +82,7 @@ export const recheckZnsContact = async (
     if (answer.address === previous) {
       return { kind: 'current', alias, address: answer.address };
     }
-    if (answer.action === 'CLAIM' || answer.action === 'BUY') {
+    if (isNewOwnerAction(answer.action)) {
       return { kind: 'newOwner', alias };
     }
     return {

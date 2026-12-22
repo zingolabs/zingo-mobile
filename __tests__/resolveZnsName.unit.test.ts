@@ -82,6 +82,25 @@ describe('resolveZnsName', () => {
     });
   });
 
+  it('Tests that the action reaches the check in upper case when the indexer sends it in lower case. The new mint sends "claim" and "sale".', async () => {
+    const spy = jest.spyOn(ZNS.prototype, 'resolveName');
+    const actionOf = async (lastAction: unknown) => {
+      clearZnsCache();
+      spy.mockResolvedValue({ address: UA, lastAction } as never);
+      const answer = await resolveZnsName(
+        'alice.zec',
+        ChainNameEnum.mainChainName,
+        { fresh: true },
+      );
+      return answer.ok ? answer.action : 'not-found';
+    };
+
+    expect(await actionOf('claim')).toBe('CLAIM');
+    expect(await actionOf('sale')).toBe('SALE');
+    expect(await actionOf('rename')).toBeUndefined();
+    expect(await actionOf(42)).toBeUndefined();
+  });
+
   it('strips the suffix before asking the indexer', async () => {
     const resolveName = jest
       .spyOn(ZNS.prototype, 'resolveName')
