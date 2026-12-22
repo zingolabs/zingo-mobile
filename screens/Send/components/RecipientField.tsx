@@ -4,8 +4,9 @@ import { ActivityIndicator, View } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { iconSizeSm, space4, space8, space12, useTheme } from '@app/theme';
 import Pressable from '@ui/primitives/Pressable';
-import { AddressBookFileClass } from '@app/AppState';
+import { AddressBookFileClass, GlobalConst } from '@app/AppState';
 import { ContextAppLoaded } from '@app/context';
+import { namesRecipient } from '@app/uris/recheckZnsContact';
 import Utils from '@app/utils';
 import {
   ADDRESS_KIND_KEY,
@@ -257,7 +258,11 @@ export default function RecipientField({
         />,
       );
     } else if (lookup.kind === 'found') {
-      const saved = addressBook.find(entry => entry.address === lookup.address);
+      const saved = addressBook.find(
+        entry =>
+          entry.swapChain === GlobalConst.zecSwapChain &&
+          namesRecipient(entry, lookup.address, lookup.name),
+      );
       rows.push(
         <ListRow
           key="name"
@@ -270,11 +275,7 @@ export default function RecipientField({
               ? t('send.name-your-contact').replace('{name}', saved.label)
               : t('send.name-not-contact')
           } · ${Utils.trimToSmall(lookup.address, 6)}`}
-          onPress={() =>
-            saved
-              ? onPickContact(saved)
-              : onPickName(lookup.name, lookup.address)
-          }
+          onPress={() => onPickName(lookup.name, lookup.address)}
         />,
       );
     }

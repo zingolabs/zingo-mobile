@@ -161,6 +161,24 @@ describe('AddressBook as a picker', () => {
     expect(goBack).toHaveBeenCalledTimes(1);
   });
 
+  test('Tests that tapping an entry saved from a ZNS name hands its name back before its address when Send asked.', () => {
+    const pepe = new AddressBookFileClass(
+      'Pepe',
+      'u1pepe',
+      '#FFFFFF',
+      false,
+      ChainNameEnum.mainChainName,
+      'ZEC',
+      'pepe.zec',
+    );
+    const screen = picker([pepe]);
+    fireEvent.press(screen.getByTestId('addressbook.row.u1pepe.head'));
+    expect(jest.mocked(deliver).mock.calls).toEqual([
+      ['send.contact-name', 'pepe.zec'],
+      ['send.contact', 'u1pepe'],
+    ]);
+  });
+
   test('Tests that the wallet tab hands back one of the own addresses when it is tapped.', () => {
     const screen = picker();
     fireEvent.press(screen.getByTestId('addressbook.tab.wallet'));

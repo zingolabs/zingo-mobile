@@ -7,6 +7,7 @@ export type Request =
   | 'send.propose'
   | 'send.confirm'
   | 'send.contact'
+  | 'send.contact-name'
   | 'addressbook.address'
   | 'receive.address'
   | 'receive.pick'

@@ -25,7 +25,12 @@ const irene = new AddressBookFileClass(
 
 afterEach(() => jest.restoreAllMocks());
 
-const field = (props: Partial<React.ComponentProps<typeof RecipientField>>) => {
+const field = ({
+  book = [irene],
+  ...props
+}: Partial<React.ComponentProps<typeof RecipientField>> & {
+  book?: AddressBookFileClass[];
+}) => {
   const handlers = {
     onPickContact: jest.fn(),
     onPickName: jest.fn(),
@@ -36,7 +41,7 @@ const field = (props: Partial<React.ComponentProps<typeof RecipientField>>) => {
       value={{
         ...defaultAppContextLoaded,
         translate: (key: string) => key,
-        addressBook: [irene],
+        addressBook: book,
       }}
     >
       <RecipientField
@@ -105,6 +110,46 @@ describe('RecipientField', () => {
     });
     fireEvent.press(view.getByTestId('send.result.name'));
     expect(handlers.onPickName).toHaveBeenCalledWith('maria.zec', 'u1maria');
+  });
+
+  test('Tests that a looked-up name is picked under that name when an entry saved from another name holds its address.', () => {
+    const pepe = new AddressBookFileClass(
+      'Pepe',
+      'u1ana',
+      '#e35f36',
+      false,
+      ChainNameEnum.mainChainName,
+      'ZEC',
+      'pepe.zec',
+    );
+    const { view, handlers } = field({
+      text: 'ana',
+      lookup: { kind: 'found', name: 'ana.zec', address: 'u1ana' },
+      book: [pepe],
+    });
+    fireEvent.press(view.getByTestId('send.result.name'));
+    expect(handlers.onPickName).toHaveBeenCalledWith('ana.zec', 'u1ana');
+    expect(handlers.onPickContact).not.toHaveBeenCalled();
+  });
+
+  test('Tests that a looked-up name keeps its own label when an entry saved from another name holds its address.', () => {
+    const pepe = new AddressBookFileClass(
+      'Pepe',
+      'u1ana',
+      '#e35f36',
+      false,
+      ChainNameEnum.mainChainName,
+      'ZEC',
+      'pepe.zec',
+    );
+    const { view } = field({
+      text: 'ana',
+      lookup: { kind: 'found', name: 'ana.zec', address: 'u1ana' },
+      book: [pepe],
+    });
+    expect(view.getByTestId('send.result.name')).toHaveTextContent(
+      /send\.name-not-contact/,
+    );
   });
 
   test('Tests that a contact becomes a token with its name when the address is theirs', () => {
