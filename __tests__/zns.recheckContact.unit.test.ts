@@ -4,7 +4,11 @@ jest.mock('@app/RPCModule', () =>
 
 import { AddressBookFileClass, ChainNameEnum } from '@app/AppState';
 import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
-import { ownCheck, recheckZnsContact } from '@app/uris/recheckZnsContact';
+import {
+  namesRecipient,
+  ownCheck,
+  recheckZnsContact,
+} from '@app/uris/recheckZnsContact';
 
 const MAIN = ChainNameEnum.mainChainName;
 
@@ -51,10 +55,15 @@ describe('recheckZnsContact with a contact saved from another name', () => {
   });
 
   test('Tests that a recipient reached by another name is paid where that name pointed when a contact saved from a name holds its address.', async () => {
+    const resolve = jest.fn(async (alias: string) =>
+      alias === 'ana.zec'
+        ? { ok: true as const, address: 'u1ana' }
+        : attacker(),
+    );
     await expect(
-      recheckZnsContact('u1ana', 'ana.zec', [savedPepe], MAIN, attacker),
-    ).resolves.toEqual({ kind: 'none' });
-    expect(attacker).not.toHaveBeenCalledWith('pepe.zec');
+      recheckZnsContact('u1ana', 'ana.zec', [savedPepe], MAIN, resolve),
+    ).resolves.toEqual({ kind: 'current', alias: 'ana.zec', address: 'u1ana' });
+    expect(resolve).not.toHaveBeenCalledWith('pepe.zec');
   });
 });
 
@@ -197,5 +206,60 @@ describe('ownCheck', () => {
       kind: 'gone',
       alias: 'pepe.zec',
     });
+  });
+});
+
+describe('recheckZnsContact with a typed name', () => {
+  test('Tests that the payment follows the name when its owner pointed it elsewhere after it was typed. No entry is saved from it.', async () => {
+    await expect(
+      recheckZnsContact('u1ana', 'ana.zec', [], MAIN, async () => ({
+        ok: true,
+        address: 'u1ana2',
+      })),
+    ).resolves.toEqual({
+      kind: 'changed',
+      alias: 'ana.zec',
+      previous: 'u1ana',
+      address: 'u1ana2',
+      typed: true,
+    });
+  });
+
+  test('Tests that the payment stops when nobody holds a typed name any more.', async () => {
+    await expect(
+      recheckZnsContact('u1ana', 'ana.zec', [], MAIN, async () => ({
+        ok: false,
+        reason: 'not-found',
+      })),
+    ).resolves.toEqual({ kind: 'gone', alias: 'ana.zec' });
+  });
+});
+
+describe('namesRecipient', () => {
+  const savedPepe = new AddressBookFileClass(
+    'Pepe',
+    'u1ana',
+    '#e35f36',
+    false,
+    MAIN,
+    'ZEC',
+    'pepe.zec',
+  );
+
+  test('Tests that an entry saved from a name names a recipient reached by that name at another address.', () => {
+    expect(namesRecipient(savedPepe, 'u1elsewhere', 'pepe.zec')).toBe(true);
+  });
+
+  test('Tests that an entry saved from a name is false when the recipient at its address was reached by another name.', () => {
+    expect(namesRecipient(savedPepe, 'u1ana', 'ana.zec')).toBe(false);
+  });
+
+  test('Tests that an entry saved without a name names a recipient reached by a name at its address.', () => {
+    expect(namesRecipient(plain, 'u1ana', 'ana.zec')).toBe(true);
+  });
+
+  test('Tests that any entry holding the address names a recipient reached by no name.', () => {
+    expect(namesRecipient(savedPepe, 'u1ana', '')).toBe(true);
+    expect(namesRecipient(plain, 'u1ana', '')).toBe(true);
   });
 });

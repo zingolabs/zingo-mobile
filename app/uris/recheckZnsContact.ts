@@ -10,12 +10,18 @@ const RECHECK_TIMEOUT_MS = 8000;
 
 /** What the lookup right before a payment found for its recipient. */
 export type ZnsCheck =
-  /** The recipient is no contact saved from a name. */
+  /** The payment was reached by no name. */
   | { kind: 'none' }
   /** The name points to `address`, the address the contact holds. */
   | { kind: 'current'; alias: string; address: string }
-  /** The owner pointed the name from `previous` to `address`. */
-  | { kind: 'changed'; alias: string; previous: string; address: string }
+  /** The owner pointed the name from `previous`, the saved or typed address, to `address`. */
+  | {
+      kind: 'changed';
+      alias: string;
+      previous: string;
+      address: string;
+      typed?: boolean;
+    }
   /** The resolver did not answer: the payment goes to the address shown. */
   | { kind: 'unchecked'; alias: string }
   /** Nobody holds the name any more: the payment does not go ahead. */
@@ -39,8 +45,7 @@ export const znsContactFor = (
   );
 
 /**
- * Resolves again, past the cache and within 8 s, the name of the contact a
- * payment to `to` reaches, and compares it with the address the contact holds.
+ * Resolves again, past the cache and within 8 s, the name a payment to `to` was reached by, and compares it with the address saved from it or typed.
  */
 export const recheckZnsContact = async (
   to: string,
@@ -50,11 +55,12 @@ export const recheckZnsContact = async (
   resolve: (alias: string) => Promise<ZnsResolution> = alias =>
     resolveZnsName(alias, chain, { fresh: true }),
 ): Promise<ZnsCheck> => {
-  const contact = znsContactFor(znsAlias, book, chain);
-  if (!contact?.znsAlias) {
+  if (!znsAlias) {
     return { kind: 'none' };
   }
-  const alias = contact.znsAlias;
+  const contact = znsContactFor(znsAlias, book, chain);
+  const alias = contact?.znsAlias ?? znsAlias;
+  const saved = contact?.address ?? to;
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<'late'>(done => {
     timer = setTimeout(() => done('late'), RECHECK_TIMEOUT_MS);
@@ -65,13 +71,14 @@ export const recheckZnsContact = async (
     return { kind: 'unchecked', alias };
   }
   if (answer.ok) {
-    return answer.address === contact.address
+    return answer.address === saved
       ? { kind: 'current', alias, address: answer.address }
       : {
           kind: 'changed',
           alias,
-          previous: contact.address,
+          previous: saved,
           address: answer.address,
+          ...(contact ? {} : { typed: true }),
         };
   }
   return answer.reason === 'not-found'
@@ -88,3 +95,16 @@ export const ownCheck = (check: ZnsCheck, znsAlias: string): ZnsCheck =>
   (!!znsAlias && isSameZnsAlias(check.alias, znsAlias))
     ? check
     : { kind: 'none' };
+
+/**
+ * Whether `entry` names the recipient at `address` reached by `znsAlias`, where an entry saved from a name names only a recipient reached by that name.
+ */
+export const namesRecipient = (
+  entry: AddressBookFileClass,
+  address: string,
+  znsAlias: string,
+): boolean =>
+  znsAlias
+    ? (!!entry.znsAlias && isSameZnsAlias(entry.znsAlias, znsAlias)) ||
+      (!entry.znsAlias && entry.address === address)
+    : entry.address === address;
