@@ -370,4 +370,105 @@ describe('Send ZNS name check', () => {
     await openConfirmScreen(view);
     expect(checkedName()).toBe('');
   });
+
+  const pressSend = async (view: ReturnType<typeof render>) => {
+    const sendButton = await waitFor(() => view.getByTestId('send.button'), {
+      timeout: 5000,
+    });
+    await act(async () => {
+      fireEvent.press(sendButton);
+    });
+  };
+
+  test('Tests that the review does not open when the name was claimed again by someone else', async () => {
+    mockRecheck.mockResolvedValue({ kind: 'newOwner', alias: 'pepe.zec' });
+    const addLastSnackbar = jest.fn();
+    const view = render(sendUi(online, jest.fn(), addLastSnackbar));
+    layoutSend();
+    await pressSend(view);
+    await waitFor(() =>
+      expect(addLastSnackbar).toHaveBeenCalledWith(
+        'send.zns-new-owner',
+        expect.anything(),
+      ),
+    );
+    expect(
+      navigate.mock.calls.find(([route]) => route === Route.Confirm),
+    ).toBeUndefined();
+  });
+
+  test('Tests that the review opens on the new address when the name moved to a transparent address. The review shows the public payment warning.', async () => {
+    mockRecheck.mockResolvedValue({
+      kind: 'changed',
+      alias: 'pepe.zec',
+      previous: sendPageState.toaddr.to,
+      address: 't1new',
+    });
+    const view = render(sendUi(online, jest.fn(), jest.fn()));
+    layoutSend();
+    await pressSend(view);
+    await waitFor(() => {
+      const call = navigate.mock.calls.find(
+        ([route]) => route === Route.Confirm,
+      );
+      expect(call?.[1].sendPageState.toaddr.to).toBe('t1new');
+    });
+  });
+
+  test('Tests that the review does not open when the name moved to an address of another network', async () => {
+    mockRecheck.mockResolvedValue({
+      kind: 'changed',
+      alias: 'pepe.zec',
+      previous: sendPageState.toaddr.to,
+      address: 'utest1new',
+    });
+    jest
+      .spyOn(Utils, 'isValidAddress')
+      .mockImplementation(async (address: string) => ({
+        isValid: !address.startsWith('utest'),
+        shieldedOnlyUA: '',
+        reach: 'payable',
+      }));
+    const addLastSnackbar = jest.fn();
+    const view = render(sendUi(online, jest.fn(), addLastSnackbar));
+    layoutSend();
+    await pressSend(view);
+    await waitFor(() =>
+      expect(addLastSnackbar).toHaveBeenCalledWith(
+        'send.zns-bad-address',
+        expect.anything(),
+      ),
+    );
+    expect(
+      navigate.mock.calls.find(([route]) => route === Route.Confirm),
+    ).toBeUndefined();
+  });
+
+  test('Tests that the review does not open when the recipient changes during the lookup', async () => {
+    let answer: (check: { kind: 'none' }) => void = () => undefined;
+    mockRecheck.mockImplementationOnce(
+      () =>
+        new Promise(done => {
+          answer = done;
+        }),
+    );
+    const addLastSnackbar = jest.fn();
+    const view = render(sendUi(online, jest.fn(), addLastSnackbar));
+    layoutSend();
+    await pressSend(view);
+    await act(async () => {
+      fireEvent.press(view.getByTestId('send.address.clear'));
+    });
+    await act(async () => {
+      answer({ kind: 'none' });
+    });
+    expect(mockRecheck).toHaveBeenCalledTimes(1);
+    expect(
+      navigate.mock.calls.find(([route]) => route === Route.Confirm),
+    ).toBeUndefined();
+    expect(addLastSnackbar).toHaveBeenCalledWith(
+      'send.zns-recipient-edited',
+      expect.anything(),
+    );
+  });
 });

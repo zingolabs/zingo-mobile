@@ -160,13 +160,17 @@ zingodisclosure@proton.me
 - Contacts on other chains too, with Swap To / Swap From
 - Scan a QR into a contact, or save one from Send, Swap or a transaction's detail
 - Zcash Names: type `alice`, `alice.zcash` or `alice.zec` in Send, or a full name in a contact, and it
-  resolves to the address. Right before the review, the name a payment was reached by is asked again,
-  whether it was typed or came with a contact picked in the book or in Send. A payment goes to the
-  address the owner points the name to now and the review says so, and a name nobody holds stops the
-  payment. A contact saved from the name then keeps the new address. A typed, pasted or scanned
-  address is paid as it is, and the review says when a contact saved from a name holds it. Answers are
-  kept for five minutes, a lookup waits at most 5 s, and a lookup that fails says so apart from a name
-  nobody holds
+  resolves to the address. Right before the review, the name a payment was reached by is asked again.
+  That is a typed name, or the name of a contact picked in the book or in Send. When the owner moved
+  the name, the review shows the old and the new address, and the button sends to the new one. A
+  move to a transparent address carries the public payment warning. A contact saved from the name
+  then keeps the new address. When the name moved, its history is read too. A name registered again,
+  bought, sold or released since the address you had stops the payment, even after a later update.
+  A name nobody holds, or a move to an address on another network, also stops the payment. A change
+  to the recipient during the lookup opens no review, and a notice asks for the next press. A typed,
+  pasted or scanned address is paid as it is, and the review says when a contact saved from a name
+  holds it. A ZNS name proves nothing about the address behind it. Answers are kept for five
+  minutes, a lookup waits at most 5 s, and a lookup that fails says so apart from a name nobody holds
 
 **Settings**
 

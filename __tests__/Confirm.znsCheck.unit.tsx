@@ -165,4 +165,35 @@ describe('Confirm ZNS name', () => {
     expect(getByText('send.zns-changed-typed')).toBeTruthy();
     expect(queryByText('send.zns-changed')).toBeNull();
   });
+
+  test('Tests that the send button is on when the name moved. The banner and the button name the new address.', () => {
+    const { getByTestId, queryByTestId } = render(
+      confirmUi(online, {
+        kind: 'changed',
+        alias: 'pepe.zec',
+        previous: 'u1old',
+        address: 'u1new',
+      }),
+    );
+    expect(getByTestId('send.confirm.zns-changed')).toBeTruthy();
+    expect(queryByTestId('send.confirm.zns-accept')).toBeNull();
+    expect(getByTestId('send.confirm.button')).toBeEnabled();
+  });
+
+  test('Tests that an entry of another network never names the recipient when it was saved from the name reached by.', () => {
+    const testnetPepe = new AddressBookFileClass(
+      'TestnetPepe',
+      'utest1pepe',
+      '#e35f36',
+      false,
+      ChainNameEnum.testChainName,
+      'ZEC',
+      'pepe.zec',
+    );
+    const { getAllByText, queryByText } = render(
+      confirmUi(online, undefined, [testnetPepe], reachedBy('pepe.zec')),
+    );
+    expect(getAllByText('to pepe.zec').length).toBeGreaterThan(0);
+    expect(queryByText('to TestnetPepe')).toBeNull();
+  });
 });

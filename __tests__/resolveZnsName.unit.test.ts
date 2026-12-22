@@ -12,6 +12,7 @@ import {
   isSameZnsAlias,
   isZnsAlias,
   resolveZnsName,
+  znsHistory,
 } from '@app/uris/resolveZnsName';
 
 const UA = 'u1abcdefghijklmnopqrstuvwxyz0123456789';
@@ -63,6 +64,83 @@ describe('resolveZnsName', () => {
     await expect(
       resolveZnsName('alice.zcash', ChainNameEnum.mainChainName),
     ).resolves.toEqual({ ok: true, address: UA });
+  });
+
+  it('passes on the registry action of a registered name', async () => {
+    jest.spyOn(ZNS.prototype, 'resolveName').mockResolvedValue({
+      address: UA,
+      lastAction: 'UPDATE',
+      height: 3100000,
+    } as never);
+
+    await expect(
+      resolveZnsName('alice.zcash', ChainNameEnum.mainChainName),
+    ).resolves.toEqual({
+      ok: true,
+      address: UA,
+      action: 'UPDATE',
+    });
+  });
+
+  it('Tests that a history reads the address the indexer sends as address or as ua. The new mint sends address.', async () => {
+    const events = jest.spyOn(ZNS.prototype, 'events').mockResolvedValue({
+      events: [
+        {
+          name: 'alice',
+          action: 'claim',
+          address: UA,
+          height: 100,
+          actionIndex: 0,
+        },
+        { name: 'alice', action: 'UPDATE', ua: 'u1new', height: 200 },
+        { name: 'bob', action: 'claim', address: 'u1bob', height: 150 },
+      ],
+      total: 3,
+    } as never);
+
+    await expect(
+      znsHistory('alice.zec', ChainNameEnum.mainChainName),
+    ).resolves.toEqual({
+      kind: 'history',
+      events: [
+        { action: 'CLAIM', address: UA, height: 100, index: 0 },
+        { action: 'UPDATE', address: 'u1new', height: 200, index: 0 },
+      ],
+    });
+    expect(events).toHaveBeenCalledWith({
+      name: 'alice',
+      limit: 100,
+      offset: 0,
+    });
+  });
+
+  it('Tests that a history is unread when the indexer fails', async () => {
+    jest
+      .spyOn(ZNS.prototype, 'events')
+      .mockRejectedValue(new Error('down') as never);
+
+    await expect(
+      znsHistory('alice.zec', ChainNameEnum.mainChainName),
+    ).resolves.toEqual({ kind: 'unread' });
+  });
+
+  it('Tests that the action reaches the check in upper case when the indexer sends it in lower case. The new mint sends "claim" and "sale".', async () => {
+    const spy = jest.spyOn(ZNS.prototype, 'resolveName');
+    const actionOf = async (lastAction: unknown) => {
+      clearZnsCache();
+      spy.mockResolvedValue({ address: UA, lastAction } as never);
+      const answer = await resolveZnsName(
+        'alice.zec',
+        ChainNameEnum.mainChainName,
+        { fresh: true },
+      );
+      return answer.ok ? answer.action : 'not-found';
+    };
+
+    expect(await actionOf('claim')).toBe('CLAIM');
+    expect(await actionOf('sale')).toBe('SALE');
+    expect(await actionOf('rename')).toBeUndefined();
+    expect(await actionOf(42)).toBeUndefined();
   });
 
   it('strips the suffix before asking the indexer', async () => {

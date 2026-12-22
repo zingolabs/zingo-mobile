@@ -127,6 +127,10 @@ const ADDRESS_LIKE =
 /** A name the protocol allows, typed without its suffix. */
 const BARE_NAME = /^[a-z0-9]{1,62}$/;
 
+/** Whether a payment may follow a name to `after`, an address of this chain. */
+const mayMoveTo = async (after: string, chain: string): Promise<boolean> =>
+  (await Utils.isValidAddress(after, chain)).isValid;
+
 const Send: React.FunctionComponent<SendProps> = () => {
   const { edges, fades } = useScrollEdges({
     sides: 'top',
@@ -919,6 +923,8 @@ const Send: React.FunctionComponent<SendProps> = () => {
       },
     } as SendPageStateClass;
   };
+  const latestSendState = useRef(buildSendState);
+  latestSendState.current = buildSendState;
 
   // Confirm has already replaced itself with the sending screen, so a send
   // that went never has its review under it.
@@ -1040,13 +1046,11 @@ const Send: React.FunctionComponent<SendProps> = () => {
   };
 
   /**
-   * A contact saved from a ZNS name holds where the name pointed then. The
-   * name is asked again here: the payment follows the owner to a new address
-   * and the review says it did, and a name nobody holds stops it.
+   * Asks again the name the payment was reached by, and opens the review only when the recipient held still during the lookup and the name may move the payment.
    */
   const setConfirmModalShow = async () => {
-    const shown = buildSendState();
     setCheckingName(true);
+    const shown = latestSendState.current();
     const check = ownCheck(
       await recheckZnsContact(
         shown.toaddr.to,
@@ -1056,10 +1060,30 @@ const Send: React.FunctionComponent<SendProps> = () => {
       ),
       shown.toaddr.znsAlias,
     );
+    const now = latestSendState.current().toaddr;
+    const edited =
+      now.to !== shown.toaddr.to || now.znsAlias !== shown.toaddr.znsAlias;
+    const stop =
+      check.kind === 'gone'
+        ? 'send.zns-gone'
+        : check.kind === 'newOwner'
+          ? 'send.zns-new-owner'
+          : check.kind === 'changed' &&
+              check.address !== shown.toaddr.to &&
+              !(await mayMoveTo(check.address, server.chainName))
+            ? 'send.zns-bad-address'
+            : '';
     setCheckingName(false);
-    if (check.kind === 'gone') {
+    if (edited) {
       addLastSnackbar(
-        (translate('send.zns-gone') as string).replace('{name}', check.alias),
+        translate('send.zns-recipient-edited') as string,
+        SnackbarDurationEnum.longer,
+      );
+      return;
+    }
+    if (stop && check.kind !== 'none') {
+      addLastSnackbar(
+        (translate(stop) as string).replace('{name}', check.alias),
         SnackbarDurationEnum.longer,
       );
       return;
