@@ -25,7 +25,9 @@ export type ZnsCheck =
   /** The resolver did not answer: the payment goes to the address shown. */
   | { kind: 'unchecked'; alias: string }
   /** Nobody holds the name any more: the payment does not go ahead. */
-  | { kind: 'gone'; alias: string };
+  | { kind: 'gone'; alias: string }
+  /** The name's record carried a signature that did not verify: the payment does not go ahead. */
+  | { kind: 'refused'; alias: string };
 
 /**
  * The contact saved from `znsAlias`, the ZNS name the payment was reached by.
@@ -83,7 +85,9 @@ export const recheckZnsContact = async (
   }
   return answer.reason === 'not-found'
     ? { kind: 'gone', alias }
-    : { kind: 'unchecked', alias };
+    : answer.reason === 'bad-signature'
+      ? { kind: 'refused', alias }
+      : { kind: 'unchecked', alias };
 };
 
 /**
