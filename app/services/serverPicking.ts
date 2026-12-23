@@ -32,7 +32,7 @@ export const probeUri = async (
   return { latency: Date.now() - start, height: resp.value };
 };
 
-// The recommended (Zaino) servers of a chain, from the static list.
+// The recommended (zingod) servers of a chain, from the static list.
 export const recommendedServers = (
   translate: Translate,
   chain: ChainNameEnum,

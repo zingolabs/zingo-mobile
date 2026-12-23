@@ -25,7 +25,7 @@ jest.mock('@app/uris', () => ({
 
 const translate = (k: string) => k;
 const main = ChainNameEnum.mainChainName;
-const ZAINO = 'https://zec.global:443';
+const ZINGOD = 'https://zec.global:443';
 const STATIC = 'https://eu.zec.rocks:443';
 const OBSOLETE = 'https://lwd1.zcash-infra.com:9067';
 const REGISTRY = 'https://registry.example:443';
@@ -39,7 +39,7 @@ beforeEach(() => {
 });
 
 test('Tests that Automatic is the chain default when the chain has one.', () => {
-  expect(defaultServer(translate, main)?.uri).toBe(ZAINO);
+  expect(defaultServer(translate, main)?.uri).toBe(ZINGOD);
   expect(defaultServer(translate, ChainNameEnum.regtestChainName)).toBeNull();
 });
 
@@ -99,7 +99,7 @@ test('Tests that Other servers lists the registry first and then the static serv
   expect(uris.slice(0, 2)).toEqual([REGISTRY, STATIC]);
   expect(uris).toContain('https://zec.rocks:443');
   expect(uris.filter(u => u === STATIC)).toHaveLength(1);
-  expect(uris).not.toContain(ZAINO);
+  expect(uris).not.toContain(ZINGOD);
   expect(uris).not.toContain(OBSOLETE);
 });
 

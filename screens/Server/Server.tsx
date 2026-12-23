@@ -69,7 +69,7 @@ export type ServerProps = {
   // True while the host applies a choice.
   busy: boolean;
   online: boolean;
-  // The recommended (Zaino) servers of every network.
+  // The recommended (zingod) servers of every network.
   recommended: ServerUrisType[];
   latencies: Record<string, number | null>;
   onAuto: (chain: ChainNameEnum) => void;

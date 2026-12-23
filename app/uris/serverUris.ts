@@ -14,7 +14,7 @@ const serverUris = (
   translate: (key: string) => TranslateType | void,
 ): ServerUrisType[] => {
   return [
-    // default server, and a recommended Zaino server. It stays first: the
+    // default server, and a recommended zingod server. It stays first: the
     // apps take entry 0 as the server before any setting is read.
     {
       uri: 'https://zec.global:443',
@@ -187,7 +187,7 @@ const serverUris = (
       latency: null,
       obsolete: true,
     },
-    // testnet default, and a recommended Zaino server
+    // testnet default, and a recommended zingod server
     {
       uri: 'https://testnet.zec.global:443',
       region: translate('settings.ea') as string,
