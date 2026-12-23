@@ -1279,7 +1279,7 @@
     "fail-noanswer": "{port} portundan {seconds} sn içinde yanıt yok",
     "fix-noanswer": "Düğümünüzün çalıştığını ve portun açık olduğunu kontrol edin.",
     "fail-refused": "Sunucu bir hatayla yanıt verdi",
-    "fix-refused": "Bunun bir Zcash dizinleyicisi (Zaino veya lightwalletd) olduğunu kontrol edin.",
+    "fix-refused": "Bunun bir Zcash dizinleyicisi (zingod, Zaino veya lightwalletd) olduğunu kontrol edin.",
     "fix-address": "Adresi kontrol edip tekrar deneyin.",
     "fail-chain": "chainName “{got}”, beklenen “{want}”",
     "fix-chain": "Bu sunucu {want} değil, {got} üzerinde.",

@@ -1279,7 +1279,7 @@
     "fail-noanswer": "No response on port {port} after {seconds} s",
     "fix-noanswer": "Check that your node is running and the port is open.",
     "fail-refused": "The server answered with an error",
-    "fix-refused": "Check that this is a Zcash indexer (Zaino or lightwalletd).",
+    "fix-refused": "Check that this is a Zcash indexer (zingod, Zaino or lightwalletd).",
     "fix-address": "Check the address and try again.",
     "fail-chain": "chainName is “{got}”, expected “{want}”",
     "fix-chain": "This server is on {got}, not {want}.",

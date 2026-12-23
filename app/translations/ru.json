@@ -1279,7 +1279,7 @@
     "fail-noanswer": "Нет ответа на порту {port} за {seconds} с",
     "fix-noanswer": "Убедитесь, что узел запущен и порт открыт.",
     "fail-refused": "Сервер ответил ошибкой",
-    "fix-refused": "Убедитесь, что это индексатор Zcash (Zaino или lightwalletd).",
+    "fix-refused": "Убедитесь, что это индексатор Zcash (zingod, Zaino или lightwalletd).",
     "fix-address": "Проверьте адрес и попробуйте снова.",
     "fail-chain": "chainName — «{got}», ожидалось «{want}»",
     "fix-chain": "Этот сервер в сети {got}, а не {want}.",
