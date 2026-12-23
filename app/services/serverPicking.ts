@@ -75,8 +75,7 @@ export const keepListedServer = async (
   return (await probeUri(server.uri)).latency !== null;
 };
 
-// The servers under Other servers: the live registry or, when it gives
-// nothing, the static list; recommended servers are on the main screen.
+/** The servers under Other servers: the live registry in its order, then the static servers it lacks, without the recommended ones. */
 export const otherServersFor = async (
   translate: Translate,
   chain: ChainNameEnum,
@@ -91,11 +90,10 @@ export const otherServersFor = async (
         region: regions.get(s.uri) ?? '',
       }))
     : [];
-  const list =
-    live.length > 0
-      ? live
-      : known.filter(s => s.chainName === chain && !s.obsolete);
-  return list.filter(s => !recommended.has(s.uri));
+  const listed = known.filter(s => s.chainName === chain && !s.obsolete);
+  return uniqBy([...live, ...listed], s => s.uri).filter(
+    s => !recommended.has(s.uri),
+  );
 };
 
 export type MeasuredServer = {

@@ -1,5 +1,9 @@
 import { ChainNameEnum, remoteServer } from '@app/AppState';
-import { defaultServer, keepListedServer } from '@app/services/serverPicking';
+import {
+  defaultServer,
+  keepListedServer,
+  otherServersFor,
+} from '@app/services/serverPicking';
 import { fetchServerList } from '@app/uris';
 
 const mockAnswering = new Set<string>();
@@ -86,5 +90,22 @@ test('Tests that a list server stays without internet when the static list does 
   expect(
     await keepListedServer(translate, remoteServer(STATIC, main), false),
   ).toBe(true);
+  expect(fetchServerList).not.toHaveBeenCalled();
+});
+
+test('Tests that Other servers lists the registry first and then the static servers it lacks when the registry answers. Recommended and obsolete servers are left out.', async () => {
+  mockRegistry.push({ uri: STATIC, chainName: main });
+  const uris = (await otherServersFor(translate, main, true)).map(s => s.uri);
+  expect(uris.slice(0, 2)).toEqual([REGISTRY, STATIC]);
+  expect(uris).toContain('https://zec.rocks:443');
+  expect(uris.filter(u => u === STATIC)).toHaveLength(1);
+  expect(uris).not.toContain(ZAINO);
+  expect(uris).not.toContain(OBSOLETE);
+});
+
+test('Tests that Other servers lists the static servers when there is no internet. The registry is not read.', async () => {
+  const uris = (await otherServersFor(translate, main, false)).map(s => s.uri);
+  expect(uris).toContain(STATIC);
+  expect(uris).not.toContain(REGISTRY);
   expect(fetchServerList).not.toHaveBeenCalled();
 });
