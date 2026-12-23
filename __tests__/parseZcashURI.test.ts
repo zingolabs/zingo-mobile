@@ -101,12 +101,37 @@ describe('parseZcashURI — Issue H: failures carry no target', () => {
     expect(r).toMatchObject({ kind: 'error', errorKey: 'uris.amount' });
   });
 
-  test('unknown parameter → noparameter error naming it', async () => {
-    const r = await parseZcashURI(`zcash:${VALID_ADDR}?foo=bar`, mainnetServer);
+  test('Tests that the parser skips a parameter it does not know when it has no req- prefix.', async () => {
+    const r = await parseZcashURI(
+      `zcash:${VALID_ADDR}?amount=0.5&order=1234`,
+      mainnetServer,
+    );
+    expect(r).toMatchObject({
+      kind: 'paymentTarget',
+      target: { address: VALID_ADDR, amount: 0.5 },
+    });
+  });
+
+  test('Tests that the parser reads one payment when an unknown parameter carries an index.', async () => {
+    const r = await parseZcashURI(
+      `zcash:${VALID_ADDR}?amount=0.5&order.1=1234`,
+      mainnetServer,
+    );
+    expect(r).toMatchObject({
+      kind: 'paymentTarget',
+      target: { address: VALID_ADDR, amount: 0.5 },
+    });
+  });
+
+  test('Tests that the parser rejects the URI when it holds a req- parameter it does not know.', async () => {
+    const r = await parseZcashURI(
+      `zcash:${VALID_ADDR}?amount=0.5&req-asset=AEcn`,
+      mainnetServer,
+    );
     expect(r).toEqual({
       kind: 'error',
       errorKey: 'uris.noparameter',
-      param: 'foo',
+      param: 'req-asset',
     });
   });
 
