@@ -1,7 +1,6 @@
 /* eslint-disable react-native/no-inline-styles */
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Platform, TextInput, View } from 'react-native';
-import { useKeyboardState } from 'react-native-keyboard-controller';
 import Animated, {
   Easing,
   Keyframe,
@@ -42,6 +41,7 @@ const SLOT_W = 20;
 const SLOT_H = 32;
 const SLOT_GAP = 6;
 const SLOT_FADE_MS = 140;
+const HIDDEN_TEXT = 'transparent';
 
 /** Picks `n` distinct word positions (1-based, ascending) out of `count`. */
 export const pickPositions = (
@@ -266,19 +266,6 @@ const ConfirmStep: React.FunctionComponent<{ check: WordCheck }> = ({
   const { translate } = useContext(ContextAppLoaded);
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
-  const input = useRef<TextInput>(null);
-
-  const keyboardVisible = useKeyboardState(state => state.isVisible);
-  const keyboardWasVisible = useRef(keyboardVisible);
-
-  // Android keeps the field focused when the keyboard is dismissed, and a tap
-  // on a focused field does not raise it again, so the field lets go.
-  useEffect(() => {
-    if (keyboardWasVisible.current && !keyboardVisible) {
-      input.current?.blur();
-    }
-    keyboardWasVisible.current = keyboardVisible;
-  }, [keyboardVisible]);
 
   const slideStyle = useAnimatedStyle(() => ({
     opacity: check.slideOpacity.value,
@@ -394,7 +381,6 @@ const ConfirmStep: React.FunctionComponent<{ check: WordCheck }> = ({
               ))}
             </View>
             <TextInput
-              ref={input}
               testID="seedbackup.word"
               accessibilityLabel={(
                 translate('seedbackup.word-n') as string
@@ -420,13 +406,16 @@ const ConfirmStep: React.FunctionComponent<{ check: WordCheck }> = ({
                 Platform.OS === 'android' ? 'visible-password' : 'default'
               }
               selectionColor="transparent"
+              // Hidden by its text colour, not by opacity: iOS sends no touch
+              // to a view under 0.01 alpha, so a transparent field could not
+              // be tapped again once the keyboard closed.
               style={{
                 position: 'absolute',
                 left: 0,
                 right: 0,
                 top: 0,
                 bottom: 0,
-                opacity: 0,
+                color: HIDDEN_TEXT,
                 fontSize: textVariants.screenTitle.fontSize,
                 textAlign: 'center',
               }}
