@@ -1,6 +1,7 @@
 /* eslint-disable react-native/no-inline-styles */
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { Platform, TextInput, View } from 'react-native';
+import { useKeyboardState } from 'react-native-keyboard-controller';
 import Animated, {
   Easing,
   Keyframe,
@@ -265,6 +266,19 @@ const ConfirmStep: React.FunctionComponent<{ check: WordCheck }> = ({
   const { translate } = useContext(ContextAppLoaded);
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
+  const input = useRef<TextInput>(null);
+
+  const keyboardVisible = useKeyboardState(state => state.isVisible);
+  const keyboardWasVisible = useRef(keyboardVisible);
+
+  // Android keeps the field focused when the keyboard is dismissed, and a tap
+  // on a focused field does not raise it again, so the field lets go.
+  useEffect(() => {
+    if (keyboardWasVisible.current && !keyboardVisible) {
+      input.current?.blur();
+    }
+    keyboardWasVisible.current = keyboardVisible;
+  }, [keyboardVisible]);
 
   const slideStyle = useAnimatedStyle(() => ({
     opacity: check.slideOpacity.value,
@@ -380,6 +394,7 @@ const ConfirmStep: React.FunctionComponent<{ check: WordCheck }> = ({
               ))}
             </View>
             <TextInput
+              ref={input}
               testID="seedbackup.word"
               accessibilityLabel={(
                 translate('seedbackup.word-n') as string

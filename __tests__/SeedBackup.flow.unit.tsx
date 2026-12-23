@@ -17,6 +17,13 @@ const WORDS = Array.from({ length: 24 }, (_, i) =>
   'abcdefghijklmnopqrstuvwx'[i].repeat(3 + (i % 6)),
 );
 
+let mockKeyboardVisible = false;
+jest.mock('react-native-keyboard-controller', () => ({
+  ...jest.requireActual('../__mocks__/react-native-keyboard-controller'),
+  useKeyboardState: (select: (state: { isVisible: boolean }) => boolean) =>
+    select({ isVisible: mockKeyboardVisible }),
+}));
+
 jest.mock('@app/services/recoveryWalletInfo', () => ({
   getRecoveryWalletInfo: jest.fn(async () => ({
     seed: Array.from({ length: 24 }, (_, i) =>
@@ -32,29 +39,33 @@ const CARD: SeedBackupEntry = {
   from: { x: 20, y: 200, width: 360, height: 80 },
 };
 
+const flow = (
+  setSeedBackedUp = jest.fn(async () => {}),
+  entry: SeedBackupEntry = CARD,
+) => (
+  <ContextAppLoadedProvider
+    value={{
+      ...defaultAppContextLoaded,
+      translate: (k: string) => (k === 'seedbackup.word-n' ? '#{n}' : k),
+      biometrics: false,
+      setSeedBackedUp,
+    }}
+  >
+    <SeedBackup
+      navigation={mockNavigation}
+      route={{
+        key: 'k',
+        name: Route.SeedBackup,
+        params: { entry },
+      }}
+    />
+  </ContextAppLoadedProvider>
+);
+
 const renderFlow = (
   setSeedBackedUp = jest.fn(async () => {}),
   entry: SeedBackupEntry = CARD,
-) =>
-  render(
-    <ContextAppLoadedProvider
-      value={{
-        ...defaultAppContextLoaded,
-        translate: (k: string) => (k === 'seedbackup.word-n' ? '#{n}' : k),
-        biometrics: false,
-        setSeedBackedUp,
-      }}
-    >
-      <SeedBackup
-        navigation={mockNavigation}
-        route={{
-          key: 'k',
-          name: Route.SeedBackup,
-          params: { entry },
-        }}
-      />
-    </ContextAppLoadedProvider>,
-  );
+) => render(flow(setSeedBackedUp, entry));
 
 const typeShown = (word: (n: number) => string) => {
   const label = screen.getByTestId('seedbackup.word').props
@@ -64,7 +75,10 @@ const typeShown = (word: (n: number) => string) => {
   fireEvent.press(screen.getByTestId('seedbackup.confirm.primary'));
 };
 
-beforeEach(() => jest.useFakeTimers());
+beforeEach(() => {
+  mockKeyboardVisible = false;
+  jest.useFakeTimers();
+});
 afterEach(() => jest.useRealTimers());
 
 test('Tests that pickPositions returns distinct ascending positions inside the phrase when asked for three of 24.', () => {
@@ -195,4 +209,18 @@ test('Tests that the verify entry opens straight on the word check when Wallet S
   await act(async () => {});
   expect(screen.getByTestId('seedbackup.word')).toBeTruthy();
   expect(screen.queryByTestId('seedbackup.info.primary')).toBeNull();
+});
+
+test('Tests that the word field lets go of the focus when the keyboard is dismissed, so a tap raises it again.', async () => {
+  mockKeyboardVisible = true;
+  const setSeedBackedUp = jest.fn(async () => {});
+  const view = renderFlow(setSeedBackedUp, { kind: 'verify' });
+  await act(async () => {});
+  // The jest TextInput mock takes its blur from these shared native methods.
+  const { blur } = jest.requireActual('react-native/jest/MockNativeMethods')
+    .default as { blur: jest.Mock };
+  blur.mockClear();
+  mockKeyboardVisible = false;
+  view.rerender(flow(setSeedBackedUp, { kind: 'verify' }));
+  expect(blur).toHaveBeenCalled();
 });
