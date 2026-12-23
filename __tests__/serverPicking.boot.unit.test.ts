@@ -5,8 +5,9 @@ import {
   keepListedServer,
   measureServers,
   otherServersFor,
+  recommendedServers,
 } from '@app/services/serverPicking';
-import { fetchServerList } from '@app/uris';
+import { fetchServerList, serverUris } from '@app/uris';
 import { getLatestBlockServerInfo } from '@app/walletBackend';
 
 const mockAnswering = new Set<string>();
@@ -126,3 +127,18 @@ test('Tests that a candidate that does not answer within five seconds has no lat
   expect(measured.find(m => m.uri === ZINGOD)?.latency).toBeNull();
   expect(measured.find(m => m.uri === STATIC)?.latency).not.toBeNull();
 });
+
+test.each([ChainNameEnum.mainChainName, ChainNameEnum.testChainName])(
+  'Tests that %s has exactly one default server, ours, among one or more recommended ones.',
+  chain => {
+    const defaults = serverUris(translate).filter(
+      s => s.chainName === chain && s.default && !s.obsolete,
+    );
+    expect(defaults).toHaveLength(1);
+    expect(defaults[0].recommended).toBe(true);
+    expect(defaultServer(translate, chain)?.uri).toBe(defaults[0].uri);
+    expect(recommendedServers(translate, chain).length).toBeGreaterThanOrEqual(
+      1,
+    );
+  },
+);
