@@ -11,7 +11,7 @@ import {
 import { useTheme } from '@app/theme';
 import { I18n } from 'i18n-js';
 import * as RNLocalize from 'react-native-localize';
-import { defaultTo, isEqual, omit } from 'lodash';
+import { defaultTo, isEqual, omit, uniq } from 'lodash';
 import { LoadingSession, useSession } from '@app/navigation/session';
 import {
   isOnTop,
@@ -817,7 +817,7 @@ export class LoadedAppClass extends Component<
       sendTransaction: this.sendTransaction,
       sendSwapDeposit: this.sendSwapDeposit,
       resumeSwapDeposit: this.resumeSwapDeposit,
-      setServerOption: this.setServerOption,
+      setServerOption: this.chooseServer,
       clearToAddr: this.clearToAddr,
       doRescan: this.doRescan,
       setAddressBook: this.setAddressBook,
@@ -876,6 +876,7 @@ export class LoadedAppClass extends Component<
       switchServerFromHealth: this.switchServerFromHealth,
       returnToDefaultServer: this.returnToDefaultServer,
       stayOnServer: this.stayOnServer,
+      avoidedServers: [],
       sendPermitNow: this.sendPermitNow,
 
       // state
@@ -1955,8 +1956,24 @@ export class LoadedAppClass extends Component<
       this.state.selectServer === SelectServerEnum.auto
         ? SelectServerEnum.auto
         : SelectServerEnum.list;
+    const left = this.state.server;
     const result = await this.setServerOption(next, mode, true);
+    if (result.kind === 'ok' && left.kind === 'remote') {
+      this.setState(state => ({
+        avoidedServers: uniq([...state.avoidedServers, left.uri]),
+      }));
+    }
     return result.kind === 'ok';
+  };
+
+  /** A server the user chose on the Server screen, which clears the servers the health sheet moved away from. */
+  chooseServer = async (
+    value: ServerType,
+    selectServer: SelectServerEnum,
+    toast: boolean,
+  ): Promise<SetServerResult> => {
+    this.setState({ avoidedServers: [] });
+    return this.setServerOption(value, selectServer, toast);
   };
 
   /** Back on the default server in Automatic, once the user says so. */
@@ -1968,6 +1985,7 @@ export class LoadedAppClass extends Component<
     if (!home || spendInFlight()) {
       return;
     }
+    this.setState({ avoidedServers: [] });
     await this.setServerOption(
       remoteServer(home.uri, home.chainName),
       SelectServerEnum.auto,
@@ -2752,6 +2770,7 @@ export class LoadedAppClass extends Component<
       switchServerFromHealth: this.switchServerFromHealth,
       returnToDefaultServer: this.returnToDefaultServer,
       stayOnServer: this.stayOnServer,
+      avoidedServers: this.state.avoidedServers,
 
       // scroll signals and wallet actions for the screens
       scrollToTop: this.state.scrollToTop,
@@ -2762,7 +2781,7 @@ export class LoadedAppClass extends Component<
       sendTransaction: this.sendTransaction,
       sendSwapDeposit: this.sendSwapDeposit,
       resumeSwapDeposit: this.resumeSwapDeposit,
-      setServerOption: this.setServerOption,
+      setServerOption: this.chooseServer,
       clearToAddr: this.clearToAddr,
       doRescan: this.doRescan,
       setAddressBook: this.setAddressBook,

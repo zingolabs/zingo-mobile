@@ -78,7 +78,8 @@ zingodisclosure@proton.me
   uptime and then ping, followed by the built-in servers it lacks. A server behind
   the chain tip is marked
 - Server health in the sync line, the menu and a status sheet: slow, down, or answering without
-  syncing. The sheet offers the best other server it measured. The app never changes server on its own
+  syncing. The sheet offers the best other server it measured, never one it moved away from in this
+  session. The app never changes server on its own
 - In Automatic on another server, the default server is checked every 10 minutes, and the way back is
   offered once it answers up to date
 - A wallet that cannot open because of its server offers Change server and Retry connection

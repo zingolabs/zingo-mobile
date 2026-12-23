@@ -107,19 +107,23 @@ export type MeasuredServer = {
 
 /**
  * The server the health sheet offers instead of `current`: the default when
- * it answers up to date, else the fastest one that does. The tip is the
- * highest block any of them, or `tip`, gave.
+ * it answers up to date, else the fastest one that does, never one of
+ * `avoided`. The tip is the highest block any of them, or `tip`, gave.
  */
 export const healthyCandidate = (
   measured: MeasuredServer[],
   current: string,
   defaultUri: string | null,
   tip: number,
+  avoided: string[] = [],
 ): MeasuredServer | null => {
   const reference = Math.max(tip, ...measured.map(m => m.height));
   const fit = measured.filter(
     m =>
-      m.uri !== current && m.latency !== null && upToDate(m.height, reference),
+      m.uri !== current &&
+      !avoided.includes(m.uri) &&
+      m.latency !== null &&
+      upToDate(m.height, reference),
   );
   return (
     fit.find(m => m.uri === defaultUri) ??
