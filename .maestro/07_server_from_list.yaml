@@ -19,8 +19,9 @@ appId: org.ZingoLabs.Zingo
     timeout: 5000
 
 # Third-party servers live one level down, under Other servers. The list
-# comes from a live registry, or from the built-in servers when the fetch
-# fails, so its rows and their order vary from night to night. The flow
+# comes from a live registry and the built-in servers it lacks, and sorts
+# by response time once every server is timed, so its rows and their order
+# vary from night to night. The flow
 # picks the row by its server, and scrolls to it, because it can sit below
 # the fold. A pick there switches to the server right away.
 - tapOn:

@@ -74,9 +74,9 @@ zingodisclosure@proton.me
 
 - Automatic, from a list, custom (with a test that shows each step) or offline, chosen per wallet. Zingo's
   zingod servers (zec.global, testnet.zec.global) are recommended on the main screen
-- Live list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), ranked by 30-day
-  uptime and then ping, followed by the built-in servers it lacks. A server behind
-  the chain tip is marked
+- Live list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), followed by the
+  built-in servers it lacks. Each server is timed from the device, and once every one has answered or
+  timed out the list sorts quickest first, silent ones last. A server behind the chain tip is marked
 - Server health in the sync line, the menu and a status sheet: slow, down, or answering without
   syncing. The sheet offers the best other server it measured, never one it moved away from in this
   session. The app never changes server on its own

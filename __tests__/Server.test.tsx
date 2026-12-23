@@ -357,3 +357,51 @@ test('Tests that a server more than five blocks behind the others is marked behi
     screen.getByTestId('serverlist.pick.na.zec.rocks:443.behind'),
   ).toHaveTextContent('Behind (-696,498 blocks)');
 });
+
+const three = [
+  entry('https://zec.rocks:443', ChainNameEnum.mainChainName),
+  entry('https://na.zec.rocks:443', ChainNameEnum.mainChainName),
+  entry('https://eu.zec.rocks:443', ChainNameEnum.mainChainName),
+];
+
+const listWith = (latencies: Record<string, number | null>) =>
+  render(
+    <ServerList
+      translate={translate}
+      servers={three}
+      latencies={latencies}
+      selectedUri={null}
+      loading={false}
+      busy={false}
+      onPick={jest.fn()}
+      onUnreachable={jest.fn()}
+      onBack={jest.fn()}
+    />,
+  );
+
+const rowOrder = () =>
+  screen
+    .getAllByTestId(/^serverlist\.pick\.[^ ]*:443$/)
+    .map(row => row.props.testID.replace('serverlist.pick.', ''));
+
+test('Tests that Other servers keeps the registry order while a server is still being timed', () => {
+  listWith({ 'https://zec.rocks:443': 300, 'https://na.zec.rocks:443': 40 });
+  expect(rowOrder()).toEqual([
+    'zec.rocks:443',
+    'na.zec.rocks:443',
+    'eu.zec.rocks:443',
+  ]);
+});
+
+test('Tests that Other servers lists the quickest first and the silent ones last once every server is timed', () => {
+  listWith({
+    'https://zec.rocks:443': null,
+    'https://na.zec.rocks:443': 300,
+    'https://eu.zec.rocks:443': 40,
+  });
+  expect(rowOrder()).toEqual([
+    'eu.zec.rocks:443',
+    'na.zec.rocks:443',
+    'zec.rocks:443',
+  ]);
+});

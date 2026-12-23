@@ -1,6 +1,7 @@
 /* eslint-disable react-native/no-inline-styles */
 import React, { useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import { sortBy } from 'lodash';
 
 import { ServerUrisType, TranslateType } from '@app/AppState';
 import { LoadingDots } from '@ui/widgets/ProgressState';
@@ -56,6 +57,10 @@ const ServerList: React.FunctionComponent<ServerListProps> = ({
   const { edges, fades } = useScrollEdges();
   /** The highest block any server here gave. */
   const tip = Math.max(0, ...Object.values(heights));
+  /** The registry's order until every server is timed, then the quickest first and the silent ones last. */
+  const ordered = servers.every(s => latencies[s.uri] !== undefined)
+    ? sortBy(servers, s => latencies[s.uri] ?? Infinity)
+    : servers;
 
   return (
     <View style={{ flex: 1 }} onLayout={onLayout}>
@@ -80,7 +85,7 @@ const ServerList: React.FunctionComponent<ServerListProps> = ({
         )}
         {!loading && (
           <RowCard>
-            {servers.map((s, i) => (
+            {ordered.map((s, i) => (
               <ServerRow
                 key={s.uri}
                 testID={`serverlist.pick.${hostOf(s.uri)}`}
