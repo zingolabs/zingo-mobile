@@ -187,6 +187,14 @@ const serverUris = (
       latency: null,
       obsolete: true,
     },
+    {
+      uri: 'https://zcash.mysideoftheweb.com:19067',
+      region: '',
+      chainName: ChainNameEnum.testChainName,
+      default: false,
+      latency: null,
+      obsolete: true,
+    },
     // testnet default, and a recommended zingod server
     {
       uri: 'https://testnet.zec.global:443',
