@@ -1,10 +1,13 @@
 import { ChainNameEnum, remoteServer } from '@app/AppState';
 import {
+  CANDIDATE_TIMEOUT_MS,
   defaultServer,
   keepListedServer,
+  measureServers,
   otherServersFor,
 } from '@app/services/serverPicking';
 import { fetchServerList } from '@app/uris';
+import { getLatestBlockServerInfo } from '@app/walletBackend';
 
 const mockAnswering = new Set<string>();
 const mockRegistry: { uri: string; chainName: ChainNameEnum }[] = [];
@@ -108,4 +111,18 @@ test('Tests that Other servers lists the static servers when there is no interne
   expect(uris).toContain(STATIC);
   expect(uris).not.toContain(REGISTRY);
   expect(fetchServerList).not.toHaveBeenCalled();
+});
+
+test('Tests that a candidate that does not answer within five seconds has no latency. The others are measured as usual.', async () => {
+  jest.useFakeTimers();
+  mockAnswering.add(STATIC);
+  jest
+    .mocked(getLatestBlockServerInfo)
+    .mockImplementationOnce(() => new Promise(() => {}));
+  const measuring = measureServers(translate, main, true);
+  await jest.advanceTimersByTimeAsync(CANDIDATE_TIMEOUT_MS);
+  const measured = await measuring;
+  jest.useRealTimers();
+  expect(measured.find(m => m.uri === ZINGOD)?.latency).toBeNull();
+  expect(measured.find(m => m.uri === STATIC)?.latency).not.toBeNull();
 });

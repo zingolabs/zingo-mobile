@@ -15,16 +15,18 @@ type RemoteServer = Extract<ServerType, { kind: 'remote' }>;
 // The bound on one tip request when timing a server.
 export const PROBE_TIMEOUT_MS = 15 * 1000;
 
+// The bound on one tip request when measuring the servers the health sheet offers.
+export const CANDIDATE_TIMEOUT_MS = 5 * 1000;
+
 // Times one tip request; a server that does not answer in time has no latency.
 export const probeUri = async (
   uri: string,
+  timeoutMs: number = PROBE_TIMEOUT_MS,
 ): Promise<{ latency: number | null; height: string }> => {
   const start = Date.now();
   const resp = await Promise.race([
     getLatestBlockServerInfo(uri),
-    new Promise<null>(resolve =>
-      setTimeout(() => resolve(null), PROBE_TIMEOUT_MS),
-    ),
+    new Promise<null>(resolve => setTimeout(() => resolve(null), timeoutMs)),
   ]);
   if (!resp || !resp.ok || !resp.value) {
     return { latency: null, height: '' };
@@ -145,7 +147,7 @@ export const measureServers = async (
   );
   return Promise.all(
     pool.map(async s => {
-      const probe = await probeUri(s.uri);
+      const probe = await probeUri(s.uri, CANDIDATE_TIMEOUT_MS);
       return {
         uri: s.uri,
         chainName: s.chainName,
