@@ -72,7 +72,8 @@ zingodisclosure@proton.me
 
 **Servers**
 
-- Automatic, from a list, custom (with a test that shows each step) or offline, chosen per wallet
+- Automatic, from a list, custom (with a test that shows each step) or offline, chosen per wallet. Zingo's
+  Zaino servers (zec.global, testnet.zec.global) are recommended on the main screen
 - Live list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), ranked by 30-day
   uptime and then ping, followed by the built-in servers it lacks. A server behind
   the chain tip is marked

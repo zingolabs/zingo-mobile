@@ -196,6 +196,16 @@ const serverUris = (
       latency: null,
       obsolete: false,
     },
+    // testnet recommended Zaino server
+    {
+      uri: 'https://testnet.zec.global:443',
+      region: translate('settings.ea') as string,
+      chainName: ChainNameEnum.testChainName,
+      default: false,
+      latency: null,
+      obsolete: false,
+      recommended: true,
+    },
   ];
 };
 
