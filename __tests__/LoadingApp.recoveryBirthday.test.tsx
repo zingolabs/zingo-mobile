@@ -111,7 +111,7 @@ test('Tests that a Testnet entry restores on Testnet with its default server', a
 
   expect(call).toEqual(
     expect.arrayContaining([
-      'https://testnet.zec.rocks:443',
+      'https://testnet.zec.global:443',
       ChainNameEnum.testChainName,
     ]),
   );
