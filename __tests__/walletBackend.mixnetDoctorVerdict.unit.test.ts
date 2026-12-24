@@ -18,7 +18,7 @@ const status = (indicator: RPCMixnetIndicatorEnum): MixnetStatusReport => ({
   indicator,
   detail: null,
   reconnecting: false,
-  indexer: null,
+  indexer: { kind: 'unlinked' },
 });
 
 const notRun: MixnetDirectProbe = { kind: 'not-run' };

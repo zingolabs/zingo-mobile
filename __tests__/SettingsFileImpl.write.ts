@@ -22,12 +22,6 @@ jest.mock('@app/services/appFiles', () => ({
 // SettingsFileImpl reaches @app/uris for the default server list, and that
 // module pulls the native RPC bridge in behind it. The list itself is not
 // what is under test here.
-jest.mock('@app/uris', () => ({
-  serverUris: () => [
-    { uri: 'https://mainnet.example:9067', chainName: 'main' },
-  ],
-}));
-
 // No wallet is active: the settings read and write the file alone.
 jest.mock('@app/walletBackend/utils/walletStore', () => ({
   activeWalletEntry: jest.fn(async () => ({ kind: 'none' })),

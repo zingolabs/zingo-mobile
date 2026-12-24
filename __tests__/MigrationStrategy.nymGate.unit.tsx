@@ -94,7 +94,7 @@ describe('deriveNymGateState', () => {
           indicator,
           detail: null,
           reconnecting,
-          indexer: null,
+          indexer: { kind: 'unlinked' },
         }),
       ),
       deriveMixnetView({

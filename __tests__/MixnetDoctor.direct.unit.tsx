@@ -8,6 +8,7 @@
 
 import 'react-native';
 import React from 'react';
+import { getApplicationName } from 'react-native-device-info';
 
 import { act, fireEvent, render } from '@testing-library/react-native';
 import MixnetDoctor from '@screens/MixnetDoctor';
@@ -63,6 +64,7 @@ const silentServer = JSON.stringify({
 describe('the Mixnet Doctor direct probe', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.mocked(getApplicationName).mockReturnValue('Zingo Beta');
     mockedBridge.networkStatusInfo.mockResolvedValue(
       networkStatusPayload('stopped'),
     );

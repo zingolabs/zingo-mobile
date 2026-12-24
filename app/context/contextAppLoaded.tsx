@@ -3,7 +3,7 @@ import { useShallowMemo } from './useShallowMemo';
 import { DEFAULT_FIAT } from '@app/price/fiatCurrencies';
 import { PERMITTED } from '@app/walletBackend/transforms/sendPermit';
 import { ABSENT_MIXNET_VIEW } from '@app/walletBackend/transforms/mixnetView';
-import { INITIAL_SERVER_HEALTH_VIEW } from '@app/services/serverHealthMonitor';
+import { UNLINKED } from '@app/walletBackend/transforms/indexerLink';
 
 import {
   InfoType,
@@ -119,11 +119,7 @@ export const defaultAppContextLoaded: AppContextLoaded = {
   mixnetView: ABSENT_MIXNET_VIEW,
   reenableMixnet: async () => {},
   sendPermitNow: () => PERMITTED,
-  serverHealth: INITIAL_SERVER_HEALTH_VIEW,
-  reportServerProbe: () => {},
-  switchServerFromHealth: async () => false,
-  returnToDefaultServer: async () => {},
-  stayOnServer: () => {},
+  indexer: UNLINKED,
 };
 
 export const ContextAppLoaded = React.createContext(defaultAppContextLoaded);

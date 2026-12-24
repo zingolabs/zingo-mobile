@@ -19,7 +19,6 @@ import RPCModule from '@app/RPCModule';
 import { RPCSyncStatusType } from '@app/walletBackend/types/RPCSyncStatusType';
 import { RPCSyncPollType } from '@app/walletBackend/types/RPCSyncPollType';
 import { scanInProgress } from '@app/walletBackend/utils/syncProgress';
-import { launchFailure } from '@app/walletBackend/utils/syncLaunch';
 import { RPCPerformanceLevelEnum } from '@app/walletBackend/enums/RPCPerformanceLevelEnum';
 import {
   WalletBackendConfig,
@@ -256,7 +255,6 @@ export class SyncCoordinator {
           );
         }
         console.log('sync RUN', syncStr);
-        this.config.onSyncLaunch?.({ kind: 'launched' });
       }
     } catch (error) {
       // runSyncProcess and runRescanProcess reject on failure (typed FFI
@@ -266,15 +264,12 @@ export class SyncCoordinator {
         // The wallet opened without an indexer because its server did not
         // answer then (leaving Offline mode on a network that was still
         // coming up). Attach the server again; the next tick syncs. Not an
-        // error to record, but it still counts toward a dead server.
+        // error to record.
         console.log(`sync: no indexer, attaching ${server.uri} again`);
         await changeServer(server.uri);
       } else {
         console.log(`Critical Error sync/rescan run ${error}`);
         this.config.onError(`Error sync/rescan run: ${error}`);
-      }
-      if (!fullRescan) {
-        this.config.onSyncLaunch?.(launchFailure(error));
       }
     } finally {
       this.refreshSyncLock = false;

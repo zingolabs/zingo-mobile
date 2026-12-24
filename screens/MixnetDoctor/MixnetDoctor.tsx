@@ -1,4 +1,5 @@
 /* eslint-disable react-native/no-inline-styles */
+import { isBetaApp } from '@app/utils/ZingoAppData';
 import React, {
   useCallback,
   useContext,
@@ -325,7 +326,7 @@ const MixnetDoctor: React.FunctionComponent<MixnetDoctorProps> = ({
             </View>
           )}
 
-          {verdict?.action === 'server' && (
+          {verdict?.action === 'server' && isBetaApp() && (
             <Button
               testID="mixnetdoctor.server"
               variant="primary"

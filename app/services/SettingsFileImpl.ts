@@ -3,7 +3,6 @@ import {
   ChainNameEnum,
   SelectServerEnum,
   ServerType,
-  ServerUrisType,
   SettingsFileClass,
   SettingsNameEnum,
   BlockExplorerEnum,
@@ -11,8 +10,9 @@ import {
   offlineServer,
   remoteServer,
 } from '@app/AppState';
-import { serverUris } from '@app/uris';
-import { defaultTo, isEmpty, isEqual, omit, pick } from 'lodash';
+import { homeServer, isAutomaticServer } from '@app/uris/automaticServers';
+import { isBetaApp } from '@app/utils/ZingoAppData';
+import { defaultTo, isEmpty, omit, pick } from 'lodash';
 import {
   activeWalletEntry,
   updateWalletMeta,
@@ -41,17 +41,13 @@ const DEFAULT_FLAGS = {
   viewOnlyNoticeDismissed: false,
 };
 
-const defaultWire = (): ServerWire => ({
-  uri: serverUris(() => {})[0].uri,
-  chainName: serverUris(() => {})[0].chainName,
-});
-
-const listed = (wire: ServerWire, filter: (s: ServerUrisType) => boolean) =>
-  serverUris(() => {})
-    .filter(filter)
-    .some((s: ServerUrisType) =>
-      isEqual({ uri: s.uri, chainName: s.chainName }, wire),
-    );
+/** The home server of `chain` as stored, Mainnet's when the chain is unknown. */
+const homeWire = (
+  chain: ChainNameEnum = ChainNameEnum.mainChainName,
+): ServerWire => {
+  const home = homeServer(chain);
+  return { uri: home.uri, chainName: home.chainName };
+};
 
 /** Encodes a server choice as the empty-uri form the native background sync reads. */
 const encodeServer = (
@@ -62,37 +58,33 @@ const encodeServer = (
   selectServer: server.kind === 'offline' ? 'offline' : selectServer,
 });
 
-/** Decodes the stored server and selection into one server choice and its remote mode. */
+/** Decodes the stored server and selection: the beta app keeps Offline and a custom server, and every other choice is Recommended on its network's default. */
 const decodeServer = (
   server: ServerWire,
   selectServer: SelectServerWire,
 ): ServerSettings => {
-  if (selectServer === 'offline') {
+  if (isBetaApp() && selectServer === 'offline') {
     return {
       server: offlineServer(server.chainName),
       selectServer: SelectServerEnum.auto,
     };
   }
-  const remote = server.uri ? server : defaultWire();
+  if (isBetaApp() && selectServer === SelectServerEnum.custom && server.uri) {
+    return {
+      server: remoteServer(server.uri, server.chainName),
+      selectServer: SelectServerEnum.custom,
+    };
+  }
+  const home = homeWire(server.chainName);
   return {
-    server: remoteServer(remote.uri, remote.chainName),
-    selectServer: Object.values(SelectServerEnum).includes(selectServer)
-      ? selectServer
-      : SelectServerEnum.auto,
+    server: remoteServer(home.uri, home.chainName),
+    selectServer: SelectServerEnum.auto,
   };
 };
 
-/** The listed default server of a network, the first listed one when it has none. */
-const defaultWireFor = (chain: ChainNameEnum | undefined): ServerWire => {
-  const found = serverUris(() => {}).find(
-    s => s.chainName === chain && s.default && !s.obsolete,
-  );
-  return found ? { uri: found.uri, chainName: found.chainName } : defaultWire();
-};
-
-/** The wallet's own server, its network's default in Automatic when it has none, and that default too when the list marks its server obsolete and the user did not set it as custom. */
+/** The wallet's own server choice, its network's default in Recommended when it has none. */
 const walletServer = (meta: WalletMetaPatch): ServerSettings => {
-  const fallback = defaultWireFor(meta.chain);
+  const fallback = homeWire(meta.chain);
   const server: ServerWire = meta.server
     ? {
         uri: meta.server.uri,
@@ -104,20 +96,6 @@ const walletServer = (meta: WalletMetaPatch): ServerSettings => {
       ? defaultTo(meta.selectServer, SelectServerEnum.auto)
       : SelectServerEnum.auto
   ) as SelectServerWire;
-  const replacement = serverUris(() => {}).find(
-    s => s.default && !s.obsolete && s.chainName === server.chainName,
-  );
-  if (
-    mode !== SelectServerEnum.custom &&
-    mode !== 'offline' &&
-    replacement &&
-    listed(server, s => s.obsolete)
-  ) {
-    return decodeServer(
-      { uri: replacement.uri, chainName: replacement.chainName },
-      SelectServerEnum.auto,
-    );
-  }
   return decodeServer(server, mode);
 };
 
@@ -272,7 +250,7 @@ export default class SettingsFileImpl {
       // If server as string is found, I need to convert to: ServerWire
       // if not, I'm losing the value
       if (!settings.hasOwnProperty(SettingsNameEnum.server)) {
-        settings.server = defaultWire();
+        settings.server = homeWire();
       } else {
         if (typeof settings.server === 'string') {
           const ss: ServerWire = {
@@ -281,7 +259,7 @@ export default class SettingsFileImpl {
           };
           // here probably the user have a cumtom server, but we don't know
           // what is the chainName -> we assign the default server.
-          settings.server = listed(ss, () => true) ? ss : defaultWire();
+          settings.server = isAutomaticServer(ss.uri) ? ss : homeWire();
         } else {
           if (settings.server.uri && !settings.server.chainName) {
             // Only repair a REAL server (non-empty uri) that is missing its
@@ -309,39 +287,16 @@ export default class SettingsFileImpl {
             : true;
       }
       if (!settings.hasOwnProperty(SettingsNameEnum.selectServer)) {
-        // First launch with server selection. Inference is chain-aware: every
-        // match below compares BOTH uri and chainName (isEqual on ServerType),
-        // so a testnet server is evaluated against the testnet entries exactly
-        // like a mainnet one is against the mainnet entries. Cases:
+        // First launch with server selection. Cases:
         // - server empty -> offline
-        // - obsolete server (any chain) -> auto
-        // - default server (mainnet or testnet) -> auto
-        // - non-default listed server (any chain) -> list
-        // - server not in the list (any chain) -> custom
+        // - Recommended server (any chain) -> auto
+        // - any other server -> custom
         if (!settings.server.uri) {
           settings.selectServer = 'offline';
-        } else if (listed(settings.server, s => s.obsolete)) {
-          // obsolete servers -> auto - to make easier and faster UX to the user
+        } else if (isAutomaticServer(settings.server.uri)) {
           settings.selectServer = SelectServerEnum.auto;
-        } else if (listed(settings.server, s => s.default)) {
-          // default servers -> auto - to make easier and faster UX to the user
-          settings.selectServer = SelectServerEnum.auto;
-        } else if (listed(settings.server, () => true)) {
-          // new servers (not default & not obsolete) -> in the list - the user changed the default server in some point
-          settings.selectServer = SelectServerEnum.list;
         } else {
-          // not in the list (any chain) -> the user set some other server → custom.
           settings.selectServer = SelectServerEnum.custom;
-        }
-      } else {
-        // this is not the first time, but I have to change the obsolete servers to `auto`.
-        // do nothing if the user select a obsolte one as a custom server, this is user's choice.
-        if (
-          listed(settings.server, s => s.obsolete) &&
-          settings.selectServer !== SelectServerEnum.custom
-        ) {
-          // obsolete servers -> auto - to make easier and faster UX to the user
-          settings.selectServer = SelectServerEnum.auto;
         }
       }
       // Settings the App no longer asks about are dropped from the file the

@@ -36,16 +36,10 @@ jest.mock('@app/RPCModule', () =>
 
 jest.mock('@app/uris', () => ({
   ...jest.requireActual('@app/uris'),
-  fetchServerList: jest.fn(),
   parseZcashURI: async (uri: string) => ({
     kind: 'target',
     target: { address: uri.replace(/^zcash:/, '') },
   }),
-}));
-
-jest.mock('@app/services/selectingServer', () => ({
-  __esModule: true,
-  default: jest.fn(),
 }));
 
 // The sending screen is still on top when the send settles.

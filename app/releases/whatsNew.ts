@@ -81,6 +81,13 @@ export const WHATS_NEW: Readonly<Record<string, ReadonlyArray<WhatsNewItem>>> =
         bodyKey: 'whatsnew.v3_1_1.pools_pq-body',
       },
     ],
+    '3.1.2': [
+      {
+        icon: 'settings',
+        titleKey: 'whatsnew.v3_1_2.servers-title',
+        bodyKey: 'whatsnew.v3_1_2.servers-body',
+      },
+    ],
   };
 
 /** The news of `version`, empty for a release without any. */

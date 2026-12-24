@@ -25,6 +25,7 @@ export {
   getBalanceInfo,
   getLatestBlockServerInfo,
   probeServer,
+  nymGrpcCall,
   getServerInfo,
   getSpendableBalanceWithAddress,
   getTotalMemobytesToAddress,

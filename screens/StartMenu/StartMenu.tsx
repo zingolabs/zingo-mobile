@@ -1,4 +1,5 @@
 /* eslint-disable react-native/no-inline-styles */
+import { isBetaApp } from '@app/utils/ZingoAppData';
 import React, { useContext, useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Animated, {
@@ -275,16 +276,18 @@ const StartMenu: React.FunctionComponent<StartMenuProps> = ({
             <ChevronDown size={iconSizeSm} color={colors.fgMuted} />
           </View>
         </Pressable>
-        <Pressable
-          kind="icon"
-          testID="loadingapp.server"
-          onPress={customServer}
-          disabled={actionButtonsDisabled}
-          hitSlop={8}
-          accessibilityRole="button"
-        >
-          <ServerIcon noInternet={noInternet} offline={offline} />
-        </Pressable>
+        {isBetaApp() && (
+          <Pressable
+            kind="icon"
+            testID="loadingapp.server"
+            onPress={customServer}
+            disabled={actionButtonsDisabled}
+            hitSlop={8}
+            accessibilityRole="button"
+          >
+            <ServerIcon noInternet={noInternet} offline={offline} />
+          </Pressable>
+        )}
       </Animated.View>
 
       {(noInternet || backOnline) && (

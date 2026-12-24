@@ -9,7 +9,7 @@ import {
 import { RPCSyncStatusType } from '@app/walletBackend/types/RPCSyncStatusType';
 import { RPCPerformanceLevelEnum } from '@app/walletBackend/enums/RPCPerformanceLevelEnum';
 import { MixnetTransportView } from '@app/walletBackend/transforms/mixnetView';
-import { ProbeAnswer, SyncLaunch } from '@app/services/serverHealth';
+import { IndexerReport } from '@app/walletBackend/transforms/indexerLink';
 
 // Every sub-service shares one reference to this config.
 export type WalletBackendConfig = {
@@ -27,11 +27,8 @@ export type WalletBackendConfig = {
   // was given above 0 to Sapling activation.
   onBirthdayAdjusted: (height: number) => void;
   onError: (error: string) => void;
-  /** Each sync launch, launched or failed. */
-  onSyncLaunch?: (launch: SyncLaunch) => void;
-  /** Each direct answer of the server, or its failure. */
-  onServerAnswer?: (uri: string, answer: ProbeAnswer) => void;
   onMixnetViewChanged: (view: MixnetTransportView) => void;
+  onIndexerChanged: (report: IndexerReport) => void;
   // Tests inject false to keep the coordinator unstarted.
   mixnetSupported: boolean;
   keepAwake: (keep: boolean) => void;

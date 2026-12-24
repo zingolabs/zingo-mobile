@@ -6,6 +6,8 @@ import {
 } from '@app/walletBackend/transforms/mixnetTransform';
 import { networkStatusPayload } from '../__mocks__/dataMocks/mockMixnetStatus';
 
+const FAST = { kind: 'linked', link: 'fast', label: 'Fast' };
+
 describe('describeRejection', () => {
   it('Tests that the Error message is carried when the native call rejects with an Error', () => {
     expect(describeRejection(new Error('network_status: gone'))).toEqual({
@@ -44,7 +46,7 @@ describe('transformNetworkStatus', () => {
         indicator,
         detail: null,
         reconnecting,
-        indexer: 'Fast',
+        indexer: FAST,
       });
     },
   );
@@ -62,18 +64,29 @@ describe('transformNetworkStatus', () => {
       indicator: RPCMixnetIndicatorEnum.bootstrapping,
       detail: 'attempt 3: gateway closed',
       reconnecting: true,
-      indexer: 'Fast',
+      indexer: FAST,
     });
   });
 
   it('Tests that the client reads as starting when the status carries no Nym part', () => {
     expect(
       transformNetworkStatus(
-        JSON.stringify({ indexer: { label: 'Connecting' }, nym: null }),
+        JSON.stringify({
+          indexer: {
+            status: 'connecting',
+            label: 'Connecting',
+            severity: 'warn',
+          },
+          nym: null,
+        }),
       ),
     ).toMatchObject({
       indicator: RPCMixnetIndicatorEnum.bootstrapping,
-      indexer: 'Connecting',
+      indexer: {
+        kind: 'linked',
+        link: 'connecting',
+        label: 'Connecting',
+      },
     });
   });
 

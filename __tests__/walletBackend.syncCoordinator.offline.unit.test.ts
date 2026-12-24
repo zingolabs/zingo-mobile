@@ -29,14 +29,12 @@ const mockedBridge = RPCModule as unknown as Record<string, jest.Mock>;
 
 function coordinatorFor(server: ServerType) {
   const onError = jest.fn();
-  const onSyncLaunch = jest.fn();
   const config = mockWalletBackendConfig({
     onError,
-    onSyncLaunch,
     server,
   });
   const coordinator = new SyncCoordinator(config, {} as DataService);
-  return { coordinator, onError, onSyncLaunch };
+  return { coordinator, onError };
 }
 
 afterEach(() => {
@@ -69,18 +67,6 @@ describe('the sync follows the session connectivity', () => {
     expect(mockedBridge.pollSyncInfo).not.toHaveBeenCalled();
   });
 
-  // Offline has no server whose health a refusal could speak for.
-  it('never reports a sync launch for an absent server', async () => {
-    const { coordinator, onSyncLaunch } = coordinatorFor(OFFLINE);
-
-    await coordinator.refreshSync();
-    await coordinator.refreshSync();
-    await coordinator.refreshSync();
-    await coordinator.refreshSync();
-
-    expect(onSyncLaunch).not.toHaveBeenCalled();
-  });
-
   // The control: a connected session still syncs.
   it('launches a sync for a connected session', async () => {
     mockedBridge.runSyncProcess.mockResolvedValue('Launching sync task...');
@@ -89,32 +75,6 @@ describe('the sync follows the session connectivity', () => {
     await coordinator.refreshSync();
 
     expect(mockedBridge.runSyncProcess).toHaveBeenCalledTimes(1);
-  });
-
-  it('reports each launch to the server health, launched or failed', async () => {
-    const { coordinator, onSyncLaunch } = coordinatorFor(ONLINE);
-    mockedBridge.runSyncProcess.mockResolvedValueOnce('Launching sync task...');
-    await coordinator.refreshSync();
-    mockedBridge.runSyncProcess.mockRejectedValueOnce(new Error('boom'));
-    await coordinator.refreshSync();
-
-    expect(onSyncLaunch.mock.calls).toEqual([
-      [{ kind: 'launched' }],
-      [{ kind: 'failed', error: 'Error: boom' }],
-    ]);
-  });
-
-  it('Tests that the launch is reported as faulted when it rejects with the Panic code', async () => {
-    const { coordinator, onSyncLaunch } = coordinatorFor(ONLINE);
-    mockedBridge.runSyncProcess.mockRejectedValueOnce(
-      Object.assign(new Error('the launch ended'), { code: 'Panic' }),
-    );
-
-    await coordinator.refreshSync();
-
-    expect(onSyncLaunch).toHaveBeenCalledWith(
-      expect.objectContaining({ kind: 'faulted' }),
-    );
   });
 });
 

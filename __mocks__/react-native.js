@@ -4,6 +4,7 @@ jest.mock('react-native', () => {
   RN.NativeModules.RPCModule = {
     getLatestBlockServerInfo: jest.fn(() => '{}'),
     probeServerInfo: jest.fn(() => '{}'),
+    nymGrpcCall: jest.fn(() => '{}'),
     getLatestBlockWalletInfo: jest.fn(() => '{}'),
     walletExists: jest.fn(() => 'false'),
     claimClient: jest.fn(() => ''),

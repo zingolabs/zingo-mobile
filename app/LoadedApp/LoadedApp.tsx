@@ -85,6 +85,7 @@ import {
   BiometricGateOutcome,
   SnackbarDurationEnum,
   SnackbarActionType,
+  TARGET_BLOCK_SPACING_SECONDS,
 } from '@app/AppState';
 import { DEFAULT_FIAT, FiatCode, isFiatCode } from '@app/price/fiatCurrencies';
 import Utils from '@app/utils';
@@ -105,7 +106,7 @@ import { PriceTrafficDriver } from '@ui/widgets/PriceFetcher';
 import SwapExpiryNotice from '@screens/Swap/components/SwapExpiryNotice';
 import { priceFetcherStore } from '@ui/widgets/priceFetcherStore';
 import { ContextAppLoadedProvider, SwapServiceProvider } from '@app/context';
-import { parseZcashURI, serverUris } from '@app/uris';
+import { parseZcashURI } from '@app/uris';
 import BackgroundFileImpl from '@app/services/BackgroundFileImpl';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createAlert } from '@app/services/createAlert';
@@ -137,16 +138,23 @@ import AddTagModalHost from './components/AddTagModalHost';
 import { showAddTag } from '@app/services/showAddTag';
 import { BottomSheetBackHandler } from '@app/hooks/useBottomSheetBackHandler';
 import ConfirmBottomSheet from '@ui/widgets/ConfirmBottomSheet';
-import ServerHealthSheet from '@ui/widgets/ServerHealthSheet';
 import WalletsSheet from '@screens/Wallets';
 import FadeInOnMount from '@ui/widgets/FadeInOnMount';
 import { showConfirm } from '@app/services/showConfirm';
 import {
-  INITIAL_SERVER_HEALTH_VIEW,
-  ServerHealthMonitor,
-  ServerHealthView,
-} from '@app/services/serverHealthMonitor';
-import { defaultServer, probeUri } from '@app/services/serverPicking';
+  IndexerReport,
+  UNLINKED,
+  UNREACHABLE,
+} from '@app/walletBackend/transforms/indexerLink';
+import { RETURN_ROUNDS, failoverOf } from '@app/services/serverFailover';
+import {
+  ROUND_MS,
+  ROUND_REST_MS,
+  Round,
+  roundOf,
+} from '@app/services/chainTip';
+import { askTip } from '@app/services/askTip';
+import { AUTOMATIC_SERVERS, homeServer } from '@app/uris/automaticServers';
 import { spendInFlight } from '@app/walletBackend/utils/syncBracket';
 import { WalletNavigator } from '@app/navigation/WalletNavigator';
 import TooltipHost from '@ui/widgets/TooltipHost';
@@ -259,10 +267,7 @@ const SWITCH_STOP_WAIT_MS = 5 * 1000;
 /** iOS gives a backgrounded app a few seconds; the save still has to fit. */
 const BACKGROUND_STOP_WAIT_MS = 3 * 1000;
 
-const SERVER_DEFAULT_0: ServerType = remoteServer(
-  serverUris(() => {})[0].uri,
-  serverUris(() => {})[0].chainName,
-);
+const SERVER_DEFAULT_0: ServerType = homeServer(ChainNameEnum.mainChainName);
 
 export default function LoadedApp(props: LoadedAppProps) {
   const theme = useTheme();
@@ -749,7 +754,11 @@ export class LoadedAppClass extends Component<
   LoadedAppClassState
 > {
   rpc: WalletBackend;
-  health: ServerHealthMonitor;
+  failingOver = false;
+  downServers: readonly string[] = [];
+  rounds: readonly Round[] = [];
+  roundAt = 0;
+  roundTimer?: ReturnType<typeof setInterval>;
   appstate: NativeEventSubscription;
   unsubscribeNetInfo: NetInfoSubscription;
   /** The shared book as on file, which the screens read joined to the open wallet's tags. */
@@ -871,11 +880,7 @@ export class LoadedAppClass extends Component<
 
       mixnetView: INITIAL_MIXNET_VIEW,
       reenableMixnet: this.reenableMixnet,
-      serverHealth: INITIAL_SERVER_HEALTH_VIEW,
-      reportServerProbe: this.reportServerProbe,
-      switchServerFromHealth: this.switchServerFromHealth,
-      returnToDefaultServer: this.returnToDefaultServer,
-      stayOnServer: this.stayOnServer,
+      indexer: UNLINKED,
       sendPermitNow: this.sendPermitNow,
 
       // state
@@ -905,19 +910,12 @@ export class LoadedAppClass extends Component<
       onBirthdayChanged: this.setBirthday,
       onBirthdayAdjusted: this.noticeBirthdayAdjusted,
       onError: this.setLastError,
-      onSyncLaunch: launch => this.health.syncLaunch(launch),
-      onServerAnswer: (uri, answer) => this.health.answer(uri, answer),
       onMixnetViewChanged: this.setMixnetView,
+      onIndexerChanged: this.setIndexer,
       mixnetSupported: true,
       readOnly: props.readOnly,
       server: props.server,
       performanceLevel: DEFAULT_PERFORMANCE_LEVEL,
-    });
-
-    this.health = new ServerHealthMonitor({
-      probe: probeUri,
-      spending: spendInFlight,
-      onChange: this.setServerHealth,
     });
 
     this.appstate = {} as NativeEventSubscription;
@@ -962,7 +960,6 @@ export class LoadedAppClass extends Component<
     }
 
     // Configure the RPC to start doing refreshes
-    this.watchServer();
     await this.rpc.clearTimers();
     await this.rpc.configure();
 
@@ -972,9 +969,15 @@ export class LoadedAppClass extends Component<
 
     this.clearToAddr();
 
+    this.runRound();
+    this.roundTimer = setInterval(this.runRound, ROUND_MS);
+
     this.appstate = AppState.addEventListener(
       EventListenerEnum.change,
       async nextAppState => {
+        if (nextAppState === AppStateStatusEnum.active) {
+          this.runRound();
+        }
         // let's catch the prior value
         const priorAppState = this.state.appStateStatus;
         if (
@@ -1126,23 +1129,12 @@ export class LoadedAppClass extends Component<
     if (this.props.addressBook !== prevProps.addressBook) {
       this.setAddressBook(this.props.addressBook);
     }
-    this.health.setConditions({
-      online: !!this.state.netInfo.isConnected,
-      foreground: this.state.appStateStatus === AppStateStatusEnum.active,
-      network: this.state.netInfo.type ?? '',
-    });
     this.publishReportState();
   };
 
   publishReportState = (): void => {
-    const {
-      server,
-      selectServer,
-      readOnly,
-      lastError,
-      mixnetView,
-      serverHealth,
-    } = this.state;
+    const { server, selectServer, readOnly, lastError, mixnetView, indexer } =
+      this.state;
     publishReport({
       served: { kind: 'chosen', server, selectServer },
       session: {
@@ -1152,7 +1144,7 @@ export class LoadedAppClass extends Component<
         sync: this.state.syncingStatus,
         lastError,
         mixnetView,
-        serverHealth,
+        indexer,
       },
     });
   };
@@ -1321,7 +1313,7 @@ export class LoadedAppClass extends Component<
 
   componentWillUnmount = async () => {
     clearTimeout(this.openingTimer);
-    this.health.stop();
+    clearInterval(this.roundTimer);
     publishReport({ session: { kind: 'closed' } });
     await this.rpc.clearTimers();
     this.rpc.stopMixnetPolling();
@@ -1876,7 +1868,6 @@ export class LoadedAppClass extends Component<
       // (DataService etc.) stop using the URI captured at construction.
       this.rpc.setServer(value);
       this.rpc.walletReopened();
-      this.watchServer(value, selectServer);
       await this.rpc.clearTimers();
       await this.rpc.configure();
       return { kind: 'ok' };
@@ -1904,78 +1895,89 @@ export class LoadedAppClass extends Component<
     };
   };
 
-  setServerHealth = (serverHealth: ServerHealthView) => {
-    if (!isEqual(this.state.serverHealth, serverHealth)) {
-      this.setState({ serverHealth });
-    }
-  };
-
-  /** Watches `server`, and the default too while the wallet is elsewhere in Automatic. */
-  watchServer = (
-    server: ServerType = this.state.server,
-    mode: SelectServerEnum = this.state.selectServer,
-  ) => {
-    const home =
-      mode === SelectServerEnum.auto
-        ? defaultServer(this.state.translate, server.chainName)
-        : null;
-    this.health.watch(server, home?.uri ?? null);
-  };
-
-  /** A probe of the open wallet's server made elsewhere, as the options panel's. */
-  reportServerProbe = (
-    uri: string,
-    probe: { latency: number | null; height: string },
-  ) => {
-    this.health.answer(
-      uri,
-      probe.latency === null
-        ? { kind: 'failed', error: `${uri} did not answer` }
-        : {
-            kind: 'answered',
-            latencyMs: probe.latency,
-            height: Number(probe.height) || 0,
-          },
-    );
-  };
-
-  /**
-   * The health sheet's switch: Automatic stays Automatic for this session,
-   * any other mode keeps the server as a list choice. Nothing moves while a
-   * transaction is on its way.
-   */
-  switchServerFromHealth = async (next: ServerType): Promise<boolean> => {
-    if (spendInFlight()) {
-      this.addLastSnackbar(
-        this.state.translate('server-health.wait-send') as string,
-      );
-      return false;
-    }
-    const mode =
-      this.state.selectServer === SelectServerEnum.auto
-        ? SelectServerEnum.auto
-        : SelectServerEnum.list;
-    const result = await this.setServerOption(next, mode, true);
-    return result.kind === 'ok';
-  };
-
-  /** Back on the default server in Automatic, once the user says so. */
-  returnToDefaultServer = async (): Promise<void> => {
-    const home = defaultServer(
-      this.state.translate,
-      this.state.walletChainName,
-    );
-    if (!home || spendInFlight()) {
+  setIndexer = (indexer: IndexerReport) => {
+    if (this.state.indexer.kind === 'unreachable') {
       return;
     }
-    await this.setServerOption(
-      remoteServer(home.uri, home.chainName),
-      SelectServerEnum.auto,
-      true,
-    );
+    if (!isEqual(this.state.indexer, indexer)) {
+      this.setState({ indexer });
+    }
+    this.followIndexer(indexer);
   };
 
-  stayOnServer = () => this.health.decline();
+  /** Asks every Recommended server for its tip over the Nym client and applies the failover rule to the answers. */
+  runRound = async (): Promise<void> => {
+    const { server, selectServer } = this.state;
+    const order = AUTOMATIC_SERVERS[server.chainName];
+    if (
+      server.kind !== 'remote' ||
+      selectServer !== SelectServerEnum.auto ||
+      order.length < 2 ||
+      Date.now() - this.roundAt < ROUND_REST_MS
+    ) {
+      return;
+    }
+    this.roundAt = Date.now();
+    const round = roundOf(await Promise.all(order.map(askTip)));
+    this.rounds = [...this.rounds, round].slice(-RETURN_ROUNDS);
+    await this.followIndexer(this.state.indexer);
+  };
+
+  /** Moves Recommended to the server the failover rule names, or to Offline when it names none. */
+  followIndexer = async (indexer: IndexerReport): Promise<void> => {
+    const { server, selectServer, info } = this.state;
+    if (
+      this.failingOver ||
+      indexer.kind !== 'linked' ||
+      server.kind !== 'remote' ||
+      selectServer !== SelectServerEnum.auto
+    ) {
+      return;
+    }
+    if (indexer.link === 'fast' || indexer.link === 'connected') {
+      this.downServers = [];
+    }
+    const move = failoverOf({
+      order: AUTOMATIC_SERVERS[server.chainName],
+      current: server.uri,
+      down: this.downServers,
+      link: indexer.link,
+      recent: this.rounds,
+      spacingMs: (info.secondsPerBlock ?? TARGET_BLOCK_SPACING_SECONDS) * 1000,
+      spending: spendInFlight(),
+    });
+    if (move.kind === 'hold') {
+      return;
+    }
+    this.failingOver = true;
+    try {
+      if (move.kind === 'switch') {
+        if (indexer.link === 'server_offline') {
+          this.downServers = [...this.downServers, server.uri];
+        }
+        await this.setServerOption(
+          remoteServer(move.uri, server.chainName),
+          SelectServerEnum.auto,
+          false,
+        );
+        return;
+      }
+      await this.setServerOption(
+        offlineServer(server.chainName),
+        SelectServerEnum.auto,
+        false,
+      );
+      // Stored choice stays Recommended (next launch starts online)
+      await SettingsFileImpl.writeServer(server, SelectServerEnum.auto);
+      this.setState({ indexer: UNREACHABLE });
+      this.addLastSnackbar(
+        this.state.translate('loadedapp.servers-unreachable') as string,
+        SnackbarDurationEnum.longer,
+      );
+    } finally {
+      this.failingOver = false;
+    }
+  };
 
   setLanguageOption = async (value: string): Promise<void> => {
     await SettingsFileImpl.writeSettings(SettingsNameEnum.language, value);
@@ -2747,11 +2749,7 @@ export class LoadedAppClass extends Component<
       mixnetView: this.state.mixnetView,
       reenableMixnet: this.reenableMixnet,
       sendPermitNow: this.sendPermitNow,
-      serverHealth: this.state.serverHealth,
-      reportServerProbe: this.reportServerProbe,
-      switchServerFromHealth: this.switchServerFromHealth,
-      returnToDefaultServer: this.returnToDefaultServer,
-      stayOnServer: this.stayOnServer,
+      indexer: this.state.indexer,
 
       // scroll signals and wallet actions for the screens
       scrollToTop: this.state.scrollToTop,
@@ -2797,7 +2795,6 @@ export class LoadedAppClass extends Component<
                 <BottomSheetBackHandler />
                 <ConfirmBottomSheet />
                 <WalletsSheet />
-                <ServerHealthSheet />
                 <OptionsPanelProvider>
                   <FadeInOnMount
                     duration={

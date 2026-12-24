@@ -1,4 +1,5 @@
 /* eslint-disable react-native/no-inline-styles */
+import { isBetaApp } from '@app/utils/ZingoAppData';
 import React, {
   useCallback,
   useContext,
@@ -551,7 +552,7 @@ const WalletSettingsSheet = React.forwardRef<
                 {
                   label: t('wallets.server'),
                   value: server,
-                  onPress: onServer,
+                  onPress: isBetaApp() ? onServer : undefined,
                   testID: 'wallets.settings.server',
                 },
               ]}

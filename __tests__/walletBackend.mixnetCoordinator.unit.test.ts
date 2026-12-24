@@ -13,6 +13,7 @@ import {
   transformNetworkStatus,
 } from '@app/walletBackend/transforms/mixnetTransform';
 import { MixnetTransportView } from '@app/walletBackend/transforms/mixnetView';
+import { IndexerReport } from '@app/walletBackend/transforms/indexerLink';
 import { networkStatusPayload } from '../__mocks__/dataMocks/mockMixnetStatus';
 
 const READY = transformNetworkStatus(networkStatusPayload('ready'));
@@ -27,12 +28,14 @@ function harness(answers: MixnetStatusReport[]) {
     answers.length > 1 ? answers.shift()! : answers[0],
   );
   const reportChange = jest.fn(async () => {});
+  const links: IndexerReport[] = [];
   const coordinator = new MixnetCoordinator(
     view => published.push(view),
+    link => links.push(link),
     readStatus,
     reportChange,
   );
-  return { coordinator, published, readStatus, reportChange };
+  return { coordinator, published, links, readStatus, reportChange };
 }
 
 beforeEach(() => {
@@ -44,12 +47,13 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-test('Tests that the coordinator publishes the polled status when the session connects', async () => {
-  const { coordinator, published } = harness([READY]);
+test('Tests that the coordinator publishes the polled status and the indexer link when the session connects', async () => {
+  const { coordinator, published, links } = harness([READY]);
   await coordinator.ensureForConnectedSession();
   expect(published.map(view => view.statusKey)).toEqual([
     'mixnet.status.ready',
   ]);
+  expect(links).toEqual([{ kind: 'linked', link: 'fast', label: 'Fast' }]);
   coordinator.stop();
 });
 
@@ -119,6 +123,7 @@ test('Tests that a poll answered after the session went offline is dropped when 
   const published: MixnetTransportView[] = [];
   const coordinator = new MixnetCoordinator(
     view => published.push(view),
+    () => {},
     () =>
       new Promise<MixnetStatusReport>(resolve => {
         answer = resolve;

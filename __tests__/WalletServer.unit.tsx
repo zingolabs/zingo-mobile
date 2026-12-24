@@ -14,7 +14,6 @@ import {
 } from '@app/AppState';
 import { remoteServer } from '@app/AppState/types/ServerType';
 import WalletServer from '@screens/Server/WalletServer';
-import { defaultServer } from '@app/services/serverPicking';
 import SettingsFileImpl from '@app/services/SettingsFileImpl';
 
 jest.mock('@app/walletBackend', () => ({ probeServer: jest.fn() }));
@@ -27,19 +26,13 @@ jest.mock('@app/services/SettingsFileImpl', () => ({
         uri: 'https://other.zec:443',
         chainName: 'main',
       },
-      selectServer: 'list',
+      selectServer: 'custom',
     })),
     writeWalletServer: jest.fn(async () => true),
   },
 }));
 jest.mock('@app/services/serverPicking', () => ({
-  otherServersFor: jest.fn().mockResolvedValue([]),
-  defaultServer: jest.fn((_translate: unknown, chainName: string) => ({
-    uri: 'https://zec.global:443',
-    chainName,
-  })),
   probeUri: jest.fn().mockResolvedValue({ latency: 40, height: '3473752' }),
-  recommendedServers: jest.fn().mockReturnValue([]),
 }));
 
 const en = require('../app/translations/en.json');
@@ -63,7 +56,7 @@ const mount = (setServerOption: jest.Mock, forWallet = '') => {
           'https://zec.global:443',
           ChainNameEnum.mainChainName,
         ),
-        selectServer: SelectServerEnum.list,
+        selectServer: SelectServerEnum.custom,
         walletChainName: ChainNameEnum.mainChainName,
         netInfo: { ...defaultAppContextLoaded.netInfo, isConnected: true },
         setServerOption,
@@ -120,10 +113,6 @@ test('Tests that the network stays the wallet’s when another network is tapped
   await act(async () => {
     fireEvent.press(screen.getByTestId('server.auto'));
   });
-  expect(defaultServer).toHaveBeenCalledWith(
-    expect.anything(),
-    ChainNameEnum.mainChainName,
-  );
   expect(setServerOption).toHaveBeenCalledWith(
     remoteServer('https://zec.global:443', ChainNameEnum.mainChainName),
     SelectServerEnum.auto,

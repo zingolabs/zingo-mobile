@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Svg, Path, Circle } from 'react-native-svg';
-import { ServerHealthLevel } from '@app/services/serverHealth';
+import { ServerLevel } from '@app/walletBackend/transforms/indexerLink';
 import Animated, {
   interpolateColor,
   useAnimatedProps,
@@ -21,7 +21,7 @@ type ServerIconProps = {
   // No internet or a slow server turns the dot amber, a down server red,
   // Offline grey, and otherwise it is green.
   noInternet: boolean;
-  health?: ServerHealthLevel;
+  health?: ServerLevel;
   offline: boolean;
   size?: number;
   // The surface behind the icon, for the ring that cuts the dot out.
@@ -41,7 +41,7 @@ const ServerIcon: React.FC<ServerIconProps> = ({
     ? colors.fgWarning
     : offline
       ? colors.fgMuted
-      : health === 'down' || health === 'unusable'
+      : health === 'down'
         ? colors.fgDanger
         : health === 'slow'
           ? colors.fgWarning

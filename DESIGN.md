@@ -950,7 +950,7 @@ The decision that this file and `app/theme` govern the interface is recorded
 in zingo-adrs (`zingo-mobile/0024`). `AGENTS.md` points every UI change here.
 
 **Known gaps.** Screens the redesign has not reached yet (the Header's
-internals, the Address Book, the server list, `ChainSelect`, the migration
+internals, the Address Book, `ChainSelect`, the migration
 screens) still hold some hand-set values and legacy text components; they move
 onto the system as each is redesigned. Also open:
 - `AuthorizeSheet`'s title is `subtitle`; dialog-like sheets use

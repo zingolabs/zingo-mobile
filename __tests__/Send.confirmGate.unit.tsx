@@ -30,12 +30,6 @@ jest.mock('@app/RPCModule', () =>
 
 jest.mock('@app/uris', () => ({
   ...jest.requireActual('@app/uris'),
-  fetchServerList: jest.fn(),
-}));
-
-jest.mock('@app/services/selectingServer', () => ({
-  __esModule: true,
-  default: jest.fn(),
 }));
 
 // The sending screen is still on top when the send settles.
@@ -75,7 +69,6 @@ import {
 } from '@app/AppState';
 import type { TranslateType } from '@app/AppState';
 import { HomeTabScreenProps } from '@app/types';
-import { fetchServerList } from '@app/uris';
 import Utils from '@app/utils';
 import RPCModule from '@app/RPCModule';
 import {
@@ -290,7 +283,6 @@ describe('Send confirm send permit', () => {
     await confirmSend();
 
     expect(sendTransaction).toHaveBeenCalledTimes(1);
-    expect(fetchServerList).not.toHaveBeenCalled();
     expect(navigate).toHaveBeenLastCalledWith(
       Route.Computing,
       expect.objectContaining({

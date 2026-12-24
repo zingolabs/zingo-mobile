@@ -1,5 +1,6 @@
 import { RPCMixnetIndicatorEnum } from '@app/walletBackend/enums/RPCMixnetIndicatorEnum';
 import { RPCNetworkStatusType } from '@app/walletBackend/types/RPCMixnetType';
+import { IndexerReport, UNLINKED, transformIndexer } from './indexerLink';
 
 export type MixnetFailure =
   | { readonly reason: 'nativeRejection'; readonly message: string }
@@ -9,7 +10,7 @@ export type MixnetFailure =
 /**
  * The wallet's Nym client as the app reads it. `detail` names the reconnect
  * attempt and its cause, `reconnecting` marks a client that stalled or lost its
- * connection, and `indexer` is the label of the indexer link.
+ * connection, and `indexer` is the indexer link.
  */
 export type MixnetStatusReport =
   | {
@@ -17,7 +18,7 @@ export type MixnetStatusReport =
       readonly indicator: RPCMixnetIndicatorEnum;
       readonly detail: string | null;
       readonly reconnecting: boolean;
-      readonly indexer: string | null;
+      readonly indexer: IndexerReport;
     }
   | { readonly kind: 'failure'; readonly failure: MixnetFailure };
 
@@ -33,7 +34,7 @@ export const STARTING_REPORT: MixnetStatusReport = {
   indicator: RPCMixnetIndicatorEnum.bootstrapping,
   detail: null,
   reconnecting: false,
-  indexer: null,
+  indexer: UNLINKED,
 };
 
 function parseJson(
@@ -62,8 +63,7 @@ export function transformNetworkStatus(dataReply: string): MixnetStatusReport {
     return STARTING_REPORT;
   }
   const status = parsed.value as RPCNetworkStatusType;
-  const indexer =
-    typeof status.indexer?.label === 'string' ? status.indexer.label : null;
+  const indexer = transformIndexer(status.indexer);
   const report = (
     indicator: RPCMixnetIndicatorEnum,
     reconnecting: boolean = false,

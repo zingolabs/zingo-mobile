@@ -7,10 +7,7 @@ import React, {
   useState,
 } from 'react';
 import { View } from 'react-native';
-import Animated from 'react-native-reanimated';
 import { usePreventRemove } from '@react-navigation/native';
-import { GestureDetector } from 'react-native-gesture-handler';
-import { useEdgeSwipeBack } from '@app/hooks/useEdgeSwipeBack';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { useTheme } from '@app/theme';
@@ -20,21 +17,12 @@ import {
   Route,
   SelectServerEnum,
   ServerType,
-  ServerUrisType,
-  SnackbarDurationEnum,
 } from '@app/AppState';
 import { offlineServer, remoteServer } from '@app/AppState/types/ServerType';
 import { ServerStatus } from '@app/AppState/types/ServerStatus';
 import { AppDrawerParamList } from '@app/types';
-import { serverUris } from '@app/uris';
-import {
-  defaultServer,
-  otherServersFor,
-  probeUri,
-  recommendedServers,
-} from '@app/services/serverPicking';
-import { AXIS_PT, axisEnter, axisExit } from '@ui/widgets/OnboardingStage';
-import ServerList from '@screens/ServerList';
+import { probeUri } from '@app/services/serverPicking';
+import { homeServer } from '@app/uris/automaticServers';
 import Server from './Server';
 import Header from '@ui/widgets/Header';
 import SettingsFileImpl from '@app/services/SettingsFileImpl';
@@ -55,7 +43,6 @@ const WalletServer: React.FC<WalletServerProps> = ({ navigation, route }) => {
     setServerOption,
     translate,
     netInfo,
-    addLastSnackbar,
     walletId,
     wallets,
     refreshWallets,
@@ -101,10 +88,6 @@ const WalletServer: React.FC<WalletServerProps> = ({ navigation, route }) => {
   const [status, setStatus] = useState<ServerStatus>('wait');
   const [blockHeight, setBlockHeight] = useState('');
   const [busy, setBusy] = useState(false);
-  const [latencies, setLatencies] = useState<Record<string, number | null>>({});
-  const [heights, setHeights] = useState<Record<string, number>>({});
-  const [lists, setLists] = useState<Record<string, ServerUrisType[]>>({});
-  const [other, setOther] = useState<ChainNameEnum | null>(null);
   const backGuard = useRef<(() => boolean) | null>(null);
   const [guarded, setGuarded] = useState(false);
   /**
@@ -114,13 +97,6 @@ const WalletServer: React.FC<WalletServerProps> = ({ navigation, route }) => {
    */
   const [leaving, setLeaving] = useState<'none' | 'back' | 'away'>('none');
   const mounted = useRef(true);
-  const known = useRef(new Set<string>());
-  // The first page shows without a transition; the stack push moves it.
-  const moved = useRef(false);
-  useEffect(() => {
-    moved.current = true;
-  }, [other]);
-
   useEffect(
     () => () => {
       mounted.current = false;
@@ -140,41 +116,11 @@ const WalletServer: React.FC<WalletServerProps> = ({ navigation, route }) => {
     }
     setStatus(probe.latency === null ? 'bad' : 'ok');
     setBlockHeight(probe.height);
-    setLatencies(l => ({ ...l, [probed.uri]: probe.latency }));
-    setHeights(h => ({ ...h, [probed.uri]: Number(probe.height) || 0 }));
   }, []);
 
   useEffect(() => {
     probeCurrent(server);
   }, [server, probeCurrent]);
-
-  const probeChain = useCallback(
-    async (chain: ChainNameEnum) => {
-      if (chain === ChainNameEnum.regtestChainName) {
-        return;
-      }
-      const list =
-        lists[chain] ?? (await otherServersFor(translate, chain, online));
-      if (!mounted.current) {
-        return;
-      }
-      setLists(l => (l[chain] ? l : { ...l, [chain]: list }));
-      const pending = [...recommendedServers(translate, chain), ...list].filter(
-        s => !known.current.has(s.uri),
-      );
-      pending.forEach(s => known.current.add(s.uri));
-      await Promise.all(
-        pending.map(async s => {
-          const probe = await probeUri(s.uri);
-          if (mounted.current) {
-            setLatencies(l => ({ ...l, [s.uri]: probe.latency }));
-            setHeights(h => ({ ...h, [s.uri]: Number(probe.height) || 0 }));
-          }
-        }),
-      );
-    },
-    [lists, translate, online],
-  );
 
   // Reconnects the open wallet to `next`, or keeps it for another; true once it holds.
   const apply = async (
@@ -221,14 +167,7 @@ const WalletServer: React.FC<WalletServerProps> = ({ navigation, route }) => {
   const chooseAutomatic = async (chain: ChainNameEnum) => {
     setBusy(true);
     setStatus('wait');
-    const automatic = defaultServer(translate, chain);
-    if (!automatic) {
-      setBusy(false);
-      addLastSnackbar(translate('loadedapp.connection-error') as string);
-      probeCurrent(server);
-      return;
-    }
-    await apply(remoteServer(automatic.uri, chain), SelectServerEnum.auto);
+    await apply(homeServer(chain), SelectServerEnum.auto);
   };
 
   const close = () => setLeaving('back');
@@ -244,150 +183,68 @@ const WalletServer: React.FC<WalletServerProps> = ({ navigation, route }) => {
     }
   }, [leaving, navigation]);
 
-  /**
-   * The back arrow and Android's back: the other servers' list closes first,
-   * nothing leaves while a server is being set, and an unsaved custom server
-   * asks.
-   */
-  const held = leaving === 'none' && (other !== null || busy || guarded);
+  /** Nothing leaves while a server is being set, and an unsaved custom server asks. */
+  const held = leaving === 'none' && (busy || guarded);
   usePreventRemove(held, () => {
-    if (other !== null) {
-      setOther(null);
-      return;
-    }
     if (!busy) {
       backGuard.current?.();
     }
   });
-  /**
-   * iOS's native swipe would half-pop the screen and bounce back while it is
-   * held: it is off then. From the other servers' list, a swipe from the
-   * left edge goes back to Server.
-   */
+  /** iOS's native swipe would half-pop the screen and bounce back while it is held: it is off then. */
   useEffect(() => {
     navigation.setOptions({ gestureEnabled: !held });
   }, [held, navigation]);
-  const swipeToServer = useEdgeSwipeBack(
-    other !== null ? () => setOther(null) : undefined,
-  );
-
-  const unreachable = () =>
-    addLastSnackbar(
-      translate('server.server-unreachable') as string,
-      SnackbarDurationEnum.short,
-    );
-
   return (
-    <GestureDetector gesture={swipeToServer}>
-      <View
-        style={{ flex: 1, backgroundColor: colors.bgCanvas, paddingTop: 4 }}
-      >
-        <Header
-          title={
-            translate(
-              other === null ? 'server.title' : 'server.other',
-            ) as string
+    <View style={{ flex: 1, backgroundColor: colors.bgCanvas, paddingTop: 4 }}>
+      <Header
+        title={translate('server.title') as string}
+        closeScreen={() => {
+          if (!busy && !backGuard.current?.()) {
+            close();
           }
-          /**
-           * As the old bar's back: Other servers closes first; then nothing
-           * while a server is being set, and an unsaved one asks.
-           */
-          closeScreen={() => {
-            if (other !== null) {
-              setOther(null);
-            } else if (!busy && !backGuard.current?.()) {
-              close();
-            }
-          }}
-          backDisabled={busy}
-          backTestID={other === null ? 'server.back' : 'serverlist.back'}
-          noBalance={true}
-          noSyncingStatus={true}
-          noDrawMenu={true}
-          noPrivacy={true}
-          noUfvkIcon={true}
-        />
-        {other === null ? (
-          <Animated.View
-            key="server"
-            entering={moved.current ? axisEnter(-AXIS_PT) : undefined}
-            exiting={axisExit(-AXIS_PT)}
-            style={{ flex: 1 }}
-          >
-            <Server
-              placement="belowHeader"
-              translate={translate}
-              initialChain={walletChainName}
-              networkLocked={networkLocked}
-              networkNote={
-                forDraft && draft.keyChain.kind === 'key'
-                  ? (translate('server.from-key') as string)
-                  : undefined
-              }
-              server={server}
-              selectServer={selectServer}
-              status={status}
-              blockHeight={blockHeight}
-              busy={busy}
-              online={online}
-              recommended={serverUris(translate).filter(s => s.recommended)}
-              latencies={latencies}
-              onAuto={chooseAutomatic}
-              onPick={s =>
-                apply(remoteServer(s.uri, s.chainName), SelectServerEnum.list)
-              }
-              onSaveCustom={(chain, uri) =>
-                apply(remoteServer(uri, chain), SelectServerEnum.custom)
-              }
-              onOffline={(on, chain) =>
-                on
-                  ? apply(offlineServer(walletChainName), selectServer)
-                  : chooseAutomatic(
-                      chain === ChainNameEnum.regtestChainName
-                        ? ChainNameEnum.mainChainName
-                        : chain,
-                    )
-              }
-              onOther={setOther}
-              onProbe={probeChain}
-              onUnreachable={unreachable}
-              onBack={close}
-              backGuard={backGuard}
-              onGuard={setGuarded}
-            />
-          </Animated.View>
-        ) : (
-          <Animated.View
-            key="other"
-            entering={axisEnter(AXIS_PT)}
-            exiting={axisExit(AXIS_PT)}
-            style={{ flex: 1 }}
-          >
-            <ServerList
-              placement="belowHeader"
-              translate={translate}
-              servers={lists[other] ?? []}
-              loading={!lists[other]}
-              latencies={latencies}
-              heights={heights}
-              selectedUri={
-                server.kind === 'remote' &&
-                server.chainName === other &&
-                selectServer === SelectServerEnum.list
-                  ? server.uri
-                  : null
-              }
-              busy={busy}
-              onPick={s =>
-                apply(remoteServer(s.uri, s.chainName), SelectServerEnum.list)
-              }
-              onUnreachable={unreachable}
-              onBack={() => setOther(null)}
-            />
-          </Animated.View>
-        )}
-      </View>
-    </GestureDetector>
+        }}
+        backDisabled={busy}
+        backTestID="server.back"
+        noBalance={true}
+        noSyncingStatus={true}
+        noDrawMenu={true}
+        noPrivacy={true}
+        noUfvkIcon={true}
+      />
+      <Server
+        placement="belowHeader"
+        translate={translate}
+        initialChain={walletChainName}
+        networkLocked={networkLocked}
+        networkNote={
+          forDraft && draft.keyChain.kind === 'key'
+            ? (translate('server.from-key') as string)
+            : undefined
+        }
+        server={server}
+        selectServer={selectServer}
+        status={status}
+        blockHeight={blockHeight}
+        busy={busy}
+        online={online}
+        onAuto={chooseAutomatic}
+        onSaveCustom={(chain, uri) =>
+          apply(remoteServer(uri, chain), SelectServerEnum.custom)
+        }
+        onOffline={(on, chain) =>
+          on
+            ? apply(offlineServer(walletChainName), selectServer)
+            : chooseAutomatic(
+                chain === ChainNameEnum.regtestChainName
+                  ? ChainNameEnum.mainChainName
+                  : chain,
+              )
+        }
+        onBack={close}
+        backGuard={backGuard}
+        onGuard={setGuarded}
+      />
+    </View>
   );
 };
 

@@ -21,7 +21,6 @@ export const Route = {
   OpenError: 'OpenError',
   WalletOpenError: 'WalletOpenError',
   Server: 'Server',
-  ServerList: 'ServerList',
 
   // Drawer no params
   Home: 'Home',

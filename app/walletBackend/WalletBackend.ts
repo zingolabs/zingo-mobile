@@ -22,7 +22,10 @@ export default class WalletBackend {
     this.config = config;
     this.dataService = new DataService(config);
     this.syncCoordinator = new SyncCoordinator(config, this.dataService);
-    this.mixnetCoordinator = new MixnetCoordinator(config.onMixnetViewChanged);
+    this.mixnetCoordinator = new MixnetCoordinator(
+      config.onMixnetViewChanged,
+      config.onIndexerChanged,
+    );
     this.transactionService = new TransactionService(
       config,
       this.syncCoordinator,

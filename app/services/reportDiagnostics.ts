@@ -3,17 +3,12 @@ import DeviceInfo from 'react-native-device-info';
 import Url from 'url-parse';
 import { defaultTo, isBoolean, sortedLastIndex, sumBy } from 'lodash';
 
-import {
-  ChainNameEnum,
-  SelectServerEnum,
-  ServerType,
-  TranslateType,
-} from '@app/AppState';
-import { serverUris } from '@app/uris';
+import { ChainNameEnum, SelectServerEnum, ServerType } from '@app/AppState';
+import { isAutomaticServer } from '@app/uris/automaticServers';
 import { RPCSyncStatusType } from '@app/walletBackend/types/RPCSyncStatusType';
 import { RPCSyncScanRangePriorityStatusEnum } from '@app/walletBackend/enums/RPCSyncScanRangePriorityStatusEnum';
 import { MixnetView } from '@app/walletBackend/transforms/mixnetView';
-import { ServerHealthView } from '@app/services/serverHealthMonitor';
+import { IndexerReport } from '@app/walletBackend/transforms/indexerLink';
 import { priceFetcherStore } from '@ui/widgets/priceFetcherStore';
 
 export type Served =
@@ -29,12 +24,10 @@ export type Session =
       sync: RPCSyncStatusType;
       lastError: string;
       mixnetView: MixnetView;
-      serverHealth: ServerHealthView;
+      indexer: IndexerReport;
     };
 
 export type ReportState = { served: Served; session: Session };
-
-type Translate = (key: string) => TranslateType;
 
 type Named =
   | { kind: 'unknown' }
@@ -80,7 +73,7 @@ export const memoryBucket: (bytes: number) => string = bucket(
   ['unknown', '< 256 MB', '256-512 MB', '> 512 MB'],
 );
 
-export const named = (served: Served, translate: Translate): Named => {
+export const named = (served: Served): Named => {
   if (served.kind === 'unknown') {
     return served;
   }
@@ -89,22 +82,18 @@ export const named = (served: Served, translate: Translate): Named => {
     return server;
   }
   const { uri, chainName } = server;
-  const listed: boolean = serverUris(translate).some(s => s.uri === uri);
-  return mode === SelectServerEnum.custom && !listed
+  return mode === SelectServerEnum.custom && !isAutomaticServer(uri)
     ? { kind: 'hidden', uri, url: new Url(uri), chainName }
     : { kind: 'shown', uri, chainName, mode };
 };
 
-export const privateHosts = (
-  served: Served,
-  translate: Translate,
-): string[] => {
-  const name: Named = named(served, translate);
+export const privateHosts = (served: Served): string[] => {
+  const name: Named = named(served);
   return name.kind === 'hidden' ? [name.uri, name.url.hostname] : [];
 };
 
-export const serverLine = (served: Served, translate: Translate): string => {
-  const name: Named = named(served, translate);
+export const serverLine = (served: Served): string => {
+  const name: Named = named(served);
   switch (name.kind) {
     case 'unknown':
       return 'unknown';
@@ -136,20 +125,11 @@ export const syncLine = (sync: RPCSyncStatusType): string => {
   return `${percent.toFixed(1)}%, ${left} blocks left`;
 };
 
-export const healthLine = (health: ServerHealthView): string =>
-  [
-    health.level,
-    `last answer: ${health.lastLatencyMs === null ? 'none' : `${health.lastLatencyMs} ms`}`,
-    `height: ${health.height}`,
-    `last error: ${health.lastError || 'none'}`,
-  ].join(', ');
-
 export const sessionLines = ({ served, session }: ReportState): string[] => {
   if (session.kind === 'closed') {
     return ['Wallet: not open'];
   }
-  const { chain, readOnly, mixnetView, sync, lastError, serverHealth } =
-    session;
+  const { chain, readOnly, mixnetView, sync, lastError, indexer } = session;
   const match: string =
     served.kind === 'chosen'
       ? yesNo(served.server.chainName === chain)
@@ -158,7 +138,7 @@ export const sessionLines = ({ served, session }: ReportState): string[] => {
     `Wallet: ${readOnly ? 'view-only' : 'seed'}, ${chain}, matches server: ${match}`,
     `Mixnet: ${mixnetView.kind === 'transport' ? mixnetView.statusKey : 'absent'}`,
     `Sync: ${syncLine(sync)}`,
-    `Server health: ${healthLine(serverHealth)}`,
+    `Server link: ${indexer.kind === 'linked' ? indexer.link : 'none'}`,
     `Last error: ${lastError || 'none'}`,
   ];
 };
@@ -176,9 +156,7 @@ const settle = <T>(
     .then(render)
     .catch(() => fallback);
 
-export const reportDiagnostics = async (
-  translate: Translate,
-): Promise<string> => {
+export const reportDiagnostics = async (): Promise<string> => {
   const [network, power, disk, memory]: string[] = await Promise.all([
     settle(
       () => NetInfo.fetch(),
@@ -196,7 +174,7 @@ export const reportDiagnostics = async (
   return [
     '--- Diagnostics ---',
     `Time (UTC): ${new Date().toISOString()}`,
-    `Server: ${serverLine(state.served, translate)}`,
+    `Server: ${serverLine(state.served)}`,
     ...sessionLines(state),
     `Network: ${network}`,
     `Price: ${priceFetcherStore.snapshot().failed ? 'last fetch failed' : 'ok'}`,

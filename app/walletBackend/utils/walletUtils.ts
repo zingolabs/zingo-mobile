@@ -616,6 +616,19 @@ export async function probeServer(
   };
 }
 
+// One unary gRPC call to any server over the Nym client. The answer is the
+// method's response as proto3 JSON.
+export async function nymGrpcCall(
+  serverUri: string,
+  method: string,
+  requestJson: string,
+  timeoutMs: number,
+): Promise<FfiResult<string>> {
+  return callFfi(
+    RPCModule.nymGrpcCall(serverUri, method, requestJson, String(timeoutMs)),
+  );
+}
+
 // The shielding fee and shieldable amount, storing no proposal and pausing no
 // sync (#3104): for showing them whenever transparent funds confirm.
 export async function shieldPreview(): Promise<FfiResult<string>> {

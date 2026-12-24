@@ -16,14 +16,6 @@ jest.mock('@app/services/appFiles', () => ({
   }),
 }));
 
-jest.mock('@app/uris', () => ({
-  serverUris: () => [
-    { uri: 'https://mainnet.example:9067', chainName: 'main', default: true },
-    { uri: 'https://testnet.example:9067', chainName: 'test', default: true },
-    { uri: 'https://old.example:9067', chainName: 'main', obsolete: true },
-  ],
-}));
-
 jest.mock('@app/walletBackend/utils/walletStore', () => ({
   activeWalletEntry: jest.fn(async () => ({
     kind: 'wallet',
@@ -37,6 +29,7 @@ jest.mock('@app/walletBackend/utils/walletStore', () => ({
   ),
 }));
 
+import { getApplicationName } from 'react-native-device-info';
 import SettingsFileImpl from '@app/services/SettingsFileImpl';
 import {
   ChainNameEnum,
@@ -48,6 +41,7 @@ import {
 const file = (): Record<string, unknown> => JSON.parse(mockFile as string);
 
 beforeEach(() => {
+  jest.mocked(getApplicationName).mockReturnValue('Zingo Beta');
   mockFile = JSON.stringify({
     server: { uri: 'https://mainnet.example:9067', chainName: 'main' },
     selectServer: 'auto',
@@ -74,32 +68,32 @@ test('Tests that a wallet without flags reads the defaults when its meta has non
 test('Tests that a server choice lands in the meta alone when a wallet is active.', async () => {
   await SettingsFileImpl.writeServer(
     remoteServer('https://testnet.example:9067', ChainNameEnum.testChainName),
-    SelectServerEnum.list,
+    SelectServerEnum.custom,
   );
 
   expect(mockMeta.server).toEqual({
     uri: 'https://testnet.example:9067',
     chainName: 'test',
   });
-  expect(mockMeta.selectServer).toBe('list');
-  expect(file().selectServer).not.toBe('list');
+  expect(mockMeta.selectServer).toBe('custom');
+  expect(file().selectServer).not.toBe('custom');
 });
 
 test("Tests that the wallet's server wins over the file's when both exist.", async () => {
   mockMeta.server = { uri: 'https://testnet.example:9067' };
   mockMeta.chain = 'test';
-  mockMeta.selectServer = 'list';
+  mockMeta.selectServer = 'custom';
 
   const settings = await SettingsFileImpl.readSettings();
 
   expect(settings.server).toEqual(
     remoteServer('https://testnet.example:9067', ChainNameEnum.testChainName),
   );
-  expect(settings.selectServer).toBe(SelectServerEnum.list);
+  expect(settings.selectServer).toBe(SelectServerEnum.custom);
 });
 
 test.each([['list'], ['auto']])(
-  'Tests that a wallet server the list marks obsolete reads as its network default in Automatic when the wallet kept it in %s mode.',
+  'Tests that a wallet server reads as the home server of its network in Recommended when the wallet kept it in %s mode.',
   async mode => {
     mockMeta.server = { uri: 'https://old.example:9067', chainName: 'main' };
     mockMeta.selectServer = mode;
@@ -107,13 +101,13 @@ test.each([['list'], ['auto']])(
     const settings = await SettingsFileImpl.readSettings();
 
     expect(settings.server).toEqual(
-      remoteServer('https://mainnet.example:9067', ChainNameEnum.mainChainName),
+      remoteServer('https://zec.global:443', ChainNameEnum.mainChainName),
     );
     expect(settings.selectServer).toBe(SelectServerEnum.auto);
   },
 );
 
-test('Tests that an obsolete server set as custom stays when the wallet kept it.', async () => {
+test('Tests that a custom server stays in Zingo Beta when the wallet kept it.', async () => {
   mockMeta.server = { uri: 'https://old.example:9067', chainName: 'main' };
   mockMeta.selectServer = 'custom';
 

@@ -53,7 +53,8 @@ function statusLine(status: MixnetStatusReport, millis: number): string {
     return `- status probe: FAILED in ${millis} ms — ${failureCause(status.failure)}`;
   }
   const detail = status.detail === null ? '' : `, "${status.detail}"`;
-  const indexer = status.indexer === null ? '' : `, indexer ${status.indexer}`;
+  const indexer =
+    status.indexer.kind === 'linked' ? `, indexer ${status.indexer.label}` : '';
   return `- status probe: ok in ${millis} ms — indicator ${status.indicator}${detail}${indexer}`;
 }
 
@@ -108,8 +109,8 @@ function statusRows(
   if (status.detail !== null) {
     rows.push({ label: 'Detail', value: status.detail });
   }
-  if (status.indexer !== null) {
-    rows.push({ label: 'Indexer', value: status.indexer });
+  if (status.indexer.kind === 'linked') {
+    rows.push({ label: 'Indexer', value: status.indexer.label });
   }
   return rows;
 }

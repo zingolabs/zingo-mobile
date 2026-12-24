@@ -1,4 +1,5 @@
 /* eslint-disable react-native/no-inline-styles */
+import { isBetaApp } from '@app/utils/ZingoAppData';
 import React, { useCallback, useContext, useState } from 'react';
 import { View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -91,7 +92,7 @@ const RestoreWallet: React.FC<RestoreWalletProps> = ({ navigation }) => {
           }}
           title={t('add.restore-title')}
           goLabel={t('add.restore-go')}
-          right={<DraftServerAction />}
+          right={isBetaApp() ? <DraftServerAction /> : undefined}
           onKeyNetwork={onKeyNetwork}
           extra={
             <NameField
