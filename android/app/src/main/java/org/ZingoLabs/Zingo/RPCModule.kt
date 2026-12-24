@@ -23,6 +23,15 @@ class RPCModule internal constructor(private val reactContext: ReactApplicationC
         return "RPCModule"
     }
 
+    /** Reports every default-network change to zingolib while the module lives. */
+    private val networkReporter: NetworkChangeReporter? =
+        reactContext?.let { NetworkChangeReporter(it).also(NetworkChangeReporter::start) }
+
+    override fun invalidate() {
+        networkReporter?.stop()
+        super.invalidate()
+    }
+
     private val filesDir: File get() = applicationContext.filesDir
 
     // The keyset is one per app; the file *name* is the AAD, so a file with
