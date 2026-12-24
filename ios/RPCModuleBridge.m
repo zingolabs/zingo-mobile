@@ -91,6 +91,13 @@ RCT_EXTERN_METHOD(probeServerInfo:
     (NSString)serveruri
                   resolve:(RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(nymGrpcCall:
+    (NSString)serveruri
+                  method:(NSString)method
+                  requestjson:(NSString)requestjson
+                  timeoutms:(NSString)timeoutms
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(getLatestBlockWalletInfo:
     (RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
