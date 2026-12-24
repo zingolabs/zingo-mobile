@@ -15,16 +15,18 @@ type RemoteServer = Extract<ServerType, { kind: 'remote' }>;
 // The bound on one tip request when timing a server.
 export const PROBE_TIMEOUT_MS = 15 * 1000;
 
+// The bound on one tip request when measuring the servers the health sheet offers.
+export const CANDIDATE_TIMEOUT_MS = 5 * 1000;
+
 // Times one tip request; a server that does not answer in time has no latency.
 export const probeUri = async (
   uri: string,
+  timeoutMs: number = PROBE_TIMEOUT_MS,
 ): Promise<{ latency: number | null; height: string }> => {
   const start = Date.now();
   const resp = await Promise.race([
     getLatestBlockServerInfo(uri),
-    new Promise<null>(resolve =>
-      setTimeout(() => resolve(null), PROBE_TIMEOUT_MS),
-    ),
+    new Promise<null>(resolve => setTimeout(() => resolve(null), timeoutMs)),
   ]);
   if (!resp || !resp.ok || !resp.value) {
     return { latency: null, height: '' };
@@ -32,7 +34,7 @@ export const probeUri = async (
   return { latency: Date.now() - start, height: resp.value };
 };
 
-// The recommended (Zaino) servers of a chain, from the static list.
+// The recommended (zingod) servers of a chain, from the static list.
 export const recommendedServers = (
   translate: Translate,
   chain: ChainNameEnum,
@@ -75,8 +77,7 @@ export const keepListedServer = async (
   return (await probeUri(server.uri)).latency !== null;
 };
 
-// The servers under Other servers: the live registry or, when it gives
-// nothing, the static list; recommended servers are on the main screen.
+/** The servers under Other servers: the live registry in its order, then the static servers it lacks, without the recommended ones. */
 export const otherServersFor = async (
   translate: Translate,
   chain: ChainNameEnum,
@@ -91,11 +92,10 @@ export const otherServersFor = async (
         region: regions.get(s.uri) ?? '',
       }))
     : [];
-  const list =
-    live.length > 0
-      ? live
-      : known.filter(s => s.chainName === chain && !s.obsolete);
-  return list.filter(s => !recommended.has(s.uri));
+  const listed = known.filter(s => s.chainName === chain && !s.obsolete);
+  return uniqBy([...live, ...listed], s => s.uri).filter(
+    s => !recommended.has(s.uri),
+  );
 };
 
 export type MeasuredServer = {
@@ -107,19 +107,23 @@ export type MeasuredServer = {
 
 /**
  * The server the health sheet offers instead of `current`: the default when
- * it answers up to date, else the fastest one that does. The tip is the
- * highest block any of them, or `tip`, gave.
+ * it answers up to date, else the fastest one that does, never one of
+ * `avoided`. The tip is the highest block any of them, or `tip`, gave.
  */
 export const healthyCandidate = (
   measured: MeasuredServer[],
   current: string,
   defaultUri: string | null,
   tip: number,
+  avoided: string[] = [],
 ): MeasuredServer | null => {
   const reference = Math.max(tip, ...measured.map(m => m.height));
   const fit = measured.filter(
     m =>
-      m.uri !== current && m.latency !== null && upToDate(m.height, reference),
+      m.uri !== current &&
+      !avoided.includes(m.uri) &&
+      m.latency !== null &&
+      upToDate(m.height, reference),
   );
   return (
     fit.find(m => m.uri === defaultUri) ??
@@ -147,7 +151,7 @@ export const measureServers = async (
   );
   return Promise.all(
     pool.map(async s => {
-      const probe = await probeUri(s.uri);
+      const probe = await probeUri(s.uri, CANDIDATE_TIMEOUT_MS);
       return {
         uri: s.uri,
         chainName: s.chainName,

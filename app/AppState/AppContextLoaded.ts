@@ -263,4 +263,6 @@ export default interface AppContextLoaded {
   switchServerFromHealth: (server: ServerType) => Promise<boolean>;
   returnToDefaultServer: () => Promise<void>;
   stayOnServer: () => void;
+  /** The servers the health sheet moved this wallet away from in this session. */
+  avoidedServers: string[];
 }

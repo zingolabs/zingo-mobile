@@ -40,8 +40,8 @@ const entry = (
 });
 
 const recommended = [
-  entry('https://sa.zaino.example:443', ChainNameEnum.mainChainName, true),
-  entry('https://na.zaino.example:443', ChainNameEnum.mainChainName, true),
+  entry('https://sa.zingod.example:443', ChainNameEnum.mainChainName, true),
+  entry('https://na.zingod.example:443', ChainNameEnum.mainChainName, true),
 ];
 const others = [
   entry('https://zec.rocks:443', ChainNameEnum.mainChainName),
@@ -67,7 +67,7 @@ const mount = (
     <Server
       translate={translate}
       server={remoteServer(
-        'https://sa.zaino.example:443',
+        'https://sa.zingod.example:443',
         ChainNameEnum.mainChainName,
       )}
       selectServer={SelectServerEnum.auto}
@@ -77,8 +77,8 @@ const mount = (
       online={true}
       recommended={recommended}
       latencies={{
-        'https://sa.zaino.example:443': 38,
-        'https://na.zaino.example:443': null,
+        'https://sa.zingod.example:443': 38,
+        'https://na.zingod.example:443': null,
       }}
       {...h}
       {...props}
@@ -110,8 +110,8 @@ beforeEach(() => probe.mockReset());
 test('Tests that Automatic and the recommended servers are on the main screen and Other servers drills in', () => {
   const h = handlers();
   mount({}, h);
-  expect(screen.getByText('Fastest right now: sa.zaino.example')).toBeTruthy();
-  expect(screen.getByTestId('server.pick.na.zaino.example')).toBeOnTheScreen();
+  expect(screen.getByText('Fastest right now: sa.zingod.example')).toBeTruthy();
+  expect(screen.getByTestId('server.pick.na.zingod.example')).toBeOnTheScreen();
   fireEvent.press(screen.getByTestId('server.other'));
   expect(h.onOther).toHaveBeenCalledWith(ChainNameEnum.mainChainName);
   expect(h.onProbe).toHaveBeenLastCalledWith(ChainNameEnum.mainChainName);
@@ -120,7 +120,7 @@ test('Tests that Automatic and the recommended servers are on the main screen an
 test('Tests that a recommended server that did not answer shakes instead of being picked', () => {
   const h = handlers();
   mount({}, h);
-  fireEvent.press(screen.getByTestId('server.pick.na.zaino.example'));
+  fireEvent.press(screen.getByTestId('server.pick.na.zingod.example'));
   expect(h.onUnreachable).toHaveBeenCalledTimes(1);
   expect(h.onPick).not.toHaveBeenCalled();
 });
@@ -130,13 +130,13 @@ test('Tests that a recommended server that answered is picked', () => {
   mount(
     {
       latencies: {
-        'https://sa.zaino.example:443': 38,
-        'https://na.zaino.example:443': 96,
+        'https://sa.zingod.example:443': 38,
+        'https://na.zingod.example:443': 96,
       },
     },
     h,
   );
-  fireEvent.press(screen.getByTestId('server.pick.na.zaino.example'));
+  fireEvent.press(screen.getByTestId('server.pick.na.zingod.example'));
   expect(h.onPick).toHaveBeenCalledWith(recommended[1]);
 });
 
@@ -267,7 +267,7 @@ test('Tests that leaving with an unsaved address asks first, and Don’t Save le
   );
   expect(
     screen.getByText(
-      'You haven’t saved node.myhome.net. Saving tests it first. If you leave now, Zingo keeps using sa.zaino.example (automatic).',
+      'You haven’t saved node.myhome.net. Saving tests it first. If you leave now, Zingo keeps using sa.zingod.example (automatic).',
     ),
   ).toBeTruthy();
   fireEvent.press(screen.getByTestId('server.unsaved.discard'));
@@ -356,4 +356,52 @@ test('Tests that a server more than five blocks behind the others is marked behi
   expect(
     screen.getByTestId('serverlist.pick.na.zec.rocks:443.behind'),
   ).toHaveTextContent('Behind (-696,498 blocks)');
+});
+
+const three = [
+  entry('https://zec.rocks:443', ChainNameEnum.mainChainName),
+  entry('https://na.zec.rocks:443', ChainNameEnum.mainChainName),
+  entry('https://eu.zec.rocks:443', ChainNameEnum.mainChainName),
+];
+
+const listWith = (latencies: Record<string, number | null>) =>
+  render(
+    <ServerList
+      translate={translate}
+      servers={three}
+      latencies={latencies}
+      selectedUri={null}
+      loading={false}
+      busy={false}
+      onPick={jest.fn()}
+      onUnreachable={jest.fn()}
+      onBack={jest.fn()}
+    />,
+  );
+
+const rowOrder = () =>
+  screen
+    .getAllByTestId(/^serverlist\.pick\.[^ ]*:443$/)
+    .map(row => row.props.testID.replace('serverlist.pick.', ''));
+
+test('Tests that Other servers keeps the registry order while a server is still being timed', () => {
+  listWith({ 'https://zec.rocks:443': 300, 'https://na.zec.rocks:443': 40 });
+  expect(rowOrder()).toEqual([
+    'zec.rocks:443',
+    'na.zec.rocks:443',
+    'eu.zec.rocks:443',
+  ]);
+});
+
+test('Tests that Other servers lists the quickest first and the silent ones last once every server is timed', () => {
+  listWith({
+    'https://zec.rocks:443': null,
+    'https://na.zec.rocks:443': 300,
+    'https://eu.zec.rocks:443': 40,
+  });
+  expect(rowOrder()).toEqual([
+    'eu.zec.rocks:443',
+    'na.zec.rocks:443',
+    'zec.rocks:443',
+  ]);
 });

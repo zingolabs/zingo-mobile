@@ -14,7 +14,7 @@ const serverUris = (
   translate: (key: string) => TranslateType | void,
 ): ServerUrisType[] => {
   return [
-    // default server, and a recommended Zaino server. It stays first: the
+    // default server, and a recommended zingod server. It stays first: the
     // apps take entry 0 as the server before any setting is read.
     {
       uri: 'https://zec.global:443',
@@ -187,12 +187,29 @@ const serverUris = (
       latency: null,
       obsolete: true,
     },
-    // testnet default (1)
+    {
+      uri: 'https://zcash.mysideoftheweb.com:19067',
+      region: '',
+      chainName: ChainNameEnum.testChainName,
+      default: false,
+      latency: null,
+      obsolete: true,
+    },
+    // testnet default, and a recommended zingod server
+    {
+      uri: 'https://testnet.zec.global:443',
+      region: translate('settings.ea') as string,
+      chainName: ChainNameEnum.testChainName,
+      default: true,
+      latency: null,
+      obsolete: false,
+      recommended: true,
+    },
     {
       uri: 'https://testnet.zec.rocks:443',
       region: '',
       chainName: ChainNameEnum.testChainName,
-      default: true,
+      default: false,
       latency: null,
       obsolete: false,
     },

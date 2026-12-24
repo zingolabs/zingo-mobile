@@ -57,3 +57,18 @@ test('Tests that nothing is offered when no other server answers up to date', ()
     ),
   ).toBeNull();
 });
+
+test('Tests that a server the health sheet moved away from in this session is never offered. Ours included.', () => {
+  const pick = healthyCandidate(
+    [
+      at(ZEC_GLOBAL, 50, 1000),
+      at('https://left:443', 60, 1000),
+      at('https://next:443', 300, 1000),
+    ],
+    'https://current:443',
+    ZEC_GLOBAL,
+    0,
+    [ZEC_GLOBAL, 'https://left:443'],
+  );
+  expect(pick?.uri).toBe('https://next:443');
+});

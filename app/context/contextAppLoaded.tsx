@@ -123,6 +123,7 @@ export const defaultAppContextLoaded: AppContextLoaded = {
   reportServerProbe: () => {},
   switchServerFromHealth: async () => false,
   returnToDefaultServer: async () => {},
+  avoidedServers: [],
   stayOnServer: () => {},
 };
 

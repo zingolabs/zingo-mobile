@@ -76,6 +76,7 @@ const ServerHealthSheet: React.FC = () => {
     zingolibVersion,
     addLastSnackbar,
     switchServerFromHealth,
+    avoidedServers,
   } = useContext(ContextAppLoaded);
   const t = (key: string) => translate(key) as string;
   const [offer, setOffer] = useState<Offer>({ kind: 'measuring' });
@@ -99,6 +100,7 @@ const ServerHealthSheet: React.FC = () => {
       serverHealth.uri,
       defaultServer(translate, walletChainName)?.uri ?? null,
       serverHealth.height,
+      avoidedServers,
     );
     setOffer(pick ? { kind: 'server', server: pick } : { kind: 'none' });
   }, [
@@ -107,6 +109,7 @@ const ServerHealthSheet: React.FC = () => {
     netInfo.isConnected,
     serverHealth.uri,
     serverHealth.height,
+    avoidedServers,
   ]);
 
   useEffect(
