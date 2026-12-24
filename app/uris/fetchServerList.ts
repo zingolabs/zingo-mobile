@@ -106,7 +106,7 @@ const loadServers = (chain: HoshChain): Promise<HoshServer[]> => {
  *
  * - Tor (`.onion`) hosts are dropped — this wallet does not route over Tor.
  * - Only `online` servers are kept.
- * - Servers below a 95% 30-day uptime are dropped, and a missing uptime counts for none.
+ * - Servers below a 95% 30-day uptime are dropped, and one with no uptime is kept.
  * - Ranked best-first by ping, ties broken by uptime.
  *
  * A list fetched in the last 6 hours serves from storage. Past that the
