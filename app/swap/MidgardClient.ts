@@ -35,7 +35,7 @@ const MIDGARD_HOSTS: Partial<Record<SwapKitProviderEnum, string>> = {
     'https://gateway.liquify.com/chain/thorchain_midgard',
 };
 
-const MIDGARD_TIMEOUT_MS = 30_000;
+const MIDGARD_TIMEOUT_MS = 60_000;
 /**
  * Cap on actions to scan per request. The action we care about is always
  * within the most recent few (we query immediately after commit and Midgard

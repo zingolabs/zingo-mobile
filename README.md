@@ -92,14 +92,14 @@ zingodisclosure@proton.me
 - Sending fails closed: a payment goes out over the mixnet or not at all
 - What travels the mixnet, and what does not:
 
-  | Over the mixnet                                                                 | Not over the mixnet (direct connection)                                                                            |
-  | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-  | Every payment: sends, shielding, the Ironwood migration and swap deposits       | Wallet sync with the `lightwalletd` server (a system VPN such as NymVPN can cover it)                              |
-  | The ZEC price in USD (zingolib) and in any other currency (CoinGecko, Coinbase) | Server checks: the latency and tip of each server, the server health and the custom server test                    |
-  | Midgard and Mayanode, for Maya and THORChain swaps                              | SwapKit: quotes, orders and tracking (its key travels in a header, which zingolib cannot send over the mixnet yet) |
-  | Zcash Names lookups                                                             | Explorer links, which open in the browser                                                                          |
-  | Token logos in the swap picker                                                  |                                                                                                                    |
-  | The server list from hosh.zec.rocks, once a wallet is open                      |                                                                                                                    |
+  | Over the mixnet                                                                 | Not over the mixnet (direct connection)                                                                                           |
+  | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+  | Every payment: sends, shielding, the Ironwood migration and swap deposits       | Wallet sync with the `lightwalletd` server (a system VPN such as NymVPN can cover it)                                             |
+  | The ZEC price in USD (zingolib) and in any other currency (CoinGecko, Coinbase) | Server checks: the latency and tip of each server, the server health and the custom server test                                   |
+  | Midgard and Mayanode, for Maya and THORChain swaps                              | SwapKit: quotes, orders and tracking (its key travels in a header, which zingolib cannot send over the mixnet yet, zingolib#3481) |
+  | Zcash Names lookups                                                             | Explorer links, which open in the browser                                                                                         |
+  | Token logos in the swap picker                                                  |                                                                                                                                   |
+  | The server list from hosh.zec.rocks, once a wallet is open                      |                                                                                                                                   |
 
 - A request that needs the mixnet waits for it and never falls back to a direct connection: while the
   mixnet starts or reconnects, the price is missing, token logos show their letters and Zcash Names
@@ -172,7 +172,7 @@ zingodisclosure@proton.me
   to the recipient during the lookup opens no review, and a notice asks for the next press. A typed,
   pasted or scanned address is paid as it is, and the review says when a contact saved from a name
   holds it. A ZNS name proves nothing about the address behind it. Answers are kept for five
-  minutes, a lookup goes over the mixnet and waits at most 30 s, and a lookup that fails says so apart
+  minutes, a lookup goes over the mixnet and waits at most 45 s, and a lookup that fails says so apart
   from a name nobody holds
 
 **Settings**

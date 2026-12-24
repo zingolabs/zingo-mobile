@@ -7,7 +7,7 @@ import { NYM_MAX_BODY, nymGet } from '@app/walletBackend/utils/nymRequest';
 // truth for the "auto" and "list" server-selection modes, falling back to the
 // static `serverUris` list whenever the registry gives nothing.
 const HOSH_URL = 'https://hosh.zec.rocks/api/v0/zec.json';
-const FETCH_TIMEOUT_MS = 30_000;
+const FETCH_TIMEOUT_MS = 45_000;
 
 type HoshAnswer = { kind: 'answered'; body: string } | { kind: 'unanswered' };
 

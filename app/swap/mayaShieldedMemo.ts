@@ -20,7 +20,7 @@ export type ShieldedMemoTarget = {
 
 const MAYANODE_INBOUND_URL =
   'https://mayanode.mayachain.info/mayachain/inbound_addresses';
-const MAYANODE_TIMEOUT_MS = 30 * 1000;
+const MAYANODE_TIMEOUT_MS = 60 * 1000;
 
 /** An Orchard memo holds 512 bytes. */
 export const SHIELDED_MEMO_MAX_BYTES = 512;

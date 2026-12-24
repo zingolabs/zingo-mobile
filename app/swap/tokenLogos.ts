@@ -5,8 +5,8 @@ import { nymGet } from '@app/walletBackend/utils/nymRequest';
 export type LogoState =
   { kind: 'ready'; uri: string } | { kind: 'loading' } | { kind: 'failed' };
 
-const LOGO_TIMEOUT_MS = 60_000;
-const LOGO_MAX_BODY = 512 * 1024;
+const LOGO_TIMEOUT_MS = 45_000;
+const LOGO_MAX_BODY = 256 * 1024;
 /** The picker lists hundreds of tokens: a few downloads at a time keep the mixnet free for the wallet. */
 const MAX_PARALLEL = 3;
 

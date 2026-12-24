@@ -16,7 +16,7 @@ export type SwapHttpResponse = {
 /**
  * Hosts reached straight from the device. SwapKit needs its `x-api-key`
  * header and answers its quota with `Retry-After`, and zingolib's requests
- * over Nym carry no headers either way.
+ * over Nym carry no headers either way (zingolib#3481).
  */
 const DIRECT_HOSTS: ReadonlySet<string> = new Set(['api.swapkit.dev']);
 

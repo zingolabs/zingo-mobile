@@ -12,8 +12,8 @@ import { znsName } from './znsName';
 // the SDK's fetch cannot be routed.
 
 /** A request over Nym takes tens of seconds on a slow link. */
-const RESOLVE_TIMEOUT_MS = 30_000;
-const HISTORY_TIMEOUT_MS = 60_000;
+const RESOLVE_TIMEOUT_MS = 45_000;
+const HISTORY_TIMEOUT_MS = 90_000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 /** A registry action on a name. */
