@@ -38,6 +38,10 @@ const err = (
 
 const zecDecimal = /^\d+(\.\d{1,8})?$/;
 
+const KNOWN_FIELDS: ReadonlySet<string> = new Set(
+  Object.values(ZcashUriFieldEnum),
+);
+
 const parseZcashURI = async (
   uri: string,
   server: ServerType,
@@ -79,6 +83,15 @@ const parseZcashURI = async (
 
     if (typeof value !== 'string') {
       return err('uris.notvalidvalue', q);
+    }
+
+    // ZIP 321: a parameter this parser does not know is skipped, unless its
+    // `req-` prefix says the payment depends on it.
+    if (!KNOWN_FIELDS.has(qName.toLowerCase())) {
+      if (qName.toLowerCase().startsWith('req-')) {
+        return err('uris.noparameter', qName);
+      }
+      continue;
     }
 
     const qIdx = parseInt(qIdxS, 10) || 0;
@@ -156,8 +169,6 @@ const parseZcashURI = async (
         }
         target.amount = a;
         break;
-      default:
-        return err('uris.noparameter', qName);
     }
   }
 

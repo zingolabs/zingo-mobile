@@ -60,7 +60,8 @@ zingodisclosure@proton.me
 - Any amount can be typed in the chosen fiat currency instead of ZEC (mainnet); what is sent is always
   ZEC, and Available follows the unit being typed
 - Scan a QR into the recipient field
-- `zcash:` payment links open the app (ZIP-321, first recipient)
+- `zcash:` payment links open the app and fill Send, as payment QR codes do (ZIP-321, first recipient).
+  Unknown parameters are skipped, and a `req-` parameter the app does not know refuses the link
 - Send progress in steps (build, mixnet, mempool, confirmations), with what to do when one fails. A
   failed send is never sent again on its own
 - History with filters (received, sent, shielded, failed, memos, swaps), and Messages for transfers
