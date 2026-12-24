@@ -9,6 +9,8 @@ const LOGO_TIMEOUT_MS = 45_000;
 const LOGO_MAX_BODY = 256 * 1024;
 /** The picker lists hundreds of tokens: a few downloads at a time keep the mixnet free for the wallet. */
 const MAX_PARALLEL = 3;
+/** What the kept logos may weigh together, as zingo-pc #553 caps it: the oldest go first. */
+const CACHE_MAX_BYTES = 16 * 1024 * 1024;
 
 const SIGNATURES: ReadonlyArray<{
   mime: string;
@@ -46,15 +48,34 @@ const states: Map<string, LogoState> = new Map();
 const listeners: Map<string, Set<() => void>> = new Map();
 const queue: string[] = [];
 let running = 0;
+let cachedBytes = 0;
+
+const weightOf = (state: LogoState | undefined): number =>
+  state?.kind === 'ready' ? state.uri.length : 0;
+
+/** Drops the oldest settled logos until the kept ones fit the cap. */
+const evict = () => {
+  for (const [url, state] of states) {
+    if (cachedBytes <= CACHE_MAX_BYTES) {
+      return;
+    }
+    if (state.kind !== 'loading') {
+      states.delete(url);
+      cachedBytes -= weightOf(state);
+    }
+  }
+};
 
 /** A settled logo, and whether it is kept: a request Nym did not carry is asked again on the next mount. */
 type Outcome = { state: LogoState; keep: boolean };
 
 const settle = (url: string, { state, keep }: Outcome) => {
+  cachedBytes -= weightOf(states.get(url));
+  states.delete(url);
   if (keep) {
     states.set(url, state);
-  } else {
-    states.delete(url);
+    cachedBytes += weightOf(state);
+    evict();
   }
   listeners.get(url)?.forEach(listener => listener());
 };
@@ -127,4 +148,5 @@ export function clearLogos(): void {
   listeners.clear();
   queue.length = 0;
   running = 0;
+  cachedBytes = 0;
 }

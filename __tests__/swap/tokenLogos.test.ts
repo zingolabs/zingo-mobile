@@ -79,3 +79,19 @@ test('Tests that no more than three logos download at once when many are asked',
   );
   expect(nymHttpGet).toHaveBeenCalledTimes(3);
 });
+
+test('Tests that the oldest logos are dropped when the kept ones pass 16 MiB', async () => {
+  const big = Buffer.concat([PNG, Buffer.alloc(250 * 1024)]);
+  nymHttpGet.mockResolvedValue(answer(200, big));
+  const urls = Array.from(
+    { length: 60 },
+    (_, i) => `https://cdn.example/${i}.png`,
+  );
+  for (const url of urls) {
+    const done = settled(url);
+    logoState(url);
+    await done;
+  }
+  expect(settledLogo(urls[0])).toEqual({ kind: 'failed' });
+  expect(settledLogo(urls[59]).kind).toBe('ready');
+});
