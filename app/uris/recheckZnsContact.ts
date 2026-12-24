@@ -13,7 +13,8 @@ import {
 } from './resolveZnsName';
 import { isSameZnsAlias } from './znsName';
 
-const RECHECK_TIMEOUT_MS = 8000;
+/** As long as one ZNS resolution over Nym may take. */
+const RECHECK_TIMEOUT_MS = 45_000;
 
 /** What the lookup right before a payment found for its recipient. */
 export type ZnsCheck =
@@ -54,7 +55,7 @@ export const znsContactFor = (
   );
 
 /**
- * Resolves again, past the cache and within 8 s, the name a payment to `to` was reached by, and compares it with the address saved from it or typed.
+ * Resolves again, past the cache and within 45 s, the name a payment to `to` was reached by, and compares it with the address saved from it or typed.
  */
 export const recheckZnsContact = async (
   to: string,
