@@ -109,6 +109,27 @@ RCT_EXTERN_METHOD(networkStatusInfo:
 RCT_EXTERN_METHOD(osReportedChange:
     (RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(nymHttpGet:
+    (NSString)url
+                  timeoutMs:(NSString)timeoutMs
+                  maxBody:(NSString)maxBody
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(nymHttpPost:
+    (NSString)url
+                  body:(NSString)body
+                  contentType:(NSString)contentType
+                  timeoutMs:(NSString)timeoutMs
+                  maxBody:(NSString)maxBody
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
+RCT_EXTERN_METHOD(nymGrpcCall:
+    (NSString)serverUri
+                  method:(NSString)method
+                  requestJson:(NSString)requestJson
+                  timeoutMs:(NSString)timeoutMs
+                  resolve:(RCTPromiseResolveBlock)resolve
+                  reject:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(pollSyncInfo:
     (RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)

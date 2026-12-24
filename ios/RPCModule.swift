@@ -45,10 +45,30 @@ enum FfiOutcome {
     return name.prefix(1).uppercased() + name.dropFirst()
   }
 
+  /// A failed request over Nym rejects under its variant name, the same code the Android bridge gives.
+  static func classify(_ error: NymRequestError) -> (code: String, message: String) {
+    switch error {
+    case .Offline: return ("Offline", "Offline")
+    case .MixnetOff: return ("MixnetOff", "MixnetOff")
+    case .NotHttps: return ("NotHttps", "NotHttps")
+    case .InvalidRequest(let detail): return ("InvalidRequest", detail)
+    case .UnknownMethod(let method): return ("UnknownMethod", method)
+    case .Unreached(let detail): return ("Unreached", detail)
+    case .Lost(let detail): return ("Lost", detail)
+    case .BodyTooLarge(let limit): return ("BodyTooLarge", "\(limit)")
+    case .Deadline(let afterMs): return ("Deadline", "\(afterMs)")
+    case .GrpcStatus(let code, let detail): return ("GrpcStatus", "\(code) \(detail)")
+    case .Internal(let detail): return ("Internal", detail)
+    }
+  }
+
   static func of(_ call: () throws -> String) -> FfiOutcome {
     do {
       return .resolved(try call())
     } catch let error as ZingolibError {
+      let (code, message) = FfiOutcome.classify(error)
+      return .rejected(code: code, message: message, error: error)
+    } catch let error as NymRequestError {
       let (code, message) = FfiOutcome.classify(error)
       return .rejected(code: code, message: message, error: error)
     } catch StorageError.diskFull(let message) {
@@ -1389,6 +1409,61 @@ class RPCModule: NSObject {
       }
   }
 
+  /// Resolves a GET of `url` over Nym as JSON with the status and the base64 body.
+  @objc(nymHttpGet:timeoutMs:maxBody:resolve:reject:)
+  func nymHttpGetProcess(_ url: String, timeoutMs: String, maxBody: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
+      DispatchQueue.global(qos: .userInitiated).async {
+        FfiOutcome.of {
+          let limits = try RPCModule.httpLimits(timeoutMs: timeoutMs, maxBody: maxBody)
+          return try RPCModule.nymResponseJson(nymHttpGet(url: url, limits: limits))
+        }.settle(resolve: resolve, reject: reject)
+      }
+  }
+
+  /// Resolves a POST of the UTF-8 `body` to `url` over Nym, answered like nymHttpGet.
+  @objc(nymHttpPost:body:contentType:timeoutMs:maxBody:resolve:reject:)
+  func nymHttpPostProcess(_ url: String, body: String, contentType: String, timeoutMs: String, maxBody: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
+      DispatchQueue.global(qos: .userInitiated).async {
+        FfiOutcome.of {
+          let limits = try RPCModule.httpLimits(timeoutMs: timeoutMs, maxBody: maxBody)
+          return try RPCModule.nymResponseJson(
+            nymHttpPost(url: url, body: Data(body.utf8), contentType: contentType, limits: limits)
+          )
+        }.settle(resolve: resolve, reject: reject)
+      }
+  }
+
+  /// Resolves one unary lightwallet call to `serverUri` over Nym as proto3 JSON.
+  @objc(nymGrpcCall:method:requestJson:timeoutMs:resolve:reject:)
+  func nymGrpcCallProcess(_ serverUri: String, method: String, requestJson: String, timeoutMs: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
+      DispatchQueue.global(qos: .userInitiated).async {
+        FfiOutcome.of {
+          try nymGrpcCall(
+            serverUri: serverUri,
+            method: method,
+            requestJson: requestJson,
+            timeoutMs: FfiArgs.requiredU64(timeoutMs, name: "timeoutMs")
+          )
+        }.settle(resolve: resolve, reject: reject)
+      }
+  }
+
+  private static func httpLimits(timeoutMs: String, maxBody: String) throws -> HttpLimits {
+    HttpLimits(
+      timeoutMs: try FfiArgs.requiredU64(timeoutMs, name: "timeoutMs"),
+      maxBody: try FfiArgs.requiredU64(maxBody, name: "maxBody")
+    )
+  }
+
+  private static func nymResponseJson(_ response: HttpResponse) throws -> String {
+    let object: [String: Any] = ["status": Int(response.status), "body": response.body.base64EncodedString()]
+    let data = try JSONSerialization.data(withJSONObject: object)
+    guard let text = String(data: data, encoding: .utf8) else {
+      throw ZingolibError.Failed(failure: .read, detail: "the Nym answer does not encode as JSON text")
+    }
+    return text
+  }
+
   @objc(pollSyncInfo:reject:)
   func pollSyncInfo(_ resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
       DispatchQueue.global(qos: .userInitiated).async {
@@ -1914,7 +1989,6 @@ enum NetworkStatusJson {
     case .connected: return "connected"
     case .degraded: return "degraded"
     case .slow: return "slow"
-    case .intermittent: return "intermittent"
     case .serverOverloaded: return "server_overloaded"
     case .serverOffline: return "server_offline"
     case .noConnection: return "no_connection"

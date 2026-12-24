@@ -586,6 +586,21 @@ class FfiOutcomeTests: XCTestCase {
         }
     }
 
+    func testNymRequestFailuresRejectUnderTheirVariantName() {
+        let cases: [(error: NymRequestError, code: String, message: String)] = [
+            (NymRequestError.Offline, "Offline", "Offline"),
+            (NymRequestError.Unreached(detail: "no exit"), "Unreached", "no exit"),
+            (NymRequestError.Deadline(afterMs: 1500), "Deadline", "1500"),
+        ]
+        for (failure, expectedCode, expectedMessage) in cases {
+            guard case .rejected(let code, let message, _) = FfiOutcome.of({ throw failure }) else {
+                return XCTFail("Variant \(expectedCode) must reject on a thrown error")
+            }
+            XCTAssertEqual(code, expectedCode)
+            XCTAssertEqual(message, expectedMessage)
+        }
+    }
+
     func testNonFfiErrorsRejectAsUnknown() {
         struct Boom: Error {}
         guard case .rejected(let code, let message, let error) = FfiOutcome.of({ throw Boom() }) else {
