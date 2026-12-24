@@ -1,10 +1,16 @@
+jest.mock('@app/RPCModule', () =>
+  require('../__mocks__/rpcModuleProxy').rpcModuleProxyMock(),
+);
+
 /**
  * ZNS resolution for the Send recipient field.
  *
  * The SDK itself is the auto-mock in `__mocks__/zcashname-sdk.js` (its real
  * CommonJS build cannot load under jest), so `resolveName` is steered per
- * test through the prototype.
+ * test through the prototype. `answerZnsFromMock` sends the app's JSON-RPC over
+ * Nym to that prototype.
  */
+import RPCModule from '@app/RPCModule';
 import { ZNS } from 'zcashname-sdk';
 import { ChainNameEnum } from '@app/AppState';
 import {
@@ -14,6 +20,14 @@ import {
   resolveZnsName,
   znsHistory,
 } from '@app/uris/resolveZnsName';
+
+import { answerZnsFromMock } from '../__mocks__/znsOverNym';
+
+beforeEach(() =>
+  answerZnsFromMock(
+    (RPCModule as unknown as Record<string, jest.Mock>).nymHttpPost,
+  ),
+);
 
 const UA = 'u1abcdefghijklmnopqrstuvwxyz0123456789';
 

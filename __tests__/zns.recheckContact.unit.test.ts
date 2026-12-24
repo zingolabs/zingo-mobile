@@ -11,6 +11,14 @@ import {
   recheckZnsContact,
 } from '@app/uris/recheckZnsContact';
 import { ZnsEvent, ZnsHistory } from '@app/uris/resolveZnsName';
+import RPCModule from '@app/RPCModule';
+import { answerZnsFromMock } from '../__mocks__/znsOverNym';
+
+beforeEach(() =>
+  answerZnsFromMock(
+    (RPCModule as unknown as Record<string, jest.Mock>).nymHttpPost,
+  ),
+);
 
 const MAIN = ChainNameEnum.mainChainName;
 
