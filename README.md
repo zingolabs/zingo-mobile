@@ -103,7 +103,8 @@ zingodisclosure@proton.me
 
 - A request that needs the mixnet waits for it and never falls back to a direct connection: while the
   mixnet starts or reconnects, the price is missing, token logos show their letters and Zcash Names
-  lookups fail. Before a wallet opens there is no mixnet, so the built-in server list applies
+  lookups fail. Before a wallet opens there is no mixnet, so the last list fetched over it applies
+  (kept for 6 hours, then asked again), or the built-in server list when there is none
 - Mixnet Doctor: shows the Nym client and indexer state, the reconnect attempt and its cause, and a
   journal, checks the server directly on request, and gives a redacted report to copy
 - Hide sensitive values from the header: amounts, addresses and contact names (only their first letter

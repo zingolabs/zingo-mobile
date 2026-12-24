@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { get } from 'lodash';
 import { ServerUrisType, ChainNameEnum } from '@app/AppState';
 import { NYM_MAX_BODY, nymGet } from '@app/walletBackend/utils/nymRequest';
 
@@ -8,6 +10,8 @@ import { NYM_MAX_BODY, nymGet } from '@app/walletBackend/utils/nymRequest';
 // static `serverUris` list whenever the registry gives nothing.
 const HOSH_URL = 'https://hosh.zec.rocks/api/v0/zec.json';
 const FETCH_TIMEOUT_MS = 45_000;
+/** How long a list fetched over Nym serves without asking again, as zingo-pc #553 keeps it. */
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 
 type HoshAnswer = { kind: 'answered'; body: string } | { kind: 'unanswered' };
 
@@ -32,6 +36,69 @@ type HoshServer = {
   uptime_30d?: number;
 };
 
+type HoshChain = 'main' | 'test';
+
+type CachedList = { at: number; servers: HoshServer[] };
+
+const cacheKey = (chain: HoshChain) => `@zingo/hosh_servers_${chain}_v1`;
+
+/** The list last fetched for `chain`, or none when nothing valid is stored. */
+const readCache = async (chain: HoshChain): Promise<CachedList | undefined> => {
+  try {
+    const stored: unknown = JSON.parse(
+      (await AsyncStorage.getItem(cacheKey(chain))) ?? '',
+    );
+    const at: unknown = get(stored, 'at');
+    const servers: unknown = get(stored, 'servers');
+    return typeof at === 'number' && Array.isArray(servers)
+      ? { at, servers }
+      : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** The registry's servers for `chain`, or none when it gives no list. */
+const request = async (chain: HoshChain): Promise<HoshServer[] | undefined> => {
+  const answer = await ask(`${HOSH_URL}?chain=${chain}`);
+  if (answer.kind === 'unanswered') {
+    return undefined;
+  }
+  try {
+    const servers: unknown = get(JSON.parse(answer.body), 'servers');
+    if (!Array.isArray(servers)) {
+      return undefined;
+    }
+    await AsyncStorage.setItem(
+      cacheKey(chain),
+      JSON.stringify({ at: Date.now(), servers }),
+    );
+    return servers;
+  } catch {
+    return undefined;
+  }
+};
+
+/** One request per chain at a time, so callers that ask together share one trip over Nym. */
+const inFlight: Map<HoshChain, Promise<HoshServer[]>> = new Map();
+
+/** A fresh cached list, else the registry's, else a stale cached list, else none. */
+const loadServers = (chain: HoshChain): Promise<HoshServer[]> => {
+  const pending = inFlight.get(chain);
+  if (pending) {
+    return pending;
+  }
+  const started = (async () => {
+    const cached = await readCache(chain);
+    if (cached && Date.now() - cached.at < CACHE_TTL_MS) {
+      return cached.servers;
+    }
+    return (await request(chain)) ?? cached?.servers ?? [];
+  })().finally(() => inFlight.delete(chain));
+  inFlight.set(chain, started);
+  return started;
+};
+
 /**
  * Fetch the live server list for a chain, already filtered and ranked.
  *
@@ -39,8 +106,9 @@ type HoshServer = {
  * - Only `online` servers are kept.
  * - Ranked best-first: highest 30-day uptime, ties broken by lowest ping.
  *
- * Regtest (local), a request without an answer,
- * a non-2xx response and a parse error all resolve to `[]` so the caller can
+ * A list fetched in the last 6 hours serves from storage. Past that the
+ * registry is asked again, and a stale list serves when it gives none.
+ * Regtest (local) and no list at all resolve to `[]` so the caller can
  * fall back to the static list. Never throws.
  */
 const fetchServerList = async (
@@ -50,52 +118,40 @@ const fetchServerList = async (
   if (chainName === ChainNameEnum.regtestChainName) {
     return [];
   }
-  const chain = chainName === ChainNameEnum.testChainName ? 'test' : 'main';
+  const chain: HoshChain =
+    chainName === ChainNameEnum.testChainName ? 'test' : 'main';
 
-  const url = `${HOSH_URL}?chain=${chain}`;
-  const answer = await ask(url);
-  if (answer.kind === 'unanswered') {
-    return [];
-  }
-  try {
-    const json = JSON.parse(answer.body);
-    const servers: HoshServer[] = Array.isArray(json?.servers)
-      ? json.servers
-      : [];
+  const servers = await loadServers(chain);
+  const clearnetOnline = servers.filter(s => {
+    const host = String(s?.hostname ?? '');
+    // Drop Tor (.onion) and offline servers.
+    return host.length > 0 && !host.endsWith('.onion') && s?.online === true;
+  });
 
-    const clearnetOnline = servers.filter(s => {
-      const host = String(s?.hostname ?? '');
-      // Drop Tor (.onion) and offline servers.
-      return host.length > 0 && !host.endsWith('.onion') && s?.online === true;
-    });
+  // Best first: highest uptime, tie-broken by lowest ping.
+  clearnetOnline.sort((a, b) => {
+    const ua = typeof a.uptime_30d === 'number' ? a.uptime_30d : 0;
+    const ub = typeof b.uptime_30d === 'number' ? b.uptime_30d : 0;
+    if (ub !== ua) {
+      return ub - ua;
+    }
+    const pa = typeof a.ping === 'number' ? a.ping : Number.POSITIVE_INFINITY;
+    const pb = typeof b.ping === 'number' ? b.ping : Number.POSITIVE_INFINITY;
+    return pa - pb;
+  });
 
-    // Best first: highest uptime, tie-broken by lowest ping.
-    clearnetOnline.sort((a, b) => {
-      const ua = typeof a.uptime_30d === 'number' ? a.uptime_30d : 0;
-      const ub = typeof b.uptime_30d === 'number' ? b.uptime_30d : 0;
-      if (ub !== ua) {
-        return ub - ua;
-      }
-      const pa = typeof a.ping === 'number' ? a.ping : Number.POSITIVE_INFINITY;
-      const pb = typeof b.ping === 'number' ? b.ping : Number.POSITIVE_INFINITY;
-      return pa - pb;
-    });
-
-    return clearnetOnline.map(s => {
-      const host = String(s.hostname);
-      const port = Number(s.port) || 443;
-      return {
-        uri: `https://${host}:${port}`,
-        chainName,
-        region: '',
-        default: false,
-        latency: typeof s.ping === 'number' ? Math.round(s.ping) : null,
-        obsolete: false,
-      } as ServerUrisType;
-    });
-  } catch {
-    return [];
-  }
+  return clearnetOnline.map(s => {
+    const host = String(s.hostname);
+    const port = Number(s.port) || 443;
+    return {
+      uri: `https://${host}:${port}`,
+      chainName,
+      region: '',
+      default: false,
+      latency: typeof s.ping === 'number' ? Math.round(s.ping) : null,
+      obsolete: false,
+    } as ServerUrisType;
+  });
 };
 
 export default fetchServerList;
