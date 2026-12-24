@@ -196,3 +196,17 @@ test('Tests that the verify entry opens straight on the word check when Wallet S
   expect(screen.getByTestId('seedbackup.word')).toBeTruthy();
   expect(screen.queryByTestId('seedbackup.info.primary')).toBeNull();
 });
+
+test('Tests that the word field stays opaque to touches when its text is hidden, so a tap reopens the keyboard on iOS.', async () => {
+  renderFlow(
+    jest.fn(async () => {}),
+    { kind: 'verify' },
+  );
+  await act(async () => {});
+  const { StyleSheet } = require('react-native');
+  const style = StyleSheet.flatten(
+    screen.getByTestId('seedbackup.word').props.style,
+  );
+  expect(style.opacity).toBeUndefined();
+  expect(style.color).toBe('transparent');
+});

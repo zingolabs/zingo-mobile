@@ -41,6 +41,7 @@ const SLOT_W = 20;
 const SLOT_H = 32;
 const SLOT_GAP = 6;
 const SLOT_FADE_MS = 140;
+const HIDDEN_TEXT = 'transparent';
 
 /** Picks `n` distinct word positions (1-based, ascending) out of `count`. */
 export const pickPositions = (
@@ -405,13 +406,16 @@ const ConfirmStep: React.FunctionComponent<{ check: WordCheck }> = ({
                 Platform.OS === 'android' ? 'visible-password' : 'default'
               }
               selectionColor="transparent"
+              // Hidden by its text colour, not by opacity: iOS sends no touch
+              // to a view under 0.01 alpha, so a transparent field could not
+              // be tapped again once the keyboard closed.
               style={{
                 position: 'absolute',
                 left: 0,
                 right: 0,
                 top: 0,
                 bottom: 0,
-                opacity: 0,
+                color: HIDDEN_TEXT,
                 fontSize: textVariants.screenTitle.fontSize,
                 textAlign: 'center',
               }}
