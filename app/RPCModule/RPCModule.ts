@@ -179,12 +179,6 @@ interface RPCModuleAPI {
     timeoutMs: string,
     maxBody: string,
   ): Promise<string>;
-  nymGrpcCall(
-    serverUri: string,
-    method: string,
-    requestJson: string,
-    timeoutMs: string,
-  ): Promise<string>;
 }
 
 /** Read with `get`, so a test that loads it before react-native is mocked gets no throw. */

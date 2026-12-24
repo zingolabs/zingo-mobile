@@ -1077,20 +1077,6 @@ class RPCModule internal constructor(private val reactContext: ReactApplicationC
         }
     }
 
-    /** Resolves one unary lightwallet call to `serverUri` over Nym as proto3 JSON. */
-    @ReactMethod
-    fun nymGrpcCall(serverUri: String, method: String, requestJson: String, timeoutMs: String, promise: Promise) {
-        FfiOutcome.settling(promise, "nym_grpc_call") {
-            uniffi.zingo.initLogging()
-            uniffi.zingo.nymGrpcCall(
-                serverUri = serverUri,
-                method = method,
-                requestJson = requestJson,
-                timeoutMs = FfiArgs.requiredU64(timeoutMs, "timeoutMs"),
-            )
-        }
-    }
-
     private fun httpLimits(timeoutMs: String, maxBody: String): uniffi.zingo.HttpLimits =
         uniffi.zingo.HttpLimits(
             timeoutMs = FfiArgs.requiredU64(timeoutMs, "timeoutMs"),

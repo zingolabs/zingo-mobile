@@ -76,15 +76,3 @@ export async function nymPost(
     ),
   );
 }
-
-/** Makes one unary lightwallet call to a server over Nym, request and answer in proto3 JSON. */
-export async function nymGrpc(
-  serverUri: string,
-  method: string,
-  requestJson: string,
-  timeoutMs: number,
-): Promise<FfiResult<string>> {
-  return callFfi(
-    RPCModule.nymGrpcCall(serverUri, method, requestJson, String(timeoutMs)),
-  );
-}

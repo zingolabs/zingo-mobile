@@ -1433,21 +1433,6 @@ class RPCModule: NSObject {
       }
   }
 
-  /// Resolves one unary lightwallet call to `serverUri` over Nym as proto3 JSON.
-  @objc(nymGrpcCall:method:requestJson:timeoutMs:resolve:reject:)
-  func nymGrpcCallProcess(_ serverUri: String, method: String, requestJson: String, timeoutMs: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
-      DispatchQueue.global(qos: .userInitiated).async {
-        FfiOutcome.of {
-          try nymGrpcCall(
-            serverUri: serverUri,
-            method: method,
-            requestJson: requestJson,
-            timeoutMs: FfiArgs.requiredU64(timeoutMs, name: "timeoutMs")
-          )
-        }.settle(resolve: resolve, reject: reject)
-      }
-  }
-
   private static func httpLimits(timeoutMs: String, maxBody: String) throws -> HttpLimits {
     HttpLimits(
       timeoutMs: try FfiArgs.requiredU64(timeoutMs, name: "timeoutMs"),

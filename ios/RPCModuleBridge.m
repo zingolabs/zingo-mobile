@@ -123,13 +123,6 @@ RCT_EXTERN_METHOD(nymHttpPost:
                   maxBody:(NSString)maxBody
                   resolve:(RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)
-RCT_EXTERN_METHOD(nymGrpcCall:
-    (NSString)serverUri
-                  method:(NSString)method
-                  requestJson:(NSString)requestJson
-                  timeoutMs:(NSString)timeoutMs
-                  resolve:(RCTPromiseResolveBlock)resolve
-                  reject:(RCTPromiseRejectBlock)reject)
 RCT_EXTERN_METHOD(pollSyncInfo:
     (RCTPromiseResolveBlock)resolve
                   reject:(RCTPromiseRejectBlock)reject)

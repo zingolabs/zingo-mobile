@@ -49,9 +49,6 @@ jest.mock('react-native', () => {
     nymHttpPost: jest.fn(() =>
       Promise.reject(Object.assign(new Error('Offline'), { code: 'Offline' })),
     ),
-    nymGrpcCall: jest.fn(() =>
-      Promise.reject(Object.assign(new Error('Offline'), { code: 'Offline' })),
-    ),
     removeTransactionProcess: jest.fn(() => '{}'),
     getSpendableBalanceWithAddressInfo: jest.fn(() => '{}'),
     getSpendableBalanceTotalInfo: jest.fn(() => '{}'),
