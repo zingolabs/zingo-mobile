@@ -38,7 +38,7 @@ const listOf = (hostname: string) =>
   answer(
     true,
     JSON.stringify({
-      servers: [{ hostname, port: 443, online: true, uptime_30d: 99 }],
+      servers: [{ hostname, port: 443, online: true, uptime_30d: 0.99 }],
     }),
   );
 
@@ -47,7 +47,7 @@ const cache = (hostname: string, ageMs: number) =>
     '@zingo/hosh_servers_main_v1',
     JSON.stringify({
       at: Date.now() - ageMs,
-      servers: [{ hostname, port: 443, online: true, uptime_30d: 99 }],
+      servers: [{ hostname, port: 443, online: true, uptime_30d: 0.99 }],
     }),
   );
 
@@ -85,32 +85,40 @@ test('Tests that callers share one request when they ask at the same time', asyn
   expect(a).toEqual(b);
 });
 
-test('Tests that the registry list is ranked by uptime when the registry answers', async () => {
+test('Tests that the registry list is ranked by ping without the flaky servers when the registry answers', async () => {
   fetchMock.mockResolvedValueOnce(
     answer(
       true,
       JSON.stringify({
         servers: [
           {
-            hostname: 'b.example',
+            hostname: 'slow.example',
             port: 443,
             online: true,
-            uptime_30d: 90,
+            uptime_30d: 0.999,
+            ping: 80,
+          },
+          {
+            hostname: 'fast.example',
+            port: 9067,
+            online: true,
+            uptime_30d: 0.96,
             ping: 20,
           },
           {
-            hostname: 'a.example',
-            port: 9067,
+            hostname: 'flaky.example',
+            port: 443,
             online: true,
-            uptime_30d: 99,
-            ping: 80,
+            uptime_30d: 0.62,
+            ping: 5,
           },
-          { hostname: 'x.onion', port: 443, online: true, uptime_30d: 100 },
+          { hostname: 'unrated.example', port: 443, online: true, ping: 50 },
+          { hostname: 'x.onion', port: 443, online: true, uptime_30d: 1 },
           {
             hostname: 'down.example',
             port: 443,
             online: false,
-            uptime_30d: 100,
+            uptime_30d: 1,
           },
         ],
       }),
@@ -121,8 +129,9 @@ test('Tests that the registry list is ranked by uptime when the registry answers
     'https://hosh.zec.rocks/api/v0/zec.json?chain=main',
   );
   expect(list.map(s => s.uri)).toEqual([
-    'https://a.example:9067',
-    'https://b.example:443',
+    'https://fast.example:9067',
+    'https://unrated.example:443',
+    'https://slow.example:443',
   ]);
 });
 

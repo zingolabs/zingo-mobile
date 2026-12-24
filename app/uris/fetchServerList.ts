@@ -12,6 +12,8 @@ const HOSH_URL = 'https://hosh.zec.rocks/api/v0/zec.json';
 const FETCH_TIMEOUT_MS = 45_000;
 /** How long a list fetched over Nym serves without asking again, as zingo-pc #553 keeps it. */
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+/** The 30-day uptime floor, a fraction, which drops the flaky outliers as zingo-pc #553 does. */
+const MIN_UPTIME = 0.95;
 
 type HoshAnswer = { kind: 'answered'; body: string } | { kind: 'unanswered' };
 
@@ -104,7 +106,8 @@ const loadServers = (chain: HoshChain): Promise<HoshServer[]> => {
  *
  * - Tor (`.onion`) hosts are dropped — this wallet does not route over Tor.
  * - Only `online` servers are kept.
- * - Ranked best-first: highest 30-day uptime, ties broken by lowest ping.
+ * - Servers below a 95% 30-day uptime are dropped, and a missing uptime counts for none.
+ * - Ranked best-first by ping, ties broken by uptime.
  *
  * A list fetched in the last 6 hours serves from storage. Past that the
  * registry is asked again, and a stale list serves when it gives none.
@@ -124,20 +127,22 @@ const fetchServerList = async (
   const servers = await loadServers(chain);
   const clearnetOnline = servers.filter(s => {
     const host = String(s?.hostname ?? '');
-    // Drop Tor (.onion) and offline servers.
-    return host.length > 0 && !host.endsWith('.onion') && s?.online === true;
+    if (host.length === 0 || host.endsWith('.onion') || s?.online !== true) {
+      return false;
+    }
+    return typeof s.uptime_30d !== 'number' || s.uptime_30d >= MIN_UPTIME;
   });
 
-  // Best first: highest uptime, tie-broken by lowest ping.
+  // Best first by ping, which is what the picker shows, tie-broken by uptime.
   clearnetOnline.sort((a, b) => {
-    const ua = typeof a.uptime_30d === 'number' ? a.uptime_30d : 0;
-    const ub = typeof b.uptime_30d === 'number' ? b.uptime_30d : 0;
-    if (ub !== ua) {
-      return ub - ua;
-    }
     const pa = typeof a.ping === 'number' ? a.ping : Number.POSITIVE_INFINITY;
     const pb = typeof b.ping === 'number' ? b.ping : Number.POSITIVE_INFINITY;
-    return pa - pb;
+    if (pa !== pb) {
+      return pa - pb;
+    }
+    const ua = typeof a.uptime_30d === 'number' ? a.uptime_30d : 0;
+    const ub = typeof b.uptime_30d === 'number' ? b.uptime_30d : 0;
+    return ub - ua;
   });
 
   return clearnetOnline.map(s => {
