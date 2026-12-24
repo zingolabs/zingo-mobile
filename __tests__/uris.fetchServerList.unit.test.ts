@@ -1,15 +1,22 @@
+jest.mock('@app/RPCModule', () =>
+  require('../__mocks__/rpcModuleProxy').rpcModuleProxyMock(),
+);
+
 import { ChainNameEnum } from '@app/AppState';
+import RPCModule from '@app/RPCModule';
 import fetchServerList from '@app/uris/fetchServerList';
 
-const fetchMock = jest.fn();
-global.fetch = fetchMock;
+const { nymHttpGet: fetchMock } = RPCModule as unknown as Record<
+  string,
+  jest.Mock
+>;
 const main = ChainNameEnum.mainChainName;
 
-const answer = (ok: boolean, body: string) => ({
-  ok,
-  text: async () => body,
-});
-
+const answer = (ok: boolean, body: string) =>
+  JSON.stringify({
+    status: ok ? 200 : 503,
+    body: Buffer.from(body).toString('base64'),
+  });
 beforeEach(() => fetchMock.mockReset());
 
 test('Tests that the registry list is ranked by uptime when the registry answers', async () => {
@@ -59,7 +66,9 @@ test('Tests that the list is empty when the registry answers an error status', a
 });
 
 test('Tests that the list is empty when the request fails', async () => {
-  fetchMock.mockRejectedValueOnce(new Error('offline'));
+  fetchMock.mockRejectedValueOnce(
+    Object.assign(new Error('Offline'), { code: 'Offline' }),
+  );
   await expect(fetchServerList(main)).resolves.toEqual([]);
 });
 

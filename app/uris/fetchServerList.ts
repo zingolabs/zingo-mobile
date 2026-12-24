@@ -1,4 +1,5 @@
 import { ServerUrisType, ChainNameEnum } from '@app/AppState';
+import { NYM_MAX_BODY, nymGet } from '@app/walletBackend/utils/nymRequest';
 
 // Live lightwalletd registry published by the community server monitor
 // (zec.rocks "hosh"). It returns, per chain, a list of servers with health
@@ -6,23 +7,21 @@ import { ServerUrisType, ChainNameEnum } from '@app/AppState';
 // truth for the "auto" and "list" server-selection modes, falling back to the
 // static `serverUris` list whenever the registry gives nothing.
 const HOSH_URL = 'https://hosh.zec.rocks/api/v0/zec.json';
-const FETCH_TIMEOUT_MS = 10_000;
+const FETCH_TIMEOUT_MS = 30_000;
 
 type HoshAnswer = { kind: 'answered'; body: string } | { kind: 'unanswered' };
 
+/** Asks the registry over Nym, which gives no answer before a wallet opens its Nym client. */
 const ask = async (url: string): Promise<HoshAnswer> => {
-  const controller = new AbortController();
-  const deadline = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-  try {
-    const response = await fetch(url, { signal: controller.signal });
-    return response.ok
-      ? { kind: 'answered', body: await response.text() }
-      : { kind: 'unanswered' };
-  } catch {
-    return { kind: 'unanswered' };
-  } finally {
-    clearTimeout(deadline);
-  }
+  const answer = await nymGet(url, {
+    timeoutMs: FETCH_TIMEOUT_MS,
+    maxBody: NYM_MAX_BODY,
+  });
+  return answer.kind === 'answered' &&
+    answer.status >= 200 &&
+    answer.status <= 299
+    ? { kind: 'answered', body: answer.body.toString('utf8') }
+    : { kind: 'unanswered' };
 };
 
 type HoshServer = {
