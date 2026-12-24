@@ -3,7 +3,6 @@ import { NetInfoStateType } from '@react-native-community/netinfo';
 import { ChainNameEnum, remoteServer } from '@app/AppState';
 import { offlineServer } from '@app/AppState/types/ServerType';
 import SyncLine from './SyncLine';
-import { INITIAL_SERVER_HEALTH_VIEW } from '@app/services/serverHealthMonitor';
 import {
   mockTranslate,
   withNavigation,
@@ -32,8 +31,7 @@ const meta: Meta<typeof SyncLine> = {
     percentage: 100,
     syncInProgress: false,
     opening: '',
-    health: INITIAL_SERVER_HEALTH_VIEW,
-    onDefaultBack: () => {},
+    health: 'ok',
   },
 };
 
@@ -71,21 +69,9 @@ export const SyncedOnZecGlobal: Story = {
 };
 
 /** The server states: only the dot takes a color, the words stay muted. */
-export const ServerSlow: Story = {
-  args: { health: { ...INITIAL_SERVER_HEALTH_VIEW, level: 'slow' } },
-};
-export const ServerDown: Story = {
-  args: { health: { ...INITIAL_SERVER_HEALTH_VIEW, level: 'down' } },
-};
-export const DefaultBack: Story = {
-  args: {
-    health: {
-      ...INITIAL_SERVER_HEALTH_VIEW,
-      defaultBack: true,
-      defaultUri: 'https://zec.global:443',
-    },
-  },
-};
+export const ServerSlow: Story = { args: { health: 'slow' } };
+export const ServerDown: Story = { args: { health: 'down' } };
+export const ServersUnreachable: Story = { args: { health: 'unreachable' } };
 
 /** At 200% text the line still holds the screen: the words are cut sooner. */
 export const ConnectingLargeText: Story = {

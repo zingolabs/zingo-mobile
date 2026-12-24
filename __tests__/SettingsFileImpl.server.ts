@@ -11,17 +11,6 @@ jest.mock('@app/services/appFiles', () => ({
   }),
 }));
 
-jest.mock('@app/uris', () => ({
-  serverUris: () => [
-    {
-      uri: 'https://mainnet.example:9067',
-      chainName: 'main',
-      default: true,
-      obsolete: false,
-    },
-  ],
-}));
-
 // One wallet is active unless a test says none is: its server lives in its meta.
 jest.mock('@app/walletBackend/utils/walletStore', () => ({
   activeWalletEntry: jest.fn(async () =>
@@ -37,6 +26,7 @@ jest.mock('@app/walletBackend/utils/walletStore', () => ({
   ),
 }));
 
+import { getApplicationName } from 'react-native-device-info';
 import SettingsFileImpl from '@app/services/SettingsFileImpl';
 import {
   ChainNameEnum,
@@ -48,6 +38,7 @@ import {
 const stored = () => JSON.parse(mockFile as string);
 
 beforeEach(() => {
+  jest.mocked(getApplicationName).mockReturnValue('Zingo Beta');
   mockFile = null;
   mockActive = true;
   mockMeta = { v: 1, id: 'w1', order: 1, createdAt: 0, name: 'Wallet 1' };
@@ -56,7 +47,7 @@ beforeEach(() => {
 test('Tests that the wallet meta stores an empty uri and the offline selection when the app writes an offline server. The native background sync reads the empty uri as offline.', async () => {
   await SettingsFileImpl.writeServer(
     offlineServer(ChainNameEnum.testChainName),
-    SelectServerEnum.list,
+    SelectServerEnum.auto,
   );
 
   expect(mockMeta.server).toEqual({ uri: '', chainName: 'test' });
@@ -78,6 +69,32 @@ test('Tests that a remote server and its mode read back unchanged when the app w
   expect(settings.server).toEqual(server);
   expect(settings.selectServer).toBe(SelectServerEnum.custom);
 });
+
+test.each([
+  [{ uri: 'https://other.example:443', chainName: 'main' }, 'custom'],
+  [{ uri: 'https://other.example:443', chainName: 'main' }, 'list'],
+  [{ uri: '', chainName: 'main' }, 'offline'],
+])(
+  'Tests that the main app reads Recommended on the network default when the wallet kept %j in %s mode.',
+  async (server, mode) => {
+    jest.mocked(getApplicationName).mockReturnValue('Zingo');
+    mockMeta.server = server;
+    mockMeta.selectServer = mode;
+
+    const settings = await SettingsFileImpl.readSettings();
+
+    expect({
+      server: settings.server,
+      selectServer: settings.selectServer,
+    }).toEqual({
+      server: remoteServer(
+        'https://zec.global:443',
+        ChainNameEnum.mainChainName,
+      ),
+      selectServer: SelectServerEnum.auto,
+    });
+  },
+);
 
 test('Tests that the server is not kept when no wallet is active. The onboarding holds its choice until the first wallet exists.', async () => {
   mockActive = false;
@@ -123,7 +140,7 @@ test('Tests that a legacy file decodes to the default remote server when it pair
   });
 
   expect((await SettingsFileImpl.readSettings()).server).toEqual(
-    remoteServer('https://mainnet.example:9067', ChainNameEnum.mainChainName),
+    remoteServer('https://zec.global:443', ChainNameEnum.mainChainName),
   );
 });
 

@@ -236,14 +236,34 @@ zingo-mobile part derives from git describe against this repo's release
 tags, and its 5-character hash is elided when the app sits exactly on its
 release tag. `_dirty` marks a part built from an uncommitted tree.
 
+## Server selection
+
+**Recommended**:
+The server mode of every wallet in Zingo, and the default in Zingo Beta. The
+wallet uses the first entry of `AUTOMATIC_SERVERS` for its network and fails
+over down that list.
+
+**Indexer link**:
+zingolib's report on the connection to the wallet's server, the `indexer`
+part of `network_status`. `server_offline` starts a failover.
+
+**Round**:
+One `GetLightdInfo` to each server of `AUTOMATIC_SERVERS` over the Nym
+client, every 5 minutes. Its tip is the second-highest height, the highest
+one that two servers confirm.
+
+**Unreachable**:
+Every server of `AUTOMATIC_SERVERS` was offline in a row. The app goes
+Offline for the session and says to check the network.
+
 ## Mixnet Mode
 
 Vocabulary for the mixnet transport surface. Type names follow zingolib's
 `mixnet/mode.rs` and `mixnet/route.rs`.
 
 **Mixnet Mode**:
-The feature: carrying the send and price surfaces over the Nym mixnet. A
-persisted user opt-in, default off and sticky.
+The feature: carrying the send and price surfaces over the Nym mixnet. It is
+always on, and the app has no switch for it.
 
 **Indicator**:
 The state Mixnet Mode reports: `off`, `bootstrapping`, `ready`, or `died`.

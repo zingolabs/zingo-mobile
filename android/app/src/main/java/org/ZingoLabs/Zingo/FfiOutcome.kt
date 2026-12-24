@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uniffi.zingo.FailureKind
 import uniffi.zingo.NodeReject
+import uniffi.zingo.NymRequestException
 import uniffi.zingo.ZingolibException
 
 /**
@@ -44,12 +45,14 @@ sealed class FfiOutcome {
     companion object {
         /**
          * The stable rejection code: the FailureKind name of a Failed error,
-         * otherwise the ZingolibException subclass name. Anything outside the
-         * typed family is "Unknown", except a full storage, "DiskFull".
+         * otherwise the ZingolibException or NymRequestException subclass
+         * name. Anything outside the typed families is "Unknown", except a
+         * full storage, "DiskFull".
          */
         fun codeOf(error: Exception): String = when (error) {
             is ZingolibException.Failed -> codeOf(error.failure)
             is ZingolibException -> error.javaClass.simpleName
+            is NymRequestException -> error.javaClass.simpleName
             is DiskFullException -> "DiskFull"
             else -> "Unknown"
         }

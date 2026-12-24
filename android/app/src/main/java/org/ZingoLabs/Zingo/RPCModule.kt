@@ -818,6 +818,20 @@ class RPCModule internal constructor(private val reactContext: ReactApplicationC
         }
     }
 
+    /** Resolves the JSON answer of one unary gRPC call to any server over the Nym client. */
+    @ReactMethod
+    fun nymGrpcCall(serveruri: String, method: String, requestjson: String, timeoutms: String, promise: Promise) {
+        FfiOutcome.settling(promise, "nym_grpc_call") {
+            uniffi.zingo.initLogging()
+            uniffi.zingo.nymGrpcCall(
+                serverUri = serveruri,
+                method = method,
+                requestJson = requestjson,
+                timeoutMs = FfiArgs.requiredU64(timeoutms, "timeoutms"),
+            )
+        }
+    }
+
     @ReactMethod
     fun getLatestBlockWalletInfo(promise: Promise) {
         FfiOutcome.settling(promise, "get_latest_block_wallet") {

@@ -30,7 +30,6 @@ import {
   ChainNameEnum,
   SelectServerEnum,
   ServerType,
-  ServerUrisType,
   TranslateType,
 } from '@app/AppState';
 import Text from '@ui/primitives/Text';
@@ -40,7 +39,6 @@ import ServerRow, {
   Placement,
   useLift,
   DoneButton,
-  Latency,
   RowCard,
   ScreenHeader,
   CARD_SIDE,
@@ -69,17 +67,10 @@ export type ServerProps = {
   // True while the host applies a choice.
   busy: boolean;
   online: boolean;
-  // The recommended (Zaino) servers of every network.
-  recommended: ServerUrisType[];
-  latencies: Record<string, number | null>;
   onAuto: (chain: ChainNameEnum) => void;
-  onPick: (server: ServerUrisType) => void;
   // Uses a custom server that passed a test; true once Zingo uses it.
   onSaveCustom: (chain: ChainNameEnum, uri: string) => Promise<boolean>;
   onOffline: (on: boolean, chain: ChainNameEnum) => void;
-  onOther: (chain: ChainNameEnum) => void;
-  onProbe: (chain: ChainNameEnum) => void;
-  onUnreachable: () => void;
   onBack: () => void;
   // Set to a guard the host calls on a system back; true when the screen
   // handled it (an unsaved custom server asks first).
@@ -218,15 +209,9 @@ const Server: React.FunctionComponent<ServerProps> = ({
   blockHeight,
   busy,
   online,
-  recommended,
-  latencies,
   onAuto,
-  onPick,
   onSaveCustom,
   onOffline,
-  onOther,
-  onProbe,
-  onUnreachable,
   onBack,
   backGuard,
   onGuard,
@@ -245,7 +230,6 @@ const Server: React.FunctionComponent<ServerProps> = ({
   // The network whose Custom row is open without being the saved choice.
   const [customOpen, setCustomOpen] = useState<ChainNameEnum | null>(null);
   const [asking, setAsking] = useState(false);
-  const [shakes, setShakes] = useState<Record<string, number>>({});
 
   const netName = (chain: ChainNameEnum) =>
     translate(
@@ -270,10 +254,6 @@ const Server: React.FunctionComponent<ServerProps> = ({
     onSave: onSaveCustom,
   });
 
-  useEffect(() => {
-    onProbe(tab);
-  }, [tab, onProbe]);
-
   const regtest = tab === ChainNameEnum.regtestChainName;
   const onTab = !offline && server.chainName === tab;
   const customSelected =
@@ -282,20 +262,6 @@ const Server: React.FunctionComponent<ServerProps> = ({
     (onTab && customOpen === null && selectServer === SelectServerEnum.custom);
   const isAuto =
     onTab && customOpen !== tab && selectServer === SelectServerEnum.auto;
-  const pickedUri =
-    onTab &&
-    customOpen !== tab &&
-    server.kind === 'remote' &&
-    selectServer === SelectServerEnum.list
-      ? server.uri
-      : null;
-  const rows = recommended.filter(s => s.chainName === tab && !s.obsolete);
-  const otherPicked = !!pickedUri && !rows.some(s => s.uri === pickedUri);
-  const fastest = rows
-    .filter(s => typeof latencies[s.uri] === 'number')
-    .sort(
-      (a, b) => (latencies[a.uri] as number) - (latencies[b.uri] as number),
-    )[0];
 
   const draft = custom.draft(tab);
   const saved = custom.savedSame(tab);
@@ -400,18 +366,6 @@ const Server: React.FunctionComponent<ServerProps> = ({
     custom.test(chain);
   };
 
-  const pickRecommended = (s: ServerUrisType) => {
-    if (latencies[s.uri] === null) {
-      setShakes(k => ({ ...k, [s.uri]: (k[s.uri] ?? 0) + 1 }));
-      onUnreachable();
-      return;
-    }
-    setCustomOpen(null);
-    if (pickedUri !== s.uri) {
-      onPick(s);
-    }
-  };
-
   /**
    * A network switch only cross-fades the lists: the cards under them take
    * their new place at once. They glide only when the Custom box opens or
@@ -475,77 +429,41 @@ const Server: React.FunctionComponent<ServerProps> = ({
       <View style={{ marginHorizontal: CARD_SIDE }}>{customBlock}</View>
     </>
   ) : (
-    <>
-      <RowCard>
-        <ServerRow
-          testID="server.auto"
-          first
-          title={t('automatic')}
-          sub={
-            fastest ? t('fastest', { host: hostOf(fastest.uri) }) : undefined
+    <RowCard>
+      <ServerRow
+        testID="server.auto"
+        first
+        title={t('automatic')}
+        selected={isAuto}
+        disabled={locked}
+        onPress={() => {
+          setCustomOpen(null);
+          if (!isAuto) {
+            onAuto(tab);
           }
-          selected={isAuto}
-          disabled={locked}
-          onPress={() => {
-            setCustomOpen(null);
-            if (!isAuto) {
-              onAuto(tab);
-            }
-          }}
-        />
-        {rows.map(s => (
-          <ServerRow
-            key={s.uri}
-            testID={`server.pick.${hostOf(s.uri)}`}
-            title={hostOf(s.uri)}
-            sub={s.region}
-            selected={pickedUri === s.uri}
-            disabled={locked}
-            shake={shakes[s.uri] ?? 0}
-            right={
-              <Latency
-                ms={latencies[s.uri]}
-                notResponding={t('not-responding')}
-              />
-            }
-            onPress={() => pickRecommended(s)}
-          />
-        ))}
-      </RowCard>
-      <Animated.View layout={glide} style={{ marginTop: 14 }}>
-        <RowCard>
-          <ServerRow
-            testID="server.other"
-            first
-            title={t('other')}
-            selected={otherPicked}
-            disabled={locked}
-            chevron
-            onPress={() => onOther(tab)}
-          />
-          <ServerRow
-            testID="server.custom"
-            title={t('custom')}
-            selected={customSelected}
-            disabled={locked}
-            onPress={() => {
-              if (!customSelected) {
-                setCustomOpen(tab);
-              }
-            }}
-          />
-          {customSelected && (
-            <Animated.View
-              entering={fadeIn()}
-              exiting={fadeOut()}
-              style={{ paddingHorizontal: space16, paddingBottom: space16 }}
-            >
-              {customBlock}
-            </Animated.View>
-          )}
-        </RowCard>
-      </Animated.View>
-    </>
+        }}
+      />
+      <ServerRow
+        testID="server.custom"
+        title={t('custom')}
+        selected={customSelected}
+        disabled={locked}
+        onPress={() => {
+          if (!customSelected) {
+            setCustomOpen(tab);
+          }
+        }}
+      />
+      {customSelected && (
+        <Animated.View
+          entering={fadeIn()}
+          exiting={fadeOut()}
+          style={{ paddingHorizontal: space16, paddingBottom: space16 }}
+        >
+          {customBlock}
+        </Animated.View>
+      )}
+    </RowCard>
   );
 
   const cardFade = useSwapFade(`${cardName}|${cardSub}`);

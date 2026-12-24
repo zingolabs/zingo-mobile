@@ -43,6 +43,7 @@ import { ChevronDown } from '@ui/primitives/Icons/Chevron';
 import { WalletIcon } from '@ui/primitives/Icons/WalletIcon';
 import { ExclamationIcon } from '@ui/primitives/Icons/ExclamationIcon';
 import { useScrollEdges } from '@ui/widgets/ScrollEdges';
+import { isBetaApp } from '@app/utils/ZingoAppData';
 
 /** The wallet that failed, named when it is one of several, with the way to another one. */
 export type FailedWallet =
@@ -300,16 +301,21 @@ const WalletError: React.FunctionComponent<WalletErrorProps> = ({
             ? 'wallets.wont-open-body'
             : 'walleterror.open-sub',
         ) as string);
-  /** A server error offers no wallet actions: the fix is another server, or a retry. */
+  /** A server error offers no wallet actions: the fix is a retry, or another server in the beta app. */
   const serverKind = kind === 'server';
-  const primaryLabel = serverKind
+  const serverAction = serverKind && isBetaApp();
+  const primaryLabel = serverAction
     ? (translate('walleterror.change-server') as string)
-    : chain
-      ? (translate('walleterror.chain-action') as string).replace(
-          '{net}',
-          netName(chain),
-        )
-      : (translate('walleterror.open') as string);
+    : serverKind
+      ? (translate(
+          busy ? 'walleterror.retrying' : 'walleterror.retry-connection',
+        ) as string)
+      : chain
+        ? (translate('walleterror.chain-action') as string).replace(
+            '{net}',
+            netName(chain),
+          )
+        : (translate('walleterror.open') as string);
 
   // Import and Create are not needed to fix a network mismatch; they wait in
   // a sheet that says they add a wallet beside this one.
@@ -394,39 +400,41 @@ const WalletError: React.FunctionComponent<WalletErrorProps> = ({
       style={{ flex: 1 }}
       onLayout={e => setRootH(e.nativeEvent.layout.height)}
     >
-      <Pressable
-        kind="icon"
-        testID="walleterror.server"
-        onPress={onServer}
-        disabled={busy}
-        hitSlop={slopFor(touchTarget)}
-        accessibilityRole="button"
-        style={{
-          position: 'absolute',
-          right: space12,
-          top: 0,
-          width: touchTarget,
-          height: touchTarget,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <DatabaseIcon color={colors.fgMuted} size={iconSizeMd} />
-        <View
+      {isBetaApp() && (
+        <Pressable
+          kind="icon"
+          testID="walleterror.server"
+          onPress={onServer}
+          disabled={busy}
+          hitSlop={slopFor(touchTarget)}
+          accessibilityRole="button"
           style={{
             position: 'absolute',
-            right: space8 - SERVER_RING,
-            bottom: space8 - SERVER_RING,
-            width: SERVER_DOT,
-            height: SERVER_DOT,
-            borderRadius: radiusPill,
-            backgroundColor: dotColor,
-            borderWidth: SERVER_RING,
-            borderColor: colors.bgCanvas,
-            boxSizing: 'content-box',
+            right: space12,
+            top: 0,
+            width: touchTarget,
+            height: touchTarget,
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
-        />
-      </Pressable>
+        >
+          <DatabaseIcon color={colors.fgMuted} size={iconSizeMd} />
+          <View
+            style={{
+              position: 'absolute',
+              right: space8 - SERVER_RING,
+              bottom: space8 - SERVER_RING,
+              width: SERVER_DOT,
+              height: SERVER_DOT,
+              borderRadius: radiusPill,
+              backgroundColor: dotColor,
+              borderWidth: SERVER_RING,
+              borderColor: colors.bgCanvas,
+              boxSizing: 'content-box',
+            }}
+          />
+        </Pressable>
+      )}
 
       <Animated.View
         testID="walleterror.icon"
@@ -657,22 +665,28 @@ const WalletError: React.FunctionComponent<WalletErrorProps> = ({
       >
         <Button
           testID={
-            serverKind
+            serverAction
               ? 'walleterror.change-server'
-              : chain
-                ? 'walleterror.chain'
-                : 'walleterror.open'
+              : serverKind
+                ? 'walleterror.retry'
+                : chain
+                  ? 'walleterror.chain'
+                  : 'walleterror.open'
           }
           variant="primary"
-          busy={busy && !serverKind}
-          disabled={busy && serverKind}
+          busy={busy && !serverAction}
+          disabled={busy && serverAction}
           title={primaryLabel}
           onPress={
-            serverKind ? onServer : chain ? () => onSwitchChain(chain) : onRetry
+            serverAction
+              ? onServer
+              : chain && !serverKind
+                ? () => onSwitchChain(chain)
+                : onRetry
           }
         />
       </View>
-      {serverKind ? (
+      {serverAction ? (
         <View
           style={{
             position: 'absolute',
@@ -697,6 +711,7 @@ const WalletError: React.FunctionComponent<WalletErrorProps> = ({
           />
         </View>
       ) : (
+        !serverKind &&
         !chain &&
         link(
           translate('walleterror.create') as string,

@@ -76,6 +76,12 @@ interface RPCModuleAPI {
   // Server / network
   getLatestBlockServerInfo(serverUri: string): Promise<string>;
   probeServerInfo(serverUri: string): Promise<string>;
+  nymGrpcCall(
+    serverUri: string,
+    method: string,
+    requestJson: string,
+    timeoutMs: string,
+  ): Promise<string>;
   getLatestBlockWalletInfo(): Promise<string>;
   changeServerProcess(serverUri: string): Promise<string>;
   infoServerInfo(): Promise<string>;

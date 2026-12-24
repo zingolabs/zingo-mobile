@@ -72,15 +72,20 @@ zingodisclosure@proton.me
 
 **Servers**
 
-- Automatic, from a list, custom (with a test that shows each step) or offline, chosen per wallet
-- Live list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), ranked by 30-day
-  uptime and then ping. When the registry cannot be reached, the built-in list is used. A server behind
-  the chain tip is marked
-- Server health in the sync line, the menu and a status sheet: slow, down, or answering without
-  syncing. The sheet offers the best other server it measured. The app never changes server on its own
-- In Automatic on another server, the default server is checked every 10 minutes, and the way back is
-  offered once it answers up to date
-- A wallet that cannot open because of its server offers Change server and Retry connection
+- Zingo uses `zec.global`, with `zero.zec.rocks` and `caution.fastz.cash` as backups. Zingo has no
+  server screen
+- Every 5 minutes the app asks the three servers for their tip over the mixnet. The tip is the
+  highest block that two of them confirm
+- The wallet moves to a backup when zingolib reports its server offline, or when its server is more
+  than 10 minutes of blocks behind the tip. It returns to `zec.global` after three checks in a row
+  find it at the tip
+- When all three servers are offline, the app goes Offline and says to check the network. Closing and
+  reopening Zingo starts on `zec.global` again
+- Zingo Beta adds a Server screen, chosen per wallet: Recommended (the behavior above), a custom
+  server with a test that shows each step, the network, and Offline
+- Server health in the sync line and the menu, from zingolib's own report of the link: slow or down
+- A wallet that cannot open because of its server offers Retry connection, and Change server in
+  Zingo Beta
 
 **Privacy**
 
@@ -92,8 +97,8 @@ zingodisclosure@proton.me
   | Over the mixnet                                                           | Not over the mixnet (direct connection)                                                         |
   | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
   | Every payment: sends, shielding, the Ironwood migration and swap deposits | Wallet sync with the `lightwalletd` server (a system VPN such as NymVPN can cover it)           |
-  | The ZEC price in USD (zingolib)                                           | Server checks: the latency and tip of each server, the server health and the custom server test |
-  |                                                                           | The ZEC price in any other currency (CoinGecko and Coinbase)                                    |
+  | The ZEC price in USD (zingolib)                                           | The tip request to the wallet's own server, and the custom server test in Zingo Beta            |
+  | The tip checks of the three Recommended servers                           | The ZEC price in any other currency (CoinGecko and Coinbase)                                    |
   |                                                                           | SwapKit: quotes, orders and tracking for every provider                                         |
   |                                                                           | Midgard and Mayanode, for Maya and THORChain swaps                                              |
   |                                                                           | Zcash Names lookups                                                                             |

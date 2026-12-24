@@ -77,7 +77,7 @@ const mixnetStatus = (
     indicator,
     detail: null,
     reconnecting,
-    indexer: null,
+    indexer: { kind: 'unlinked' },
   });
 
 export const mixnetConnecting = mixnetStatus(

@@ -37,9 +37,6 @@ import {
   ABSENT_MIXNET_VIEW,
   INITIAL_MIXNET_VIEW,
 } from '@app/walletBackend/transforms/mixnetView';
-import { INITIAL_SERVER_HEALTH_VIEW } from '@app/services/serverHealthMonitor';
-
-const translate = (k: string) => k;
 
 const chosen = (
   uri: string,
@@ -61,11 +58,10 @@ test('Tests that the report names the server, the wallet and the sync when a wal
       readOnly: true,
       lastError: '',
       mixnetView: { ...INITIAL_MIXNET_VIEW, statusKey: 'mixnet.status.ready' },
-      serverHealth: {
-        ...INITIAL_SERVER_HEALTH_VIEW,
-        level: 'slow',
-        lastLatencyMs: 2400,
-        height: 3000000,
+      indexer: {
+        kind: 'linked',
+        link: 'server_overloaded',
+        label: 'Server overloaded',
       },
       sync: {
         percentage_total_outputs_scanned: 87.25,
@@ -84,7 +80,7 @@ test('Tests that the report names the server, the wallet and the sync when a wal
       },
     },
   });
-  const out = await reportDiagnostics(translate);
+  const out = await reportDiagnostics();
   expect(out).toContain(
     `Server: https://zec.rocks:443 (${ChainNameEnum.mainChainName}, auto)`,
   );
@@ -94,9 +90,7 @@ test('Tests that the report names the server, the wallet and the sync when a wal
   expect(out).toContain('Network: wifi, internet: unknown');
   expect(out).toContain('Mixnet: mixnet.status.ready');
   expect(out).toContain('Sync: 87.3%, 100 blocks left');
-  expect(out).toContain(
-    'Server health: slow, last answer: 2400 ms, height: 3000000, last error: none',
-  );
+  expect(out).toContain('Server link: server_overloaded');
   expect(out).toContain('Last error: none');
   expect(out).toContain('Power saving: on');
   expect(out).toContain('Free disk: 1-5 GB, app memory: unknown');
@@ -107,19 +101,20 @@ test('Tests that the report describes the server without its name when a custom 
   const uri = 'https://node.alice.home:9067';
   const served = chosen(uri, SelectServerEnum.custom);
   publishReport({ served });
-  const out = await reportDiagnostics(translate);
+  const out = await reportDiagnostics();
   expect(out).not.toContain('alice');
   expect(out).toContain(
     `Server: custom, https, onion: no (${ChainNameEnum.mainChainName})`,
   );
-  expect(privateHosts(served, translate)).toEqual([uri, 'node.alice.home']);
+  expect(privateHosts(served)).toEqual([uri, 'node.alice.home']);
 });
 
 test('Tests that the hosts carry the bracketed literal when a custom server is an IPv6 address', () => {
   const uri = 'http://[::1]:9067';
-  expect(privateHosts(chosen(uri, SelectServerEnum.custom), translate)).toEqual(
-    [uri, '[::1]'],
-  );
+  expect(privateHosts(chosen(uri, SelectServerEnum.custom))).toEqual([
+    uri,
+    '[::1]',
+  ]);
 });
 
 test('Tests that the report reads offline and not open when the server is offline and no wallet is open', async () => {
@@ -130,7 +125,7 @@ test('Tests that the report reads offline and not open when the server is offlin
       selectServer: SelectServerEnum.custom,
     },
   });
-  const out = await reportDiagnostics(translate);
+  const out = await reportDiagnostics();
   expect(out).toContain(`Server: offline (${ChainNameEnum.testChainName})`);
   expect(out).toContain('Wallet: not open');
   expect(out).not.toContain('Mixnet:');
@@ -144,11 +139,11 @@ test('Tests that the mixnet reads absent when a session is open without a transp
       readOnly: false,
       lastError: 'boom',
       mixnetView: ABSENT_MIXNET_VIEW,
-      serverHealth: INITIAL_SERVER_HEALTH_VIEW,
+      indexer: { kind: 'unlinked' },
       sync: {},
     },
   });
-  const out = await reportDiagnostics(translate);
+  const out = await reportDiagnostics();
   expect(out).toContain(
     `Wallet: seed, ${ChainNameEnum.mainChainName}, matches server: unknown`,
   );
@@ -187,7 +182,7 @@ test('Tests that the report still renders when a native call throws before it re
   DeviceInfo.getPowerState.mockImplementationOnce(() => {
     throw new Error('native module missing');
   });
-  const out: string = await reportDiagnostics(translate);
+  const out: string = await reportDiagnostics();
   expect(out).toContain('Power saving: unknown');
   expect(out).toContain('Free disk: 1-5 GB');
 });

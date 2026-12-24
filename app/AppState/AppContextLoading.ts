@@ -13,7 +13,6 @@ import { ChainNameEnum } from './enums/ChainNameEnum';
 import { FiatCode } from '@app/price/fiatCurrencies';
 import type { WalletErrorInfo } from '@app/wallet/types';
 import { ServerStatus } from './types/ServerStatus';
-import ServerUrisType from './types/ServerUrisType';
 import type { RecoveryEntry } from '@app/services/recoveryWalletInfo';
 import type { BiometricGateOutcome } from './AppStateLoading';
 
@@ -75,12 +74,6 @@ export interface OnboardingContext {
   errorShake: number;
   serverStatus: ServerStatus;
   serverBlockHeight: string;
-  // uri → latency in ms, null when the server did not answer the probe.
-  serverLatencies: Record<string, number | null>;
-  /** The block each probed server gave, 0 when it gave none. */
-  serverHeights: Record<string, number>;
-  // chain → servers under Other servers; absent until its list has loaded.
-  serverLists: Record<string, ServerUrisType[]>;
   serverBackGuard: BackGuard;
   // `origin` is the screen the import started from; a failure returns there.
   openServer: (chain?: ChainNameEnum) => void;
@@ -96,13 +89,8 @@ export interface OnboardingContext {
   // The hold-to-delete sheet, then the import or the create.
   switchToWalletChain: (chain: ChainNameEnum) => void;
   chooseAutomatic: (chain: ChainNameEnum) => Promise<void>;
-  pickServer: (server: ServerUrisType) => Promise<void>;
   saveCustomServer: (chain: ChainNameEnum, uri: string) => Promise<boolean>;
   setOffline: (on: boolean, chain: ChainNameEnum) => Promise<void>;
-  probeServers: (chain: ChainNameEnum) => Promise<void>;
-  listServers: (chain: ChainNameEnum) => Promise<void>;
-  serverUnreachable: () => void;
-  serversFor: (chain: ChainNameEnum) => ServerUrisType[];
   doRestore: (seedUfvk: string, birthday: number) => Promise<void>;
   /** The name step's go: the first wallet made, or imported, with its name. */
   nameNewWallet: (from: 'create' | 'seed' | 'key', name: string) => void;

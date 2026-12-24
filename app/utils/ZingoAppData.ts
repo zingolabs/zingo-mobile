@@ -56,7 +56,12 @@ const BETA_LOGO = require('../../assets/img/logobig-zingo-beta.png');
  * `getZingoName()`.
  */
 export function getZingoLogo() {
-  return getApplicationName() === 'Zingo Beta' ? BETA_LOGO : PROD_LOGO;
+  return isBetaApp() ? BETA_LOGO : PROD_LOGO;
+}
+
+/** Whether the running binary is the beta channel, which alone can set a server. */
+export function isBetaApp(): boolean {
+  return getApplicationName() === 'Zingo Beta';
 }
 
 /**

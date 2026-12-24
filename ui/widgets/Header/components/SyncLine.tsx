@@ -29,23 +29,21 @@ import { useNowMs } from '@app/hooks/useNowMs';
 import { isFallingBehind } from '@app/walletBackend/utils/syncFreshness';
 import Text from '@ui/primitives/Text';
 import { CloudDownloadIcon } from '@ui/primitives/Icons/CloudDownloadIcon';
-import { ServerHealthView } from '@app/services/serverHealthMonitor';
-import { showServerHealth } from '@app/services/showServerHealth';
-import { hostOf as hostOfUri } from '@screens/Server/useCustomServer';
-import { isOurServer } from '@app/uris/serverUris';
+import { ServerLevel } from '@app/walletBackend/transforms/indexerLink';
+import { isOurServer } from '@app/uris/automaticServers';
+import { isBetaApp } from '@app/utils/ZingoAppData';
 
 type SyncState =
   | 'opening'
   | 'noInternet'
+  | 'checkNetwork'
   | 'offline'
   | 'starting'
   | 'syncing'
   | 'behind'
   | 'synced'
   | 'serverSlow'
-  | 'serverDown'
-  | 'serverUnusable'
-  | 'defaultBack';
+  | 'serverDown';
 
 const MINUTE_MS = 60 * 1000;
 
@@ -140,9 +138,7 @@ function Spinner({ track, arc }: { track: string; arc: string }) {
  * internet, Offline, or a sync that falls behind the tip. Mobile data is
  * added at the end. While the server works, the line names it only when it
  * is Zingo's own, and never beside the sync bar. Tapping it opens the Sync
- * report, the Server screen when Offline, or, while the server is slow or
- * down, the server health sheet. When the default server works again it says
- * so, and a tap asks whether to go back.
+ * report, or the Server screen when Offline or while the server is slow or down.
  */
 export default function SyncLine({
   server,
@@ -152,7 +148,6 @@ export default function SyncLine({
   translate,
   opening,
   health,
-  onDefaultBack,
 }: {
   server: ServerType;
   netInfo: NetInfoType;
@@ -162,9 +157,7 @@ export default function SyncLine({
   translate: (key: string) => TranslateType;
   /** The wallet being opened in place, '' when none is. */
   opening: string;
-  health: ServerHealthView;
-  /** Asks whether to go back to the default server. */
-  onDefaultBack: () => void;
+  health: ServerLevel;
 }) {
   const navigation = useNavigation<WalletNavigation>();
   const { colors } = useTheme();
@@ -178,23 +171,21 @@ export default function SyncLine({
     ? 'opening'
     : !netInfo.isConnected
       ? 'noInternet'
-      : server.kind === 'offline'
-        ? 'offline'
-        : health.level === 'down'
-          ? 'serverDown'
-          : health.level === 'unusable'
-            ? 'serverUnusable'
-            : health.level === 'slow'
+      : health === 'unreachable'
+        ? 'checkNetwork'
+        : server.kind === 'offline'
+          ? 'offline'
+          : health === 'down'
+            ? 'serverDown'
+            : health === 'slow'
               ? 'serverSlow'
-              : health.defaultBack
-                ? 'defaultBack'
-                : percentage === 0
-                  ? 'starting'
-                  : syncInProgress
-                    ? 'syncing'
-                    : isFallingBehind(freshness, nowMs)
-                      ? 'behind'
-                      : 'synced';
+              : percentage === 0
+                ? 'starting'
+                : syncInProgress
+                  ? 'syncing'
+                  : isFallingBehind(freshness, nowMs)
+                    ? 'behind'
+                    : 'synced';
   const metered =
     !!netInfo.isConnected &&
     (netInfo.type === NetInfoStateType.cellular ||
@@ -252,12 +243,17 @@ export default function SyncLine({
       label = t('wallets.opening').replace('{name}', opening);
       break;
     case 'noInternet':
+    case 'checkNetwork': {
+      const said = t(
+        state === 'noInternet'
+          ? 'header.sync-no-internet'
+          : 'header.sync-check-network',
+      );
       lead = <CloudDownloadIcon size={iconSizeSm} color={colors.fgWarning} />;
-      words = aged(strong(t('header.sync-no-internet'), colors.fgWarning));
-      label = [t('header.sync-no-internet'), balanceAge]
-        .filter(Boolean)
-        .join('. ');
+      words = aged(strong(said, colors.fgWarning));
+      label = [said, balanceAge].filter(Boolean).join('. ');
       break;
+    }
     case 'offline':
       lead = (
         <View
@@ -328,19 +324,12 @@ export default function SyncLine({
       );
       break;
     case 'serverSlow':
-    case 'serverDown':
-    case 'serverUnusable':
-    case 'defaultBack': {
+    case 'serverDown': {
       const key = {
         serverSlow: 'header.sync-server-slow',
         serverDown: 'header.sync-server-down',
-        serverUnusable: 'header.sync-server-unusable',
-        defaultBack: 'header.sync-server-back',
       }[state];
-      const said = t(key).replace(
-        '{host}',
-        state === 'defaultBack' ? hostOfUri(health.defaultUri) : hostOf(server),
-      );
+      const said = t(key).replace('{host}', hostOf(server));
       lead = (
         <View
           testID={`header.sync-${state}`}
@@ -349,11 +338,7 @@ export default function SyncLine({
             height: 7,
             borderRadius: radiusPill,
             backgroundColor:
-              state === 'serverSlow'
-                ? colors.fgWarning
-                : state === 'defaultBack'
-                  ? colors.fgAccent
-                  : colors.fgDanger,
+              state === 'serverSlow' ? colors.fgWarning : colors.fgDanger,
           }}
         />
       );
@@ -377,25 +362,16 @@ export default function SyncLine({
       label = namedLabel(t('header.sync-synced'));
   }
 
-  const serverState =
-    state === 'serverSlow' ||
-    state === 'serverDown' ||
-    state === 'serverUnusable';
-  /** Offline has no sync to report on: the way out of it is the Server screen. */
-  const onPress = serverState
-    ? showServerHealth
-    : state === 'defaultBack'
-      ? onDefaultBack
-      : state === 'offline'
-        ? () => navigation.navigate(Route.Server)
-        : () => navigation.navigate(Route.SyncReport);
-  const action = serverState
-    ? t('header.sync-open-health')
-    : state === 'defaultBack'
-      ? ''
-      : state === 'offline'
-        ? t('header.sync-open-server')
-        : t('header.sync-open-report');
+  /** Offline and a failing server have no sync to report on: in the beta app the way out is the Server screen. */
+  const toServer =
+    isBetaApp() &&
+    (state === 'offline' || state === 'serverSlow' || state === 'serverDown');
+  const onPress = toServer
+    ? () => navigation.navigate(Route.Server)
+    : () => navigation.navigate(Route.SyncReport);
+  const action = toServer
+    ? t('header.sync-open-server')
+    : t('header.sync-open-report');
 
   return (
     <Pressable

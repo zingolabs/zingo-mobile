@@ -1,10 +1,9 @@
 import React, { useContext, useEffect, useState } from 'react';
 
-import { Route, SelectServerEnum, SnackbarDurationEnum } from '@app/AppState';
+import { Route, SnackbarDurationEnum } from '@app/AppState';
 import { sendEmail } from '@app/services/sendEmail';
 import { ContextAppLoading } from '@app/context';
 import { OnboardingParamList } from '@app/types';
-import { serverUris } from '@app/uris';
 import { goBack, navigateOnboarding } from '@app/navigation/navigate';
 import type { OnboardingScreenProps } from './OnboardingNavigator';
 
@@ -15,7 +14,6 @@ import ImportUfvk from '@screens/ImportUfvk';
 import WalletProgress from '@screens/WalletProgress';
 import WalletError from '@screens/WalletError';
 import Server from '@screens/Server';
-import ServerList from '@screens/ServerList';
 import NameWallet from '@screens/NameWallet';
 import { defaultWalletName } from '@screens/AddWallet/draftParts';
 import { walletsOnDevice } from '@app/walletBackend/utils/walletStore';
@@ -165,14 +163,9 @@ export function ServerScreen({
     serverBlockHeight,
     busy,
     netInfo,
-    serverLatencies,
     chooseAutomatic,
-    pickServer,
     saveCustomServer,
     setOffline,
-    probeServers,
-    listServers,
-    serverUnreachable,
     closeServer,
     serverBackGuard,
   } = useContext(ContextAppLoading);
@@ -186,56 +179,11 @@ export function ServerScreen({
       blockHeight={serverBlockHeight}
       busy={busy}
       online={!!netInfo.isConnected}
-      recommended={serverUris(translate).filter(s => s.recommended)}
-      latencies={serverLatencies}
       onAuto={chooseAutomatic}
-      onPick={pickServer}
       onSaveCustom={saveCustomServer}
       onOffline={setOffline}
-      onOther={chain => {
-        listServers(chain);
-        navigateOnboarding({ screen: Route.ServerList, params: { chain } });
-      }}
-      onProbe={probeServers}
-      onUnreachable={serverUnreachable}
       onBack={closeServer}
       backGuard={serverBackGuard}
-    />
-  );
-}
-
-export function ServerListScreen({
-  route,
-}: OnboardingScreenProps<OnboardingParamList, 'ServerList'>) {
-  const {
-    translate,
-    server,
-    selectServer,
-    serverLists,
-    serverLatencies,
-    serverHeights,
-    busy,
-    serversFor,
-    pickServer,
-    serverUnreachable,
-  } = useContext(ContextAppLoading);
-  const { chain } = route.params;
-  return (
-    <ServerList
-      translate={translate}
-      servers={serversFor(chain)}
-      loading={!serverLists[chain]}
-      latencies={serverLatencies}
-      heights={serverHeights}
-      selectedUri={
-        server.kind === 'remote' && selectServer === SelectServerEnum.list
-          ? server.uri
-          : null
-      }
-      busy={busy}
-      onPick={pickServer}
-      onUnreachable={serverUnreachable}
-      onBack={goBack}
     />
   );
 }

@@ -39,6 +39,23 @@ enum FfiOutcome {
     }
   }
 
+  /// The variant→(code, message) mapping of a request over the Nym client, exhaustive with no default.
+  static func classify(_ error: NymRequestError) -> (code: String, message: String) {
+    switch error {
+    case .Offline: return ("Offline", "Offline")
+    case .MixnetOff: return ("MixnetOff", "MixnetOff")
+    case .NotHttps: return ("NotHttps", "NotHttps")
+    case .InvalidRequest(let detail): return ("InvalidRequest", detail)
+    case .UnknownMethod(let method): return ("UnknownMethod", method)
+    case .Unreached(let detail): return ("Unreached", detail)
+    case .Lost(let detail): return ("Lost", detail)
+    case .BodyTooLarge(let limit): return ("BodyTooLarge", String(limit))
+    case .Deadline(let afterMs): return ("Deadline", String(afterMs))
+    case .GrpcStatus(let code, let detail): return ("GrpcStatus", "\(code): \(detail)")
+    case .Internal(let detail): return ("Internal", detail)
+    }
+  }
+
   /// The PascalCase name of a FailureKind, the spelling of the Rust variant.
   static func code(of failure: FailureKind) -> String {
     let name = String(describing: failure)
@@ -49,6 +66,9 @@ enum FfiOutcome {
     do {
       return .resolved(try call())
     } catch let error as ZingolibError {
+      let (code, message) = FfiOutcome.classify(error)
+      return .rejected(code: code, message: message, error: error)
+    } catch let error as NymRequestError {
       let (code, message) = FfiOutcome.classify(error)
       return .rejected(code: code, message: message, error: error)
     } catch StorageError.diskFull(let message) {
@@ -1332,6 +1352,20 @@ class RPCModule: NSObject {
       }
   }
 
+  @objc(nymGrpcCall:method:requestjson:timeoutms:resolve:reject:)
+  func nymGrpcCall(_ serveruri: String, method: String, requestjson: String, timeoutms: String, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
+      DispatchQueue.global(qos: .userInitiated).async {
+        FfiOutcome.of {
+          try ZingoBindings.nymGrpcCall(
+            serverUri: serveruri,
+            method: method,
+            requestJson: requestjson,
+            timeoutMs: try FfiArgs.requiredU64(timeoutms, name: "timeoutms")
+          )
+        }.settle(resolve: resolve, reject: reject)
+      }
+  }
+
   @objc(getLatestBlockWalletInfo:reject:)
   func getLatestBlockWalletInfo(_ resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
       DispatchQueue.global(qos: .userInitiated).async {
@@ -1914,7 +1948,6 @@ enum NetworkStatusJson {
     case .connected: return "connected"
     case .degraded: return "degraded"
     case .slow: return "slow"
-    case .intermittent: return "intermittent"
     case .serverOverloaded: return "server_overloaded"
     case .serverOffline: return "server_offline"
     case .noConnection: return "no_connection"

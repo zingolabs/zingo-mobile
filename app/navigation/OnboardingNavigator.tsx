@@ -26,7 +26,6 @@ import { useEdgeSwipeBack } from '@app/hooks/useEdgeSwipeBack';
 /** The steps with a back of their own; the rest start a flow. */
 const STEPS_WITH_BACK: string[] = [
   Route.Server,
-  Route.ServerList,
   Route.ImportChooser,
   Route.ImportWallet,
   Route.NameWallet,

@@ -26,28 +26,28 @@ test('F10: every derivable view stays inside the closed key set', () => {
       indicator: RPCMixnetIndicatorEnum.bootstrapping,
       detail: null,
       reconnecting: false,
-      indexer: null,
+      indexer: { kind: 'unlinked' },
     }),
     deriveMixnetView({
       kind: 'status',
       indicator: RPCMixnetIndicatorEnum.ready,
       detail: null,
       reconnecting: false,
-      indexer: null,
+      indexer: { kind: 'unlinked' },
     }),
     deriveMixnetView({
       kind: 'status',
       indicator: RPCMixnetIndicatorEnum.off,
       detail: null,
       reconnecting: false,
-      indexer: null,
+      indexer: { kind: 'unlinked' },
     }),
     deriveMixnetView({
       kind: 'status',
       indicator: RPCMixnetIndicatorEnum.died,
       detail: null,
       reconnecting: false,
-      indexer: null,
+      indexer: { kind: 'unlinked' },
     }),
   ];
   derived.forEach(view => expect(keys.has(view.statusKey)).toBe(true));

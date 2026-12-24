@@ -1,4 +1,5 @@
 /* eslint-disable react-native/no-inline-styles */
+import { isBetaApp } from '@app/utils/ZingoAppData';
 import React, { useContext, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -111,7 +112,7 @@ const NewWallet: React.FC<NewWalletProps> = ({ navigation }) => {
           onPress: () => navigation.goBack(),
           testID: 'newwallet.back',
         }}
-        right={<DraftServerAction />}
+        right={isBetaApp() ? <DraftServerAction /> : undefined}
       />
       <ScrollView
         style={{ flex: 1 }}

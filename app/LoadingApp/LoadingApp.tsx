@@ -65,7 +65,6 @@ import {
   nativeUri,
   offlineServer,
   remoteServer,
-  ServerUrisType,
   LanguageEnum,
   SelectServerEnum,
   ChainNameEnum,
@@ -82,7 +81,7 @@ import {
   LaunchingModeEnum,
   BlockExplorerEnum,
 } from '@app/AppState';
-import { serverUris } from '@app/uris';
+import { homeServer } from '@app/uris/automaticServers';
 import SettingsFileImpl from '@app/services/SettingsFileImpl';
 import {
   activeWalletEntry,
@@ -119,12 +118,7 @@ import {
   resolveTriggerGate,
   retireSentinelEntries,
 } from '@app/services/gateController';
-import {
-  otherServersFor,
-  keepListedServer,
-  probeUri,
-  recommendedServers,
-} from '@app/services/serverPicking';
+import { probeUri } from '@app/services/serverPicking';
 import { defaultTo, sortBy } from 'lodash';
 import {
   createUpdateRecoveryWalletInfo,
@@ -158,10 +152,7 @@ type LoadingAppProps = NativeStackScreenProps<RootParamList, 'Loading'> & {
   session: LoadingSession;
 };
 
-const SERVER_DEFAULT_0: ServerType = remoteServer(
-  serverUris(() => {})[0].uri,
-  serverUris(() => {})[0].chainName,
-);
+const SERVER_DEFAULT_0: ServerType = homeServer(ChainNameEnum.mainChainName);
 
 export default function LoadingApp(props: LoadingAppProps) {
   const theme = useTheme();
@@ -449,9 +440,6 @@ export class LoadingAppClass extends Component<
       errorShake: 0,
       serverStatus: 'ok',
       serverBlockHeight: '',
-      serverLatencies: {},
-      serverHeights: {},
-      serverLists: {},
       errorResolved: false,
     };
   }
@@ -472,11 +460,7 @@ export class LoadingAppClass extends Component<
       if (!actionButtonsDisabled && !this.serverBackGuard.current?.()) {
         this.closeServer();
       }
-    } else if (
-      route === Route.ServerList ||
-      route === Route.ImportChooser ||
-      route === Route.ImportWallet
-    ) {
+    } else if (route === Route.ImportChooser || route === Route.ImportWallet) {
       if (!actionButtonsDisabled) {
         goBack();
       }
@@ -559,7 +543,11 @@ export class LoadingAppClass extends Component<
     // has the device the Wallet Keys stored?
     this.setState({ recoveryEntries: await recoveryEntriesOnDevice() });
 
-    await this.selectServerOnBoot(!!netInfoState.isConnected);
+    // Native background sync reads the stored server (keeps it = the decoded one)
+    await SettingsFileImpl.writeServer(
+      this.state.server,
+      this.state.selectServer,
+    );
 
     // Second, open the wallet when there is one.
     await AsyncStorage.setItem(GlobalConst.background, GlobalConst.no);
@@ -667,36 +655,6 @@ export class LoadingAppClass extends Component<
     this.detachListeners();
     this.backSub?.remove();
     this.backSub = null;
-  };
-
-  // Default server for a chain = the `default` entry for that chain in the
-  // static `serverUris` list (mainnet and testnet both have one). Same lookup
-  // for both chains, no per-chain special-casing.
-  defaultServerForChain = (chainName: ChainNameEnum): ServerType => {
-    const found = serverUris(this.state.translate).find(
-      (s: ServerUrisType) => s.chainName === chainName && s.default,
-    );
-    return found ? remoteServer(found.uri, found.chainName) : SERVER_DEFAULT_0;
-  };
-
-  /**
-   * Sets the boot server: Automatic takes the chain's default without testing
-   * it, and a list server that is gone, obsolete or silent gives way to
-   * Automatic. Custom and Offline keep theirs.
-   */
-  selectServerOnBoot = async (isConnected: boolean): Promise<void> => {
-    const { selectServer: mode, server } = this.state;
-    if (
-      server.kind === 'offline' ||
-      (mode !== SelectServerEnum.auto && mode !== SelectServerEnum.list) ||
-      (mode === SelectServerEnum.list &&
-        (await keepListedServer(this.state.translate, server, isConnected)))
-    ) {
-      return;
-    }
-    const automatic = this.defaultServerForChain(server.chainName);
-    this.setState({ server: automatic, selectServer: SelectServerEnum.auto });
-    await SettingsFileImpl.writeServer(automatic, SelectServerEnum.auto);
   };
 
   // The wallet file's network when it differs from the server's; null when
@@ -954,10 +912,7 @@ export class LoadingAppClass extends Component<
   switchToWalletChain = async (chain: ChainNameEnum) => {
     this.retryStartedAt = Date.now();
     this.setState({ retrying: true, actionButtonsDisabled: true });
-    await this.applyServer(
-      this.defaultServerForChain(chain),
-      SelectServerEnum.auto,
-    );
+    await this.applyServer(homeServer(chain), SelectServerEnum.auto);
     await this.loadExistingWalletOnBoot();
   };
 
@@ -1480,69 +1435,10 @@ export class LoadingAppClass extends Component<
     if (this.unmounted || now.kind !== 'remote' || now.uri !== server.uri) {
       return;
     }
-    this.setState(state => ({
+    this.setState({
       serverStatus: probe.latency === null ? 'bad' : 'ok',
       serverBlockHeight: probe.height,
-      serverLatencies: {
-        ...state.serverLatencies,
-        [server.uri]: probe.latency,
-      },
-      serverHeights: {
-        ...state.serverHeights,
-        [server.uri]: Number(probe.height) || 0,
-      },
-    }));
-  };
-
-  // The servers under Other servers for a chain; empty until loaded.
-  serversFor = (chain: ChainNameEnum): ServerUrisType[] =>
-    this.state.serverLists[chain] ?? [];
-
-  /** Times the recommended servers of a chain from this device. */
-  probeServers = async (chain: ChainNameEnum) => {
-    await this.timeServers(recommendedServers(this.state.translate, chain));
-  };
-
-  /** Loads a chain's Other servers once from the registry and times them. */
-  listServers = async (chain: ChainNameEnum) => {
-    if (!this.state.serverLists[chain]) {
-      const list = await otherServersFor(
-        this.state.translate,
-        chain,
-        !!this.state.netInfo.isConnected,
-      );
-      if (this.unmounted) {
-        return;
-      }
-      await new Promise<void>(resolve =>
-        this.setState(
-          state => ({ serverLists: { ...state.serverLists, [chain]: list } }),
-          resolve,
-        ),
-      );
-    }
-    await this.timeServers(this.serversFor(chain));
-  };
-
-  timeServers = async (servers: ServerUrisType[]) => {
-    const pending = servers.filter(
-      s => this.state.serverLatencies[s.uri] === undefined,
-    );
-    await Promise.all(
-      pending.map(async s => {
-        const probe = await probeUri(s.uri);
-        if (this.unmounted) {
-          return;
-        }
-        this.setState(state => ({
-          serverLatencies: { ...state.serverLatencies, [s.uri]: probe.latency },
-          serverHeights: {
-            ...state.serverHeights,
-            [s.uri]: Number(probe.height) || 0,
-          },
-        }));
-      }),
-    );
+    });
   };
 
   applyServer = async (server: ServerType, mode: SelectServerEnum) => {
@@ -1558,19 +1454,8 @@ export class LoadingAppClass extends Component<
   /** Sets Automatic, which is the chain's default server. */
   chooseAutomatic = async (chain: ChainNameEnum) => {
     this.setState({ actionButtonsDisabled: true, serverStatus: 'wait' });
-    await this.applyServer(
-      this.defaultServerForChain(chain),
-      SelectServerEnum.auto,
-    );
+    await this.applyServer(homeServer(chain), SelectServerEnum.auto);
     this.setState({ actionButtonsDisabled: false });
-    await this.probeCurrentServer();
-  };
-
-  pickServer = async (s: ServerUrisType) => {
-    await this.applyServer(
-      remoteServer(s.uri, s.chainName),
-      SelectServerEnum.list,
-    );
     await this.probeCurrentServer();
   };
 
@@ -1583,12 +1468,6 @@ export class LoadingAppClass extends Component<
     await this.probeCurrentServer();
     return true;
   };
-
-  serverUnreachable = () =>
-    this.addLastSnackbar(
-      this.state.translate('server.server-unreachable') as string,
-      SnackbarDurationEnum.short,
-    );
 
   // Offline keeps the chain shown so create and restore derive keys for it;
   // leaving Offline goes back to Automatic, on mainnet when regtest was shown.
@@ -1866,9 +1745,6 @@ export class LoadingAppClass extends Component<
       errorShake: this.state.errorShake,
       serverStatus: this.state.serverStatus,
       serverBlockHeight: this.state.serverBlockHeight,
-      serverLatencies: this.state.serverLatencies,
-      serverHeights: this.state.serverHeights,
-      serverLists: this.state.serverLists,
       serverBackGuard: this.serverBackGuard,
       openServer: this.openServer,
       closeServer: this.closeServer,
@@ -1880,13 +1756,8 @@ export class LoadingAppClass extends Component<
       retryCreateWallet: this.retryCreateWallet,
       switchToWalletChain: this.switchToWalletChain,
       chooseAutomatic: this.chooseAutomatic,
-      pickServer: this.pickServer,
       saveCustomServer: this.saveCustomServer,
       setOffline: this.setOffline,
-      probeServers: this.probeServers,
-      listServers: this.listServers,
-      serverUnreachable: this.serverUnreachable,
-      serversFor: this.serversFor,
       doRestore: this.toNameImport,
       nameNewWallet: this.nameNewWallet,
     };

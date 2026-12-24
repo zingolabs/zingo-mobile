@@ -14,12 +14,6 @@ jest.mock('@app/services/appFiles', () => ({
   }),
 }));
 
-jest.mock('@app/uris', () => ({
-  serverUris: () => [
-    { uri: 'https://mainnet.example:9067', chainName: 'main' },
-  ],
-}));
-
 // No wallet is active: the settings read and write the file alone.
 jest.mock('@app/walletBackend/utils/walletStore', () => ({
   activeWalletEntry: jest.fn(async () => ({ kind: 'none' })),

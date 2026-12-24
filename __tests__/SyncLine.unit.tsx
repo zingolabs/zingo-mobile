@@ -4,6 +4,7 @@
 
 import 'react-native';
 import React from 'react';
+import { getApplicationName } from 'react-native-device-info';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { NetInfoStateType } from '@react-native-community/netinfo';
 import { ChainNameEnum, remoteServer } from '@app/AppState';
@@ -13,12 +14,6 @@ import {
   resetFreshness,
 } from '@app/walletBackend/utils/syncFreshness';
 import SyncLine from '@ui/widgets/Header/components/SyncLine';
-import { INITIAL_SERVER_HEALTH_VIEW } from '@app/services/serverHealthMonitor';
-import { showServerHealth } from '@app/services/showServerHealth';
-
-jest.mock('@app/services/showServerHealth', () => ({
-  showServerHealth: jest.fn(),
-}));
 
 const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
@@ -51,8 +46,7 @@ const line = (props: Partial<React.ComponentProps<typeof SyncLine>>) =>
       syncInProgress={false}
       translate={keyTranslate}
       opening=""
-      health={INITIAL_SERVER_HEALTH_VIEW}
-      onDefaultBack={jest.fn()}
+      health="ok"
       {...props}
     />,
   );
@@ -60,6 +54,7 @@ const line = (props: Partial<React.ComponentProps<typeof SyncLine>>) =>
 const MIN = 60 * 1000;
 
 beforeEach(() => {
+  jest.mocked(getApplicationName).mockReturnValue('Zingo Beta');
   act(() => resetFreshness());
   jest.clearAllMocks();
 });
@@ -218,47 +213,37 @@ test('Tests that the line names the wallet being opened when a switch is under w
   );
 });
 
-test('Tests that a down server shows a red dot with muted words, and a tap opens the server status instead of the report', () => {
-  const screen = line({
-    health: { ...INITIAL_SERVER_HEALTH_VIEW, level: 'down' },
-  });
+test('Tests that a down server shows a red dot with muted words, and a tap opens the Server screen instead of the report', () => {
+  const screen = line({ health: 'down' });
   expect(screen.getByTestId('header.sync-serverDown')).toBeTruthy();
   expect(screen.getByTestId('header.syncline')).toHaveTextContent(
     /header.sync-server-down/,
   );
   fireEvent.press(screen.getByTestId('header.syncline'));
-  expect(showServerHealth).toHaveBeenCalledTimes(1);
-  expect(mockNavigate).not.toHaveBeenCalled();
+  expect(mockNavigate).toHaveBeenCalledWith('Server');
 });
 
 test('Tests that a slow server says so when the wallet is syncing', () => {
   const screen = line({
     syncInProgress: true,
     percentage: 40,
-    health: { ...INITIAL_SERVER_HEALTH_VIEW, level: 'slow' },
+    health: 'slow',
   });
   expect(screen.getByTestId('header.sync-serverSlow')).toBeTruthy();
-});
-
-test('Tests that a tap asks about going back when the default server works again', () => {
-  const onDefaultBack = jest.fn();
-  const screen = line({
-    onDefaultBack,
-    health: {
-      ...INITIAL_SERVER_HEALTH_VIEW,
-      defaultBack: true,
-      defaultUri: 'https://zec.global:443',
-    },
-  });
-  fireEvent.press(screen.getByTestId('header.syncline'));
-  expect(onDefaultBack).toHaveBeenCalledTimes(1);
-  expect(mockNavigate).not.toHaveBeenCalled();
 });
 
 test('Tests that a healthy server keeps the tap on the Sync report', () => {
   const screen = line({});
   fireEvent.press(screen.getByTestId('header.syncline'));
   expect(mockNavigate).toHaveBeenCalledWith('SyncReport');
+});
+
+test('Tests that a tap opens the Sync report in the main app when the server is down', () => {
+  jest.mocked(getApplicationName).mockReturnValue('Zingo');
+  const screen = line({ health: 'down' });
+  expect(screen.getByTestId('header.sync-serverDown')).toBeTruthy();
+  fireEvent.press(screen.getByTestId('header.syncline'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('SyncReport');
 });
 
 test('Tests that a tap opens the Server screen when the wallet is Offline', () => {
@@ -268,4 +253,16 @@ test('Tests that a tap opens the Server screen when the wallet is Offline', () =
   expect(screen.getByTestId('header.syncline')).toHaveAccessibleName(
     /header\.sync-open-server/,
   );
+});
+
+test('Tests that the line says to check the network when every server was offline, and a tap opens the Sync report', () => {
+  const screen = line({
+    server: offlineServer(ChainNameEnum.mainChainName),
+    health: 'unreachable',
+  });
+  expect(screen.getByTestId('header.syncline')).toHaveTextContent(
+    /header.sync-check-network/,
+  );
+  fireEvent.press(screen.getByTestId('header.syncline'));
+  expect(mockNavigate).toHaveBeenLastCalledWith('SyncReport');
 });

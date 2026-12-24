@@ -1,166 +1,70 @@
 /* geometry-gap: DESIGN.md known gap */
 /* eslint-disable react-native/no-inline-styles */
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { LayoutChangeEvent, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSequence,
-  withTiming,
-} from 'react-native-reanimated';
 
 import {
   space20,
   useTheme,
   radiusMd,
-  radiusPill,
   rowMinHeight,
   space8,
   space12,
   space16,
-  iconSizeMd,
 } from '@app/theme';
-import { ease } from '@app/theme/motion';
 import Pressable from '@ui/primitives/Pressable';
 import BoldText from '@ui/primitives/BoldText';
 import Text from '@ui/primitives/Text';
 import Button from '@ui/primitives/Button';
-import { ChevronLeft, ChevronRight } from '@ui/primitives/Icons/Chevron';
+import { ChevronLeft } from '@ui/primitives/Icons/Chevron';
 import Radio from '@ui/primitives/Radio';
 import { useBottomActionPad } from '@app/hooks/useBottomActionPad';
 
 /** The side margin of the cards, which the Done button lines up with. */
 export const CARD_SIDE = space20;
 
-const FAST_MS = 150;
-
-type LatencyProps = {
-  // undefined while unknown, null when the server did not answer.
-  ms: number | null | undefined;
-  notResponding: string;
-};
-
-export const Latency: React.FC<LatencyProps> = ({ ms, notResponding }) => {
-  const { colors } = useTheme();
-  if (ms === undefined) {
-    return null;
-  }
-  const bad = ms === null;
-  /** Not responding is a state, not an error: another server can be picked. */
-  const dot = bad
-    ? colors.fgWarning
-    : ms < FAST_MS
-      ? colors.fgAccent
-      : colors.fgMuted;
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space8 }}>
-      <View
-        style={{
-          width: 6,
-          height: 6,
-          borderRadius: radiusPill,
-          backgroundColor: dot,
-        }}
-      />
-      <Text variant="caption" tone={bad ? 'warning' : 'muted'}>
-        {bad ? notResponding : `${ms} ms`}
-      </Text>
-    </View>
-  );
-};
-
 type ServerRowProps = {
   title: string;
-  /** A warning after the subtitle, as a server behind the tip. */
-  note?: string;
-  sub?: string;
   selected: boolean;
   disabled?: boolean;
   first?: boolean;
-  chevron?: boolean;
-  right?: React.ReactNode;
-  // Changes to shake the row once, for a pick that cannot be honoured.
-  shake?: number;
   onPress: () => void;
   testID: string;
 };
 
 const ServerRow: React.FC<ServerRowProps> = ({
   title,
-  note,
-  sub,
   selected,
   disabled = false,
   first = false,
-  chevron = false,
-  right,
-  shake = 0,
   onPress,
   testID,
 }) => {
   const { colors } = useTheme();
-  const x = useSharedValue(0);
-  useEffect(() => {
-    if (shake === 0) {
-      return;
-    }
-    const step = { duration: 60, easing: ease.standard };
-    x.value = withSequence(
-      withTiming(-5, step),
-      withTiming(5, step),
-      withTiming(-3, step),
-      withTiming(0, step),
-    );
-  }, [shake, x]);
-  const shakeStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: x.value }],
-  }));
-
   return (
-    <Animated.View style={shakeStyle}>
-      <Pressable
-        kind="row"
-        testID={testID}
-        onPress={onPress}
-        disabled={disabled}
-        accessibilityRole="radio"
-        accessibilityState={{ selected, disabled }}
-        style={{
-          minHeight: rowMinHeight,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space12,
-          paddingVertical: space8,
-          paddingHorizontal: space16,
-          borderTopWidth: first ? 0 : 1,
-          borderTopColor: colors.borderSubtle,
-        }}
-      >
-        <Radio selected={selected} />
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="bodyStrong" numberOfLines={1}>
-            {title}
-          </Text>
-          {(!!sub || !!note) && (
-            <Text variant="bodySmall" tone="muted">
-              {sub}
-              {!!sub && !!note && ' · '}
-              {!!note && (
-                <Text
-                  testID={`${testID}.behind`}
-                  variant="bodySmall"
-                  tone="warning"
-                >
-                  {note}
-                </Text>
-              )}
-            </Text>
-          )}
-        </View>
-        {right}
-        {chevron && <ChevronRight size={iconSizeMd} color={colors.fgMuted} />}
-      </Pressable>
-    </Animated.View>
+    <Pressable
+      kind="row"
+      testID={testID}
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="radio"
+      accessibilityState={{ selected, disabled }}
+      style={{
+        minHeight: rowMinHeight,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space12,
+        paddingVertical: space8,
+        paddingHorizontal: space16,
+        borderTopWidth: first ? 0 : 1,
+        borderTopColor: colors.borderSubtle,
+      }}
+    >
+      <Radio selected={selected} />
+      <Text variant="bodyStrong" numberOfLines={1} style={{ flex: 1 }}>
+        {title}
+      </Text>
+    </Pressable>
   );
 };
 

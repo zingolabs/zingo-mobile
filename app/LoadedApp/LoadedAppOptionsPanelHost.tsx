@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo } from 'react';
+import React, { useContext, useMemo } from 'react';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 import { OptionsPanelHost } from '@screens/OptionsPanel';
@@ -8,7 +8,8 @@ import type {
 } from '@screens/OptionsPanel';
 import { closeOptionsPanel, useOptionsPanel } from '@app/context/optionsPanel';
 import { navigateWallet } from '@app/navigation/navigate';
-import { probeUri } from '@app/services/serverPicking';
+import { serverLevel } from '@app/walletBackend/transforms/indexerLink';
+import { isBetaApp } from '@app/utils/ZingoAppData';
 import { ContextAppLoaded } from '@app/context';
 import { MenuItemEnum, Route } from '@app/AppState';
 import { AppDrawerParamList } from '@app/types';
@@ -98,28 +99,10 @@ const LoadedAppOptionsPanelHost: React.FC<LoadedAppOptionsPanelHostProps> = ({
     netInfo,
     seedBackedUp,
     zingolibVersion,
-    serverHealth,
-    reportServerProbe,
+    indexer,
   } = context;
-  const { isOpen, sink } = useOptionsPanel();
-
-  // The Server tile's dot is the server's health, and the server is asked
-  // each time the panel opens.
-  useEffect(() => {
-    if (!isOpen || server.kind !== 'remote' || !netInfo.isConnected) {
-      return;
-    }
-    let live = true;
-    (async () => {
-      const probe = await probeUri(server.uri);
-      if (live) {
-        reportServerProbe(server.uri, probe);
-      }
-    })();
-    return () => {
-      live = false;
-    };
-  }, [isOpen, server, netInfo.isConnected, reportServerProbe]);
+  const { sink } = useOptionsPanel();
+  const health = serverLevel(indexer);
 
   // Audit Issue D: the gates live in the destination screens, at the
   // action that reveals or spends, so no navigation path skips them.
@@ -195,34 +178,28 @@ const LoadedAppOptionsPanelHost: React.FC<LoadedAppOptionsPanelHostProps> = ({
       onPress: () => dispatch(MenuItemEnum.Messages),
     });
 
-    // Server — always visible, always last; its dot says how Zingo connects.
-    list.push({
-      id: MenuItemEnum.Server,
-      testID: MENU_TEST_IDS[MenuItemEnum.Server],
-      label: translate('server.title') as string,
-      icon: (
-        <ServerIcon
-          /** One more than its neighbours: the cylinder sits inside its box with more margin. */
-          size={31}
-          noInternet={!netInfo.isConnected}
-          health={serverHealth.level}
-          offline={isOffline}
-          background={themeTokens.bgSurface}
-        />
-      ),
-      onPress: () => dispatch(MenuItemEnum.Server),
-    });
+    // Server — the beta app only, always last; its dot says how Zingo connects.
+    if (isBetaApp()) {
+      list.push({
+        id: MenuItemEnum.Server,
+        testID: MENU_TEST_IDS[MenuItemEnum.Server],
+        label: translate('server.title') as string,
+        icon: (
+          <ServerIcon
+            /** One more than its neighbours: the cylinder sits inside its box with more margin. */
+            size={31}
+            noInternet={!netInfo.isConnected}
+            health={health}
+            offline={isOffline}
+            background={themeTokens.bgSurface}
+          />
+        ),
+        onPress: () => dispatch(MenuItemEnum.Server),
+      });
+    }
 
     return list;
-  }, [
-    translate,
-    dispatch,
-    readOnly,
-    seedBackedUp,
-    server,
-    netInfo,
-    serverHealth.level,
-  ]);
+  }, [translate, dispatch, readOnly, seedBackedUp, server, netInfo, health]);
 
   const socials = useMemo<OptionsPanelSocial[]>(
     () => [

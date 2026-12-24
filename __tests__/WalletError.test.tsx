@@ -1,5 +1,6 @@
 import 'react-native';
 import React from 'react';
+import { getApplicationName } from 'react-native-device-info';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import {
   ContextAppLoadingProvider,
@@ -43,6 +44,10 @@ const mount = (
       />
     </ContextAppLoadingProvider>,
   );
+
+beforeEach(() => {
+  jest.mocked(getApplicationName).mockReturnValue('Zingo Beta');
+});
 
 test('Tests that the error text stays hidden until the details toggle is pressed', () => {
   mount({});
@@ -195,6 +200,18 @@ test('Tests that a server error offers only Change server and Retry connection, 
   fireEvent.press(screen.getByTestId('walleterror.retry'));
   expect(h.onServer).toHaveBeenCalledTimes(1);
   expect(h.onRetry).toHaveBeenCalledTimes(1);
+});
+
+test('Tests that a server error offers Retry connection alone when the app is the main one', () => {
+  jest.mocked(getApplicationName).mockReturnValue('Zingo');
+  const h = mountServer({});
+  expect(screen.queryByTestId('walleterror.server')).toBeNull();
+  expect(screen.queryByTestId('walleterror.change-server')).toBeNull();
+  expect(screen.queryByTestId('walleterror.create')).toBeNull();
+  expect(screen.getByText('Retry connection')).toBeOnTheScreen();
+  fireEvent.press(screen.getByTestId('walleterror.retry'));
+  expect(h.onRetry).toHaveBeenCalledTimes(1);
+  expect(h.onServer).not.toHaveBeenCalled();
 });
 
 test('Tests that the title says it still cannot connect when a retry failed, and a failed create says no wallet was created', () => {

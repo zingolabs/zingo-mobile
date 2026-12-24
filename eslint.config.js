@@ -173,7 +173,6 @@ module.exports = [
   {
     // TODO: Undo once this string-based approach gets removed
     files: ['app/uris/**', 'app/walletBackend/**'],
-    ignores: ['app/uris/serverUris.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',

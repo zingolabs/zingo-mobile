@@ -9,6 +9,10 @@ import {
   reportNetworkChange,
 } from '@app/walletBackend/utils/mixnetUtils';
 import { failureCause } from '@app/walletBackend/transforms/mixnetDoctorReport';
+import {
+  IndexerReport,
+  UNLINKED,
+} from '@app/walletBackend/transforms/indexerLink';
 import { mixnetJournal } from './MixnetJournal';
 
 export type ReadMixnetStatus = () => Promise<MixnetStatusReport>;
@@ -24,7 +28,7 @@ const OFF_REPORT: MixnetStatusReport = {
   indicator: RPCMixnetIndicatorEnum.off,
   detail: null,
   reconnecting: false,
-  indexer: null,
+  indexer: UNLINKED,
 };
 
 type CoordinatorPhase = 'online' | 'offline' | 'stopped';
@@ -36,9 +40,10 @@ function isReady(status: MixnetStatusReport): boolean {
   );
 }
 
-/** Polls the wallet's Nym client while the session is connected and publishes each status as a view. */
+/** Polls the wallet's network status while the session is connected and publishes the Nym view and the indexer link. */
 export class MixnetCoordinator {
   private readonly onChange: (view: MixnetTransportView) => void;
+  private readonly onIndexer: (report: IndexerReport) => void;
   private readonly readStatus: ReadMixnetStatus;
   private readonly reportChange: ReportNetworkChange;
 
@@ -49,10 +54,12 @@ export class MixnetCoordinator {
 
   constructor(
     onChange: (view: MixnetTransportView) => void,
+    onIndexer: (report: IndexerReport) => void,
     readStatus: ReadMixnetStatus = getMixnetStatus,
     reportChange: ReportNetworkChange = reportNetworkChange,
   ) {
     this.onChange = onChange;
+    this.onIndexer = onIndexer;
     this.readStatus = readStatus;
     this.reportChange = reportChange;
   }
@@ -131,5 +138,6 @@ export class MixnetCoordinator {
       );
     }
     this.onChange(deriveMixnetView(status));
+    this.onIndexer(status.kind === 'status' ? status.indexer : UNLINKED);
   }
 }

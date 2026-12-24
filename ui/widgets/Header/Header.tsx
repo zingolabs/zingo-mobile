@@ -51,8 +51,7 @@ import { useSyncStatus } from '@app/hooks/useSyncStatus';
 import TitleBar from '@ui/widgets/TitleBar';
 import SyncLine from './components/SyncLine';
 import { menuDotTone } from './menuDot';
-import { showConfirm } from '@app/services/showConfirm';
-import { hostOf } from '@screens/Server/useCustomServer';
+import { serverLevel } from '@app/walletBackend/transforms/indexerLink';
 import MixnetIcon from '@ui/primitives/Icons/MixnetIcon';
 import { viewPhase } from '@app/walletBackend/transforms/mixnetView';
 import BalanceRow from './components/BalanceRow';
@@ -150,9 +149,7 @@ const Header: React.FunctionComponent<HeaderProps> = ({
     wallets,
     walletId,
     switching,
-    serverHealth,
-    returnToDefaultServer,
-    stayOnServer,
+    indexer,
     setFiatCurrencyOption,
   } = context;
   /** The wallet being opened takes the switcher at once, while Home still shows the last one. */
@@ -166,33 +163,13 @@ const Header: React.FunctionComponent<HeaderProps> = ({
   const privacy = privacyProp !== undefined ? privacyProp : context.privacy;
 
   const { colors } = useTheme();
+  const health = serverLevel(indexer);
 
   const menuDot = {
     danger: colors.fgDanger,
     warning: colors.fgWarning,
     none: null,
-  }[menuDotTone(serverHealth.level, !readOnly && !seedBackedUp)];
-
-  const askDefaultBack = () => {
-    const t = (key: string) => translate(key) as string;
-    const home = hostOf(serverHealth.defaultUri);
-    const here = hostOf(serverHealth.uri);
-    showConfirm({
-      title: t('server-health.back-title').replace('{host}', home),
-      message: t('server-health.back-message').replace('{host}', here),
-      buttons: [
-        {
-          text: t('server-health.back-return').replace('{host}', home),
-          onPress: returnToDefaultServer,
-        },
-        {
-          text: t('server-health.back-stay').replace('{host}', here),
-          style: 'ghost',
-          onPress: stayOnServer,
-        },
-      ],
-    });
-  };
+  }[menuDotTone(health, !readOnly && !seedBackedUp)];
 
   const {
     isOpen: optionsPanelOpen,
@@ -344,8 +321,7 @@ const Header: React.FunctionComponent<HeaderProps> = ({
                 opening={
                   switching.kind === 'opening' ? switching.wallet.meta.name : ''
                 }
-                health={serverHealth}
-                onDefaultBack={askDefaultBack}
+                health={health}
               />
             </TourTarget>
           )}
