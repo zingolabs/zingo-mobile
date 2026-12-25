@@ -1,5 +1,6 @@
 package org.ZingoLabs.Zingo
 
+import com.facebook.react.bridge.JavaOnlyMap
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.WritableMap
 import java.util.concurrent.CountDownLatch
@@ -101,7 +102,7 @@ class FfiOutcomeSettleTest {
     fun aTransmissionTheNodeRejectedCarriesTheRejectInItsUserInfo() {
         val promise = RecordingPromise()
         val failure = ZingolibException.Transmission("code -25: Bad TX", NodeReject(-25, "Bad TX"))
-        FfiOutcome.of("confirm") { throw failure }.settle(promise)
+        FfiOutcome.of("confirm") { throw failure }.settle(promise) { JavaOnlyMap() }
         val (code, message, _) = promise.rejections.single()
         val userInfo = promise.userInfos.single()
         assertEquals("Transmission", code)

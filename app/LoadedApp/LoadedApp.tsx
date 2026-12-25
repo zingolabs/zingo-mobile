@@ -188,6 +188,7 @@ import {
 import { defaultWalletName } from '@screens/AddWallet/draftParts';
 import { AddWalletDraft } from '@app/services/addWalletDraft';
 import { isViewingKey } from '@app/utils/seedPhrase';
+import { compareText } from '@app/utils/compareText';
 import type {
   AddWalletResult,
   ImportFoundFailed,
@@ -621,7 +622,7 @@ export default function LoadedApp(props: LoadedAppProps) {
         abSorted = ab.sort((a, b) => {
           const aLabel = a.label;
           const bLabel = b.label;
-          return aLabel.localeCompare(bLabel);
+          return compareText(aLabel, bLabel);
         });
       } else {
         abSorted = ab;

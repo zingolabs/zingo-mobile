@@ -52,6 +52,7 @@ import { XIcon } from '@ui/primitives/Icons/XIcon';
 import { themeTokens } from '@app/theme';
 import { useScrollEdges } from '@ui/widgets/ScrollEdges';
 import { dismissOnDrag } from '@ui/primitives/keyboardDismiss';
+import { compareText } from '@app/utils/compareText';
 
 const SIDE = 22;
 const SOFT_INK = themeTokens.fgMuted;
@@ -96,7 +97,7 @@ export const listedContacts = (
           contact.label.toLowerCase().includes(q) ||
           contact.address.toLowerCase().includes(q)),
     )
-    .sort((a, b) => a.label.localeCompare(b.label));
+    .sort((a, b) => compareText(a.label, b.label));
 };
 
 /**
@@ -237,7 +238,7 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
   };
 
   const persist = async (book: AddressBookFileClass[]) => {
-    const sorted = [...book].sort((a, b) => a.label.localeCompare(b.label));
+    const sorted = [...book].sort((a, b) => compareText(a.label, b.label));
     setAddressBook(sorted);
     await AddressBookFileImpl.writeAddressBook(sorted);
   };

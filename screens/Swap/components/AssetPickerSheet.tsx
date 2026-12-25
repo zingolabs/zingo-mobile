@@ -31,6 +31,7 @@ import { ChevronRight } from '@ui/primitives/Icons/Chevron';
 import { ChainLogo } from '@ui/widgets/ChainSelect';
 import { chainDisplayName } from '@ui/widgets/chainDisplayName';
 import { formatInteger } from '@app/utils/formatAmount';
+import { compareText } from '@app/utils/compareText';
 import { repeatedCoins, shortContract } from '@screens/Swap/swapAssets';
 import TokenLogo from './TokenLogo';
 import SheetTitle from './SheetTitle';
@@ -90,7 +91,7 @@ export function assetMatches(
     ).filter((g): g is TickerGroup => !!g);
     const rest = groups
       .filter(g => !POPULAR.includes(g.ticker))
-      .sort((a, b) => a.ticker.localeCompare(b.ticker));
+      .sort((a, b) => compareText(a.ticker, b.ticker));
     return { popular, rest, onNetwork: [] };
   }
   const rank = (g: TickerGroup): number => {

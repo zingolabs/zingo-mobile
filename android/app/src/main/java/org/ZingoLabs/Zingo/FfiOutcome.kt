@@ -1,6 +1,6 @@
 package org.ZingoLabs.Zingo
 
-import com.facebook.react.bridge.JavaOnlyMap
+import com.facebook.react.bridge.Arguments
 import com.facebook.react.bridge.Promise
 import com.facebook.react.bridge.WritableMap
 import kotlinx.coroutines.CoroutineDispatcher
@@ -31,12 +31,13 @@ sealed class FfiOutcome {
 
     data class Rejected(val code: String, val call: String, val error: Exception) : FfiOutcome()
 
-    fun settle(promise: Promise) {
+    /** Settles `promise`, with `newMap` making the userInfo map, native in the app because `PromiseImpl.reject` asserts it. */
+    fun settle(promise: Promise, newMap: () -> WritableMap = Arguments::createMap) {
         when (this) {
             is Resolved -> promise.resolve(value)
             is Rejected -> when (val reject = rejectOf(error)) {
                 null -> promise.reject(code, messageOf(error) ?: code, error)
-                else -> promise.reject(code, messageOf(error) ?: code, error, userInfoOf(reject))
+                else -> promise.reject(code, messageOf(error) ?: code, error, userInfoOf(reject, newMap()))
             }
         }
     }
@@ -61,9 +62,12 @@ sealed class FfiOutcome {
         /** The node's refusal of a failed transmission, when the node answered one. */
         fun rejectOf(error: Throwable): NodeReject? = (error as? ZingolibException.Transmission)?.reject
 
-        /** The userInfo that carries a node's refusal across to JavaScript. */
-        fun userInfoOf(reject: NodeReject): WritableMap =
-            JavaOnlyMap.of("rejectCode", reject.code, "rejectReason", reject.reason)
+        /** Fills `map` with the node's refusal for the userInfo that crosses to JavaScript. */
+        fun userInfoOf(reject: NodeReject, map: WritableMap): WritableMap =
+            map.apply {
+                putInt("rejectCode", reject.code)
+                putString("rejectReason", reject.reason)
+            }
 
         /** The detail of a Failed or Transmission error, otherwise the exception message. */
         fun messageOf(error: Throwable): String? = when (error) {

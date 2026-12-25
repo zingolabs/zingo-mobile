@@ -1,5 +1,6 @@
 import { readAppFile, writeAppFile } from '@app/services/appFiles';
 import Utils from '@app/utils';
+import { compareText } from '@app/utils/compareText';
 import { canonicalChainAddress } from '@app/swap';
 import { isSameZnsAlias } from '@app/uris/znsName';
 
@@ -156,7 +157,7 @@ export default class AddressBookFileImpl {
       swapChain,
       zcash ? znsAlias : undefined,
     );
-    const sorted = [...book].sort((a, b) => a.label.localeCompare(b.label));
+    const sorted = [...book].sort((a, b) => compareText(a.label, b.label));
     return await this.writeAddressBook(sorted);
   }
 
@@ -198,7 +199,7 @@ export default class AddressBookFileImpl {
       ChainNameEnum.mainChainName,
       swapChain,
     );
-    const sorted = [...book].sort((a, b) => a.label.localeCompare(b.label));
+    const sorted = [...book].sort((a, b) => compareText(a.label, b.label));
     return await this.writeAddressBook(sorted);
   }
 

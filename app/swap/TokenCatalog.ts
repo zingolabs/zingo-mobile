@@ -1,6 +1,7 @@
 import { SwapKitClient } from './SwapKitClient';
 import { SwapKitProviderEnum } from './enums/SwapKitProviderEnum';
 import { TokenEntryType } from './types/TokensResponseType';
+import { compareText } from '@app/utils/compareText';
 
 /**
  * In-memory cache for the SwapKit token catalog.
@@ -293,8 +294,8 @@ export class TokenCatalog {
       if (rankA !== rankB) return rankA - rankB;
       const nameA = a.name ?? '';
       const nameB = b.name ?? '';
-      if (nameA !== nameB) return nameA.localeCompare(nameB);
-      return a.chain.localeCompare(b.chain);
+      if (nameA !== nameB) return compareText(nameA, nameB);
+      return compareText(a.chain, b.chain);
     });
   }
 }
