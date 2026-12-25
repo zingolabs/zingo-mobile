@@ -75,8 +75,8 @@ zingodisclosure@proton.me
 
 - Automatic, from a list, custom (with a test that shows each step) or offline, chosen per wallet. Zingo's
   zingod servers (zec.global, testnet.zec.global) are recommended on the main screen
-- Live list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), followed by the
-  built-in servers it lacks. Each server is timed from the device, and once every one has answered or
+- Live list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), without servers under
+  95% uptime over 30 days, followed by the built-in servers it lacks. Each server is timed from the device, and once every one has answered or
   timed out the list sorts quickest first, silent ones last. A server behind the chain tip is marked
 - Server health in the sync line, the menu and a status sheet: slow, down, or answering without
   syncing. The sheet offers the best other server it measured, never one it moved away from in this
@@ -92,19 +92,21 @@ zingodisclosure@proton.me
 - Sending fails closed: a payment goes out over the mixnet or not at all
 - What travels the mixnet, and what does not:
 
-  | Over the mixnet                                                           | Not over the mixnet (direct connection)                                                         |
-  | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-  | Every payment: sends, shielding, the Ironwood migration and swap deposits | Wallet sync with the `lightwalletd` server (a system VPN such as NymVPN can cover it)           |
-  | The ZEC price in USD (zingolib)                                           | Server checks: the latency and tip of each server, the server health and the custom server test |
-  |                                                                           | The ZEC price in any other currency (CoinGecko and Coinbase)                                    |
-  |                                                                           | SwapKit: quotes, orders and tracking for every provider                                         |
-  |                                                                           | Midgard and Mayanode, for Maya and THORChain swaps                                              |
-  |                                                                           | Zcash Names lookups                                                                             |
-  |                                                                           | Explorer links, which open in the browser                                                       |
-  |                                                                           | The server list from hosh.zec.rocks                                                             |
+  | Over the mixnet                                                                 | Not over the mixnet (direct connection)                                                                                           |
+  | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+  | Every payment: sends, shielding, the Ironwood migration and swap deposits       | Wallet sync with the `lightwalletd` server (a system VPN such as NymVPN can cover it)                                             |
+  | The ZEC price in USD (zingolib) and in any other currency (CoinGecko, Coinbase) | Server checks: the latency and tip of each server, the server health and the custom server test                                   |
+  | Midgard and Mayanode, for Maya and THORChain swaps                              | SwapKit: quotes, orders and tracking (its key travels in a header, which zingolib cannot send over the mixnet yet, zingolib#3481) |
+  | Zcash Names lookups                                                             | Explorer links, which open in the browser                                                                                         |
+  | Token logos in the swap picker                                                  |                                                                                                                                   |
+  | The server list from hosh.zec.rocks, once a wallet is open                      |                                                                                                                                   |
 
 - A request that needs the mixnet waits for it and never falls back to a direct connection: while the
-  mixnet starts or reconnects, the USD price is missing
+  mixnet starts or reconnects, the price is missing, token logos show their letters and Zcash Names
+  lookups fail. Before a wallet opens there is no mixnet, so the last list fetched over it applies
+  (kept for 6 hours, then asked again), or the built-in server list when there is none
+- On Android every change of network (Wi-Fi to mobile data, a new address) is reported to the wallet,
+  which moves the Nym client to the new network at once. Other platforms watch the network themselves
 - Mixnet Doctor: shows the Nym client and indexer state, the reconnect attempt and its cause, and a
   journal, checks the server directly on request, and gives a redacted report to copy
 - Hide sensitive values from the header: amounts, addresses and contact names (only their first letter
@@ -143,8 +145,8 @@ zingodisclosure@proton.me
 - When the swap service is busy (it rate-limits the app's key), quotes pause with a countdown and resume
   by themselves
 - Swap records are kept per wallet and cleared with it
-- SwapKit, Midgard and Mayanode go over a direct connection. The ZEC deposit itself is a payment and
-  goes through the mixnet
+- Midgard and Mayanode go over the mixnet, SwapKit over a direct connection. The ZEC deposit itself is a
+  payment and goes through the mixnet
 - Live values (the amount typed, routes, fees, the review) show in the chosen fiat currency; a finished
   swap keeps the USD values it was recorded with, shown only when the currency is USD
 
@@ -173,15 +175,16 @@ zingodisclosure@proton.me
   to the recipient during the lookup opens no review, and a notice asks for the next press. A typed,
   pasted or scanned address is paid as it is, and the review says when a contact saved from a name
   holds it. A ZNS name proves nothing about the address behind it. Answers are kept for five
-  minutes, a lookup waits at most 5 s, and a lookup that fails says so apart from a name nobody holds
+  minutes, a lookup goes over the mixnet and waits at most 45 s, and a lookup that fails says so apart
+  from a name nobody holds
 
 **Settings**
 
 - Languages: English, Spanish, Portuguese, Russian and Turkish
 - Currency for the ZEC price: 32 fiat currencies (the ECB reference set, RUB and ARS), searchable by name
   or code, with the device region's currencies first as recommended. USD comes from zingolib; any other
-  currency comes from CoinGecko and Coinbase, the first valid answer winning, and only the chosen one is
-  asked for. Past transactions keep their USD price, so their fiat shows only when the currency is USD
+  currency comes from CoinGecko and Coinbase over the mixnet, the first valid answer winning, and only the
+  chosen one is asked for. Past transactions keep their USD price, so their fiat shows only when the currency is USD
 - The currency can also be changed from Home, by tapping the fiat value under the balance (a pill whose
   edge counts down to the next price), and from the start menu's chip; a choice there applies at once.
   A fresh install starts in the device region's currency, and an existing one keeps USD until changed

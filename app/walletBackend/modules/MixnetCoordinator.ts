@@ -66,7 +66,7 @@ export class MixnetCoordinator {
     await this.poll(this.supersede());
   }
 
-  /** Tells the wallet the network changed, which restarts a lost Nym client at once, then polls again. */
+  /** Tells the wallet to read the device's interfaces again, which restarts Nym only when the network changed, then polls again. */
   async reenable(): Promise<void> {
     if (this.phase === 'stopped') {
       return;

@@ -1,20 +1,19 @@
-import { ZNS } from 'zcashname-sdk';
+import { get, isPlainObject } from 'lodash';
+import { NETWORKS } from 'zcashname-sdk';
 import { ChainNameEnum } from '@app/AppState';
+import { NYM_MAX_BODY, nymPost } from '@app/walletBackend/utils/nymRequest';
 import { znsName } from './znsName';
 
 // Zcash Name Service (ZNS) resolution for the Send recipient field.
 //
-// The lookup is a clearnet request to the ZNS indexer. It does not go through
-// the mixnet, so it discloses to that indexer which name this IP is about to
-// pay. That is an accepted trade-off, taken deliberately and matching zingo-pc.
-//
-// zingo-pc drives this same SDK from its Electron main process because its
-// renderer cannot reach the network (CSP, CORS from file://, sandboxing).
-// React Native has no such restriction, so the SDK is called directly here —
-// and using the SDK rather than hand-rolling the JSON-RPC keeps the protocol
-// details somebody else's to maintain.
+// The lookup goes to the ZNS indexer over Nym, so the indexer never learns
+// which IP is about to pay a name. The JSON-RPC calls are the SDK's own
+// (`resolve`, `events`) at the SDK's endpoints, sent through zingolib because
+// the SDK's fetch cannot be routed.
 
-const RESOLVE_TIMEOUT_MS = 5000;
+/** A request over Nym takes tens of seconds on a slow link. */
+const RESOLVE_TIMEOUT_MS = 45_000;
+const HISTORY_TIMEOUT_MS = 90_000;
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 /** A registry action on a name. */
@@ -68,28 +67,53 @@ export type ZnsHistory =
 const HISTORY_PAGE = 100;
 const HISTORY_PAGES = 10;
 
-// The resolver runs off a debounced keystroke, so the client is kept per
-// network rather than rebuilt on every lookup.
-const clients: Map<string, ZNS> = new Map();
+/** The indexer of a chain, none for regtest, a local dev chain with no ZNS indexer. */
+const endpointFor = (chainName: ChainNameEnum): string | undefined =>
+  chainName === ChainNameEnum.mainChainName
+    ? NETWORKS.mainnet.url
+    : chainName === ChainNameEnum.testChainName
+      ? NETWORKS.testnet.url
+      : undefined;
 
-const clientFor = (chainName: ChainNameEnum): ZNS | null => {
-  const network =
-    chainName === ChainNameEnum.mainChainName
-      ? 'mainnet'
-      : chainName === ChainNameEnum.testChainName
-        ? 'testnet'
-        : // Regtest is a local dev chain with no ZNS indexer.
-          null;
-  if (!network) {
-    return null;
+/** Renames snake_case keys to camelCase at every depth, as the SDK reads its answers. */
+const camelKeys = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(camelKeys)
+    : isPlainObject(value)
+      ? Object.fromEntries(
+          Object.entries(Object(value)).map(([key, inner]) => [
+            key.replace(/_([a-z])/g, (_match, letter: string) =>
+              letter.toUpperCase(),
+            ),
+            camelKeys(inner),
+          ]),
+        )
+      : value;
+
+/** One JSON-RPC call to the indexer over Nym, throwing on any failure. */
+const rpc = async (
+  endpoint: string,
+  method: string,
+  params: Record<string, unknown>,
+): Promise<unknown> => {
+  const answer = await nymPost(
+    endpoint,
+    JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+    'application/json',
+    { timeoutMs: RESOLVE_TIMEOUT_MS, maxBody: NYM_MAX_BODY },
+  );
+  if (answer.kind === 'failed') {
+    throw new Error(`${answer.error.code}: ${answer.error.message}`);
   }
-  const cached = clients.get(network);
-  if (cached) {
-    return cached;
+  if (answer.status < 200 || answer.status > 299) {
+    throw new Error(`ZNS HTTP ${answer.status}`);
   }
-  const client = new ZNS({ network });
-  clients.set(network, client);
-  return client;
+  const json: unknown = JSON.parse(answer.body.toString('utf8'));
+  const error: unknown = get(json, 'error');
+  if (error) {
+    throw new Error(`ZNS RPC error ${JSON.stringify(error)}`);
+  }
+  return camelKeys(get(json, 'result'));
 };
 
 export { isSameZnsAlias, isZnsAlias } from './znsName';
@@ -103,11 +127,9 @@ export const clearZnsCache = (): void => cache.clear();
 /**
  * Resolve "alice.zcash" (or "alice.zec") to the unified address it points at.
  *
- * Never throws. An unreachable indexer, a malformed answer or the 5s deadline
- * all come back as `network`. The SDK's fetch takes no abort signal, so the
- * deadline stops us waiting on the request rather than cancelling it.
- * `fresh` skips the cache: the lookup right before a payment must see a
- * change made a minute ago.
+ * Never throws. An unreachable indexer, a malformed answer or the deadline of
+ * the request over Nym all come back as `network`. `fresh` skips the cache:
+ * the lookup right before a payment must see a change made a minute ago.
  */
 export const resolveZnsName = async (
   alias: string,
@@ -120,8 +142,8 @@ export const resolveZnsName = async (
   if (name === null) {
     return { ok: false, reason: 'not-found' };
   }
-  const client = clientFor(chainName);
-  if (!client) {
+  const endpoint = endpointFor(chainName);
+  if (!endpoint) {
     return { ok: false, reason: 'unsupported-chain' };
   }
   const key = `${chainName}:${name}`;
@@ -129,38 +151,28 @@ export const resolveZnsName = async (
   if (!fresh && cached && cached.until > Date.now()) {
     return cached.found;
   }
-  const found = await ask(client, name);
+  const found = await ask(endpoint, name);
   if (found.ok || found.reason === 'not-found') {
     cache.set(key, { found, until: Date.now() + CACHE_TTL_MS });
   }
   return found;
 };
 
-const ask = async (client: ZNS, name: string): Promise<ZnsResolution> => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+const ask = async (endpoint: string, name: string): Promise<ZnsResolution> => {
   try {
-    const registration = await Promise.race([
-      client.resolveName(name),
-      new Promise<never>((_resolve, reject) => {
-        timer = setTimeout(
-          () => reject(new Error('ZNS resolve timed out')),
-          RESOLVE_TIMEOUT_MS,
-        );
-      }),
-    ]);
-    if (!registration?.address) {
+    const registration = await rpc(endpoint, 'resolve', { query: name });
+    const address: unknown = get(registration, 'address');
+    if (typeof address !== 'string' || address.length === 0) {
       return { ok: false, reason: 'not-found' };
     }
-    const action = toZnsAction(registration.lastAction);
+    const action = toZnsAction(get(registration, 'lastAction'));
     return {
       ok: true,
-      address: registration.address,
+      address,
       ...(action ? { action } : {}),
     };
   } catch {
     return { ok: false, reason: 'network' };
-  } finally {
-    clearTimeout(timer);
   }
 };
 
@@ -196,14 +208,22 @@ const toEvent = (raw: RawEvent): ZnsEvent[] => {
     : [];
 };
 
-const readHistory = async (client: ZNS, name: string): Promise<ZnsHistory> => {
+const readHistory = async (
+  endpoint: string,
+  name: string,
+): Promise<ZnsHistory> => {
   const events: ZnsEvent[] = [];
   for (let page = 0; page < HISTORY_PAGES; page++) {
-    const { events: batch, total } = await client.events({
+    const answer = await rpc(endpoint, 'events', {
       name,
       limit: HISTORY_PAGE,
       offset: page * HISTORY_PAGE,
     });
+    const batch: unknown = get(answer, 'events');
+    const total: unknown = get(answer, 'total');
+    if (!Array.isArray(batch) || typeof total !== 'number') {
+      return { kind: 'unread' };
+    }
     const raws: RawEvent[] = batch;
     events.push(...raws.filter(raw => raw.name === name).flatMap(toEvent));
     if (
@@ -217,23 +237,23 @@ const readHistory = async (client: ZNS, name: string): Promise<ZnsHistory> => {
 };
 
 /**
- * Reads the history of a name from the indexer within the resolve deadline.
+ * Reads the history of a name from the indexer within the history deadline.
  */
 export const znsHistory = async (
   alias: string,
   chainName: ChainNameEnum,
 ): Promise<ZnsHistory> => {
   const name = znsName(alias);
-  const client = clientFor(chainName);
-  if (name === null || !client) {
+  const endpoint = endpointFor(chainName);
+  if (name === null || !endpoint) {
     return { kind: 'unread' };
   }
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      readHistory(client, name),
+      readHistory(endpoint, name),
       new Promise<ZnsHistory>(done => {
-        timer = setTimeout(() => done({ kind: 'unread' }), RESOLVE_TIMEOUT_MS);
+        timer = setTimeout(() => done({ kind: 'unread' }), HISTORY_TIMEOUT_MS);
       }),
     ]);
   } catch {

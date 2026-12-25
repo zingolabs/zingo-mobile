@@ -82,7 +82,7 @@ export default class WalletBackend {
     return this.transactionService.resumeSwapDeposit();
   }
 
-  /** Follows the device's network and restarts a lost Nym client when the network returns. */
+  /** Follows the device's network and reports its return, which restarts Nym when the network changed. */
   async networkChanged(connected: boolean) {
     const returned = connected && this.networkDown;
     this.networkDown = !connected;

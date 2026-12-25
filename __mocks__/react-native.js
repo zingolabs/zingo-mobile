@@ -43,6 +43,12 @@ jest.mock('react-native', () => {
     zecPriceInfo: jest.fn(() => '{}'),
     networkStatusInfo: jest.fn(() => 'null'),
     osReportedChange: jest.fn(() => Promise.resolve()),
+    nymHttpGet: jest.fn(() =>
+      Promise.reject(Object.assign(new Error('Offline'), { code: 'Offline' })),
+    ),
+    nymHttpPost: jest.fn(() =>
+      Promise.reject(Object.assign(new Error('Offline'), { code: 'Offline' })),
+    ),
     removeTransactionProcess: jest.fn(() => '{}'),
     getSpendableBalanceWithAddressInfo: jest.fn(() => '{}'),
     getSpendableBalanceTotalInfo: jest.fn(() => '{}'),

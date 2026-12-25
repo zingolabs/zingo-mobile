@@ -3,7 +3,9 @@
  */
 
 import { AppRegistry } from 'react-native';
+import NetInfo from '@react-native-community/netinfo';
 import App from '@app/App';
+import { journalRefusedNetworkReports } from '@app/walletBackend/modules/networkReports';
 import { name as appName } from './app.json';
 
 // STORYBOOK_ENABLED is inlined by Metro (withStorybook) at bundle time.
@@ -28,5 +30,10 @@ if (!__DEV__) {
   console.debug = () => {};
   console.info = () => {};
 }
+
+/** iOS has no native reachability, so NetInfo would ask Google over clearnet every 60 s, and the app reads only isConnected. */
+NetInfo.configure({ reachabilityShouldRun: () => false });
+
+journalRefusedNetworkReports();
 
 AppRegistry.registerComponent(appName, () => Root);

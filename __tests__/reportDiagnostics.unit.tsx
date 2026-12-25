@@ -9,9 +9,7 @@ jest.mock('react-native-device-info', () => ({
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
   default: {
-    fetch: jest.fn(() =>
-      Promise.resolve({ type: 'wifi', isInternetReachable: null }),
-    ),
+    fetch: jest.fn(() => Promise.resolve({ type: 'wifi', isConnected: null })),
   },
 }));
 
@@ -91,7 +89,7 @@ test('Tests that the report names the server, the wallet and the sync when a wal
   expect(out).toContain(
     `Wallet: view-only, ${ChainNameEnum.mainChainName}, matches server: yes`,
   );
-  expect(out).toContain('Network: wifi, internet: unknown');
+  expect(out).toContain('Network: wifi, connected: unknown');
   expect(out).toContain('Mixnet: mixnet.status.ready');
   expect(out).toContain('Sync: 87.3%, 100 blocks left');
   expect(out).toContain(
