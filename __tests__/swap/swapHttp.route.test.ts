@@ -35,22 +35,19 @@ test('Tests that a Midgard request goes over Nym when its host needs no headers'
   expect(response).toEqual({ ok: true, status: 200, text: '{"actions":[]}' });
 });
 
-test('Tests that a POST over Nym carries its content type when the host is not SwapKit', async () => {
-  bridge.nymHttpPost.mockResolvedValueOnce(nymAnswer(404, 'none'));
-  const response = await swapHttpRequest({
-    method: 'POST',
-    url: 'https://gateway.liquify.com/chain/thorchain_midgard/x',
-    headers: { 'Content-Type': 'application/json' },
-    body: '{"a":1}',
-    timeoutMs: 1000,
-  });
-  expect(bridge.nymHttpPost.mock.calls[0].slice(0, 3)).toEqual([
-    'https://gateway.liquify.com/chain/thorchain_midgard/x',
-    '{"a":1}',
-    'application/json',
-  ]);
-  expect(response.ok).toBe(false);
-  expect(response.status).toBe(404);
+test('Tests that a POST is refused before any request when its host goes over Nym', async () => {
+  await expect(
+    swapHttpRequest({
+      method: 'POST',
+      url: 'https://gateway.liquify.com/chain/thorchain_midgard/x',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"a":1}',
+      timeoutMs: 1000,
+    }),
+  ).rejects.toThrow('takes no POST over Nym');
+  expect(bridge.nymHttpPost).not.toHaveBeenCalled();
+  expect(bridge.nymHttpGet).not.toHaveBeenCalled();
+  expect(fetchMock).not.toHaveBeenCalled();
 });
 
 test('Tests that a request over Nym fails as a network error when no exit answers', async () => {

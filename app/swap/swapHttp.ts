@@ -1,9 +1,4 @@
-import { get } from 'lodash';
-import {
-  NymAnswer,
-  nymGet,
-  nymPost,
-} from '@app/walletBackend/utils/nymRequest';
+import { NymAnswer, nymGet } from '@app/walletBackend/utils/nymRequest';
 
 export type SwapHttpResponse = {
   ok: boolean;
@@ -39,18 +34,15 @@ const isDirect = (url: string): boolean => {
   }
 };
 
-/** Sends the request over Nym, failing as a network error when Nym gives no answer. */
+/** Sends a GET over Nym, failing as a network error when Nym gives no answer, and refuses a POST, which no host over Nym takes. */
 async function overNym(args: SwapHttpArgs): Promise<SwapHttpResponse> {
-  const limits = { timeoutMs: args.timeoutMs, maxBody: SWAP_MAX_BODY };
-  const answer: NymAnswer =
-    args.method === 'POST'
-      ? await nymPost(
-          args.url,
-          args.body ?? '',
-          get(args.headers, 'Content-Type', 'application/json'),
-          limits,
-        )
-      : await nymGet(args.url, limits);
+  if (args.method === 'POST') {
+    throw new Error(`swapHttp: ${args.url} takes no POST over Nym`);
+  }
+  const answer: NymAnswer = await nymGet(args.url, {
+    timeoutMs: args.timeoutMs,
+    maxBody: SWAP_MAX_BODY,
+  });
   if (answer.kind === 'failed') {
     throw new Error(`${answer.error.code}: ${answer.error.message}`);
   }
