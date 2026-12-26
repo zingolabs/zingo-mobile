@@ -182,8 +182,8 @@ export const reportDiagnostics = async (
   const [network, power, disk, memory]: string[] = await Promise.all([
     settle(
       () => NetInfo.fetch(),
-      net => `${net.type}, internet: ${yesNo(net.isInternetReachable)}`,
-      'unknown, internet: unknown',
+      net => `${net.type}, connected: ${yesNo(net.isConnected)}`,
+      'unknown, connected: unknown',
     ),
     settle(
       () => DeviceInfo.getPowerState(),

@@ -1,3 +1,4 @@
+import { get } from 'lodash';
 import { NativeModules } from 'react-native';
 
 // One-to-one mirror of the @ReactMethod functions exposed by the native
@@ -168,6 +169,19 @@ interface RPCModuleAPI {
 
   networkStatusInfo(): Promise<string>;
   osReportedChange(): Promise<void>;
+
+  // Requests to other servers over Nym, numbers as decimal strings
+  nymHttpGet(url: string, timeoutMs: string, maxBody: string): Promise<string>;
+  nymHttpPost(
+    url: string,
+    body: string,
+    contentType: string,
+    timeoutMs: string,
+    maxBody: string,
+  ): Promise<string>;
 }
 
-export default NativeModules.RPCModule as RPCModuleAPI;
+/** Read with `get`, so a test that loads it before react-native is mocked gets no throw. */
+const RPCModule: RPCModuleAPI = get(NativeModules, 'RPCModule');
+
+export default RPCModule;

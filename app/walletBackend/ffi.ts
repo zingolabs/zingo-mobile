@@ -39,6 +39,16 @@ const FFI_ERROR_CODES = [
   'Migration',
   'Mixnet',
   'WalletChainMismatch',
+  'MixnetOff',
+  'NotHttps',
+  'InvalidRequest',
+  'UnknownMethod',
+  'Unreached',
+  'Lost',
+  'BodyTooLarge',
+  'Deadline',
+  'GrpcStatus',
+  'Internal',
 ] as const;
 
 export type FfiErrorCode = (typeof FFI_ERROR_CODES)[number] | 'Unknown';

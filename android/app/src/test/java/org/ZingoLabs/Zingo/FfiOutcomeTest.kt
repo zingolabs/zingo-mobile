@@ -3,6 +3,7 @@ package org.ZingoLabs.Zingo
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import uniffi.zingo.FailureKind
+import uniffi.zingo.NymRequestException
 import uniffi.zingo.ZingolibException
 
 /**
@@ -145,6 +146,20 @@ class FfiOutcomeTest {
             FfiOutcome.of("confirm") { throw failure },
         )
         assertEquals("boom", FfiOutcome.messageOf(failure))
+    }
+
+    @Test
+    fun nymRequestFailuresRejectUnderTheirVariantName() {
+        val unreached = NymRequestException.Unreached("no exit")
+        assertEquals(
+            FfiOutcome.Rejected("Unreached", "nym_http_get", unreached),
+            FfiOutcome.of("nym_http_get") { throw unreached },
+        )
+        val offline = NymRequestException.Offline()
+        assertEquals(
+            FfiOutcome.Rejected("Offline", "nym_grpc_call", offline),
+            FfiOutcome.of("nym_grpc_call") { throw offline },
+        )
     }
 
     @Test

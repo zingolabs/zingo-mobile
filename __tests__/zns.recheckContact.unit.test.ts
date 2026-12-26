@@ -11,6 +11,14 @@ import {
   recheckZnsContact,
 } from '@app/uris/recheckZnsContact';
 import { ZnsEvent, ZnsHistory } from '@app/uris/resolveZnsName';
+import RPCModule from '@app/RPCModule';
+import { answerZnsFromMock } from '../__mocks__/znsOverNym';
+
+beforeEach(() =>
+  answerZnsFromMock(
+    (RPCModule as unknown as Record<string, jest.Mock>).nymHttpPost,
+  ),
+);
 
 const MAIN = ChainNameEnum.mainChainName;
 
@@ -132,7 +140,7 @@ describe('recheckZnsContact', () => {
     ).resolves.toEqual({ kind: 'unchecked', alias: 'pepe.zec' });
   });
 
-  test('Tests that the saved address is paid unchecked when the resolver takes longer than 8 s', async () => {
+  test('Tests that the saved address is paid unchecked when the resolver takes longer than 45 s', async () => {
     jest.useFakeTimers();
     const check = recheckZnsContact(
       'u1old',
@@ -141,7 +149,14 @@ describe('recheckZnsContact', () => {
       MAIN,
       () => new Promise(() => {}),
     );
-    jest.advanceTimersByTime(8000);
+    let settledEarly = false;
+    check.then(() => {
+      settledEarly = true;
+    });
+    jest.advanceTimersByTime(44_999);
+    await Promise.resolve();
+    expect(settledEarly).toBe(false);
+    jest.advanceTimersByTime(1);
     await expect(check).resolves.toEqual({
       kind: 'unchecked',
       alias: 'pepe.zec',

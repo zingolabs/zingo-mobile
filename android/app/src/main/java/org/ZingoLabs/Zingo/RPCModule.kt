@@ -23,6 +23,15 @@ class RPCModule internal constructor(private val reactContext: ReactApplicationC
         return "RPCModule"
     }
 
+    /** Reports every default-network change to zingolib while the module lives. */
+    private val networkReporter: NetworkChangeReporter? =
+        reactContext?.let { NetworkChangeReporter(it).also(NetworkChangeReporter::start) }
+
+    override fun invalidate() {
+        networkReporter?.stop()
+        super.invalidate()
+    }
+
     private val filesDir: File get() = applicationContext.filesDir
 
     // The keyset is one per app; the file *name* is the AAD, so a file with
@@ -1051,6 +1060,37 @@ class RPCModule internal constructor(private val reactContext: ReactApplicationC
             null
         }
     }
+
+    /** Resolves a GET of `url` over Nym as JSON with the status and the base64 body. */
+    @ReactMethod
+    fun nymHttpGet(url: String, timeoutMs: String, maxBody: String, promise: Promise) {
+        FfiOutcome.settling(promise, "nym_http_get") {
+            uniffi.zingo.initLogging()
+            NymResponseJson.of(uniffi.zingo.nymHttpGet(url = url, limits = httpLimits(timeoutMs, maxBody)))
+        }
+    }
+
+    /** Resolves a POST of the UTF-8 `body` to `url` over Nym, answered like nymHttpGet. */
+    @ReactMethod
+    fun nymHttpPost(url: String, body: String, contentType: String, timeoutMs: String, maxBody: String, promise: Promise) {
+        FfiOutcome.settling(promise, "nym_http_post") {
+            uniffi.zingo.initLogging()
+            NymResponseJson.of(
+                uniffi.zingo.nymHttpPost(
+                    url = url,
+                    body = body.toByteArray(Charsets.UTF_8),
+                    contentType = contentType,
+                    limits = httpLimits(timeoutMs, maxBody),
+                ),
+            )
+        }
+    }
+
+    private fun httpLimits(timeoutMs: String, maxBody: String): uniffi.zingo.HttpLimits =
+        uniffi.zingo.HttpLimits(
+            timeoutMs = FfiArgs.requiredU64(timeoutMs, "timeoutMs"),
+            maxBody = FfiArgs.requiredU64(maxBody, "maxBody"),
+        )
 
     @ReactMethod
     fun getSpendableBalanceWithAddressInfo(address: String, promise: Promise) {

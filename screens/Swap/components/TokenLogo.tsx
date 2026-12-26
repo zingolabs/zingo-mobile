@@ -2,6 +2,12 @@
 import React, { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import type { TokenEntryType } from '@app/swap';
+import {
+  LogoState,
+  logoState,
+  settledLogo,
+  watchLogo,
+} from '@app/swap/tokenLogos';
 import Text from '@ui/primitives/Text';
 import Utils from '@app/utils';
 import { getChainIcon } from '@ui/widgets/chainIcons';
@@ -38,6 +44,7 @@ export default function TokenLogo({
   const darkLogoBackdrop = colors.bgQrPaper;
   const [mainLoadFailed, setMainLoadFailed] = useState(false);
   const [badgeLoadFailed, setBadgeLoadFailed] = useState(false);
+  const logo = useNymLogo(token?.logoURI);
   useEffect(() => {
     setMainLoadFailed(false);
     setBadgeLoadFailed(false);
@@ -69,7 +76,7 @@ export default function TokenLogo({
   const imageBg = isDarkLogo(token) ? darkLogoBackdrop : 'transparent';
   const bundledMain = isNative ? chainIcon : undefined;
   const mainSource =
-    token.logoURI && !mainLoadFailed ? { uri: token.logoURI } : bundledMain;
+    logo.kind === 'ready' && !mainLoadFailed ? { uri: logo.uri } : bundledMain;
 
   return (
     <View style={{ width: size, height: size, overflow: 'visible' }}>
@@ -123,6 +130,24 @@ export default function TokenLogo({
       )}
     </View>
   );
+}
+
+const NO_LOGO: LogoState = { kind: 'failed' };
+
+/** The logo behind `url`, downloaded over Nym and asked again on the next mount when Nym did not carry it. */
+function useNymLogo(url: string | undefined): LogoState {
+  const [state, setState] = useState<LogoState>(() =>
+    url ? logoState(url) : NO_LOGO,
+  );
+  useEffect(() => {
+    if (!url) {
+      setState(NO_LOGO);
+      return;
+    }
+    setState(logoState(url));
+    return watchLogo(url, () => setState(settledLogo(url)));
+  }, [url]);
+  return state;
 }
 
 function LetterAvatar({

@@ -1,12 +1,13 @@
 import { get } from 'lodash';
 import { ErrorKeyed, errorKeyed } from '@app/AppState';
+import { NYM_MAX_BODY, nymGet } from '@app/walletBackend/utils/nymRequest';
 import { FiatCode } from './fiatCurrencies';
 
 export type FiatPriceOutcome =
   { kind: 'fiatPrice'; price: number } | ErrorKeyed<'info.error-price-fetch'>;
 
 /** Each source gets this long, inside the price store's own 30 s bound. */
-const SOURCE_TIMEOUT_MS = 15_000;
+const SOURCE_TIMEOUT_MS = 25_000;
 
 type Source = {
   url: (currency: FiatCode) => string;
@@ -52,28 +53,23 @@ export function readFiatPrice(
   }
 }
 
-/** Asks one source for ZEC's price in `currency`. */
+/** Asks one source for ZEC's price in `currency` over Nym. */
 async function ask(source: number, currency: FiatCode): Promise<SourceAnswer> {
-  const controller = new AbortController();
-  const deadline = setTimeout(() => controller.abort(), SOURCE_TIMEOUT_MS);
-  try {
-    const response = await fetch(SOURCES[source].url(currency), {
-      signal: controller.signal,
-    });
-    return readFiatPrice(
-      source,
-      response.status,
-      await response.text(),
-      currency,
-    );
-  } catch {
-    return NONE;
-  } finally {
-    clearTimeout(deadline);
-  }
+  const answer = await nymGet(SOURCES[source].url(currency), {
+    timeoutMs: SOURCE_TIMEOUT_MS,
+    maxBody: NYM_MAX_BODY,
+  });
+  return answer.kind === 'answered'
+    ? readFiatPrice(
+        source,
+        answer.status,
+        answer.body.toString('utf8'),
+        currency,
+      )
+    : NONE;
 }
 
-/** Fetches ZEC's price in `currency` from CoinGecko and Coinbase, keeping the first valid answer. */
+/** Fetches ZEC's price in `currency` from CoinGecko and Coinbase over Nym, keeping the first valid answer. */
 export function fetchFiatPrice(currency: FiatCode): Promise<FiatPriceOutcome> {
   return new Promise(resolve => {
     let pending = SOURCES.length;

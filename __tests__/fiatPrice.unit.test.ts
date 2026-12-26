@@ -1,18 +1,20 @@
+jest.mock('@app/RPCModule', () =>
+  require('../__mocks__/rpcModuleProxy').rpcModuleProxyMock(),
+);
+
+import RPCModule from '@app/RPCModule';
 import { fetchFiatPrice, readFiatPrice } from '@app/price/fiatPrice';
 import { fiatFigure, fiatsFor, isFiatCode } from '@app/price/fiatCurrencies';
 
-const fetchMock = jest.fn();
-global.fetch = fetchMock;
+const { nymHttpGet } = RPCModule as unknown as Record<string, jest.Mock>;
 
-const answer = (status: number, body: string) => ({
-  status,
-  text: async () => body,
-});
+const answer = (status: number, body: string) =>
+  JSON.stringify({ status, body: Buffer.from(body).toString('base64') });
 
 const COINGECKO = 0;
 const COINBASE = 1;
 
-beforeEach(() => fetchMock.mockReset());
+beforeEach(() => nymHttpGet.mockReset());
 
 test('Tests that CoinGecko and Coinbase answers read as prices when they name the currency', () => {
   expect(
@@ -48,7 +50,7 @@ test.each([
 );
 
 test('Tests that the first valid price wins when both sources answer', async () => {
-  fetchMock.mockImplementation(async (url: string) =>
+  nymHttpGet.mockImplementation(async (url: string) =>
     url.includes('coinbase')
       ? answer(200, '{"data":{"amount":"703","currency":"EUR"}}')
       : new Promise(() => {}),
@@ -60,7 +62,9 @@ test('Tests that the first valid price wins when both sources answer', async () 
 });
 
 test('Tests that the fetch fails when neither source gives a price', async () => {
-  fetchMock.mockRejectedValue(new TypeError('Network request failed'));
+  nymHttpGet.mockRejectedValue(
+    Object.assign(new Error('no exit'), { code: 'Unreached' }),
+  );
   await expect(fetchFiatPrice('ISK')).resolves.toMatchObject({
     kind: 'error',
     errorKey: 'info.error-price-fetch',
