@@ -32,7 +32,11 @@ import {
   validateAddressForChain,
   zecNetworkFeeReserve,
 } from '@app/swap';
-import { decimalSeparator, parseAmountInput } from '@app/utils/formatAmount';
+import {
+  decimalSeparator,
+  parseAmountInput,
+  toAmountInput,
+} from '@app/utils/formatAmount';
 import { selectionAcrossRefresh } from '@app/swap/selectionAcrossRefresh';
 import type {
   SwapPrefillType,
@@ -842,16 +846,18 @@ export function useSwapForm({
     requestQuote();
   }, [requestQuote]);
 
+  /** Reverses the swap, selling what the chosen route would have bought, or nothing with no quote. */
   const flip = useCallback(() => {
     if (isOutbound) {
       setRefundAddress(current => current || destinationAddress);
     } else {
       setDestinationAddress(current => current || refundAddress);
     }
+    setAmount(toAmountInput(Number(chosenRoute?.expectedReceiveAmount)));
     setDirection(
       isOutbound ? SwapDirectionEnum.Inbound : SwapDirectionEnum.Outbound,
     );
-  }, [isOutbound, destinationAddress, refundAddress]);
+  }, [isOutbound, destinationAddress, refundAddress, chosenRoute]);
 
   const pickRoute = useCallback((routeId: string) => {
     setChosenRouteId(routeId);

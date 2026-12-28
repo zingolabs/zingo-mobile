@@ -292,6 +292,38 @@ test('Tests that the chosen coin stays when a flip loads the other direction’s
   expect(result.current.selectedToken).toEqual(USDT);
 });
 
+test('Tests that a flip sells what the chosen route would have bought when a quote is on screen', async () => {
+  const { swapService } = service([route({ expectedReceiveAmount: '800' })]);
+  const { result } = render(swapService);
+  await waitFor(() => expect(result.current.selectedToken).toEqual(BTC));
+  act(() => result.current.setAmount('1'));
+  await settle(1000);
+  await waitFor(() => expect(result.current.routes).toHaveLength(1));
+
+  act(() => result.current.flip());
+
+  expect(result.current.isOutbound).toBe(false);
+  expect(result.current.amount).toBe('800');
+  await waitFor(() =>
+    expect(result.current.tokensDirection).toBe(SwapDirectionEnum.Inbound),
+  );
+});
+
+test('Tests that a flip clears the amount when no quote is on screen. The number belonged to the other coin.', async () => {
+  const { swapService } = service();
+  const { result } = render(swapService);
+  await waitFor(() => expect(result.current.selectedToken).toEqual(BTC));
+  act(() => result.current.setAmount('1'));
+
+  act(() => result.current.flip());
+
+  expect(result.current.isOutbound).toBe(false);
+  expect(result.current.amount).toBe('');
+  await waitFor(() =>
+    expect(result.current.tokensDirection).toBe(SwapDirectionEnum.Inbound),
+  );
+});
+
 const ETH: TokenEntryType = {
   chain: 'ETH',
   chainId: '1',

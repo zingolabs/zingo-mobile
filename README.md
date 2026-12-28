@@ -117,6 +117,8 @@ zingodisclosure@proton.me
 **Swaps**
 
 - Swap ZEC to and from assets on other chains through SwapKit (NEAR Intents, Maya, THORChain and Flashnet)
+- Reversing a swap keeps the coin chosen and sells what the quote would have bought (1 ZEC → 800 USDT
+  becomes 800 USDT → ZEC). With no quote yet the amount is cleared
 - Routes compared against the market rate, with the slippage tolerance chosen
 - Swap history, detail and tracking, with links to each chain's explorer and refund tracking. A completed
   swap shows what it cost, and Swap more starts a new one the same way
