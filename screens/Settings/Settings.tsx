@@ -70,6 +70,7 @@ import { createAlert } from '@app/services/createAlert';
 import { sendEmail } from '@app/services/sendEmail';
 import SaveSheet from '@ui/widgets/SaveSheet';
 import Switch from '@ui/primitives/Switch';
+import { useNewRelease } from '@app/updates/newRelease';
 import { ChevronRight } from '@ui/primitives/Icons/Chevron';
 import { useBottomActionPad } from '@app/hooks/useBottomActionPad';
 import { useScrollEdges } from '@ui/widgets/ScrollEdges';
@@ -83,7 +84,13 @@ type Options = {
 };
 
 type SettingName =
-  'language' | 'currency' | 'privacy' | 'flip' | 'biometrics' | 'blockexplorer';
+  | 'language'
+  | 'currency'
+  | 'privacy'
+  | 'flip'
+  | 'biometrics'
+  | 'blockexplorer'
+  | 'updates';
 
 const fill = (text: string, values: Record<string, string>) =>
   Object.entries(values).reduce((s, [k, v]) => s.split(`{${k}}`).join(v), text);
@@ -152,6 +159,9 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
   const [flipToHide, setFlipToHide] = useState<boolean>(flipToHideContext);
   const [flipAvailable, setFlipAvailable] = useState<boolean>(false);
   const [biometrics, setBiometrics] = useState<boolean>(biometricsContext);
+  const newRelease = useNewRelease();
+  const [notifyDraft, setNotifyDraft] = useState<boolean | undefined>();
+  const notify = notifyDraft ?? newRelease.notify;
   const [blockExplorer, setBlockExplorer] =
     useState<BlockExplorerEnum>(blockExplorerContext);
 
@@ -256,7 +266,8 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
       privacySettingContext === privacy &&
       flipToHideContext === flipToHide &&
       biometricsContext === biometrics &&
-      blockExplorerContext === blockExplorer
+      blockExplorerContext === blockExplorer &&
+      newRelease.notify === notify
     ) {
       setDisabledButton(true);
     } else {
@@ -275,6 +286,8 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
     blockExplorerContext,
     biometrics,
     biometricsContext,
+    notify,
+    newRelease.notify,
   ]);
 
   // Ref that always points to the latest `saveSettings`. The footer's
@@ -296,6 +309,7 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
       ['flip', flipToHideContext !== flipToHide],
       ['biometrics', biometricsContext !== biometrics],
       ['blockexplorer', blockExplorerContext !== blockExplorer],
+      ['updates', newRelease.notify !== notify],
     ] as const
   )
     .filter(([, changed]) => changed)
@@ -376,6 +390,10 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
       }
       if (biometricsContext !== biometrics) {
         await setBiometricsOption(biometrics);
+      }
+      if (newRelease.notify !== notify) {
+        await newRelease.setNotify(notify);
+        setNotifyDraft(undefined);
       }
       if (blockExplorerContext !== blockExplorer) {
         await setBlockExplorerOption(blockExplorer);
@@ -789,6 +807,35 @@ const Settings: React.FunctionComponent<SettingsProps> = ({ navigation }) => {
                   {translate('tour.replay') as string}
                 </Text>
               </Pressable>
+              {newRelease.eligible && (
+                <View style={rowStyle(false)}>
+                  <View style={{ flex: 1 }}>
+                    <InfoTooltip
+                      testID="settings.updates-info"
+                      label={translate('updates.setting-title') as string}
+                      text={translate('updates.setting-desc') as string}
+                      open={openInfoSection === 'updates'}
+                      onToggle={open =>
+                        setOpenInfoSection(open ? 'updates' : null)
+                      }
+                      alignStart
+                    >
+                      <Text variant="bodyStrong">
+                        {translate('updates.setting-title') as string}
+                      </Text>
+                    </InfoTooltip>
+                  </View>
+                  <Switch
+                    testID="settings.updates"
+                    value={notify}
+                    disabled={disabled}
+                    onValueChange={next => setNotifyDraft(next)}
+                    accessibilityLabel={
+                      translate('updates.setting-title') as string
+                    }
+                  />
+                </View>
+              )}
               <Pressable
                 kind="row"
                 testID="settings.about"

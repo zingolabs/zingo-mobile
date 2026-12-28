@@ -344,6 +344,7 @@
     "unsaved-name-biometrics": "o bloqueio biométrico",
     "unsaved-name-blockexplorer": "o explorador de blocos",
     "unsaved-name-currency": "a moeda",
+    "unsaved-name-updates": "o aviso de nova versão",
     "ismemo": "Você precisa escolher a opção MEMO para salvar.",
     "isthreshold": "Você precisa escolher a opção Limite para salvar.",
     "title": "Configurações",
@@ -1823,5 +1824,17 @@
     "NOK": "Coroa norueguesa",
     "DKK": "Coroa dinamarquesa",
     "ISK": "Coroa islandesa"
+  },
+  "updates": {
+    "notice-title": "Zingo {version} ({build}) está disponível",
+    "notice-text": "Baixe pelo GitHub. Seu navegador não passa pela Nym.",
+    "copy-link": "Copiar link",
+    "view-release": "Ver release",
+    "dismiss": "Ocultar até a próxima versão",
+    "setting-title": "Aviso de nova versão",
+    "setting-desc": "Consulta o GitHub pela Nym uma vez por dia.",
+    "up-to-date": "Você tem a versão mais recente do Zingo",
+    "about-latest": "Você tem a versão mais recente. Verificado: {when}.",
+    "new": "Nova"
   }
 }

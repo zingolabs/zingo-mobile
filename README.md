@@ -196,6 +196,12 @@ zingodisclosure@proton.me
   before a send, a swap deposit, the seed or the viewing key, importing or deleting a wallet, and turning it off.
   A return after a minute away asks again, with the lock screen over the open wallet
 - Support email with redacted diagnostics
+- New version notice, for an APK installed from GitHub only (never on iOS, Play or another store): once
+  a session, 30 to 180 s after Nym is ready, the app reads GitHub's releases feed over Nym (at most once a
+  day, never over clearnet). A newer release of the same channel (prod or beta) shows a card at the end of
+  Home's notices with View release and Copy link, hidden until the next release with its X. About shows the
+  new release or when the app was last found up to date. Nothing is downloaded or installed by the app.
+  On by default, with a switch in Settings
 
 ## Building The App
 
