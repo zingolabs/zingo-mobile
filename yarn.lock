@@ -1905,6 +1905,16 @@
     fast-xml-parser "^5.3.6"
     picocolors "^1.1.1"
 
+"@react-native-community/cli-config-android@21.1.2":
+  version "21.1.2"
+  resolved "https://registry.yarnpkg.com/@react-native-community/cli-config-android/-/cli-config-android-21.1.2.tgz#f5ca7745195430a17e5e06d08c64467216512eea"
+  integrity sha512-hlnm4TT7leTWi3uM1AvMEADYEev/ndSYCZbYv5qhKIBSg4JbM/xgYLOX71d8TNU6ljtMxforAub6Gh6qdZa8Jg==
+  dependencies:
+    "@react-native-community/cli-tools" "21.1.2"
+    fast-glob "^3.3.2"
+    fast-xml-parser "^5.3.6"
+    picocolors "^1.1.1"
+
 "@react-native-community/cli-config-apple@20.2.0":
   version "20.2.0"
   resolved "https://registry.yarnpkg.com/@react-native-community/cli-config-apple/-/cli-config-apple-20.2.0.tgz#20424b14962e4cfead1636cdfce86efd4f6a01d0"
@@ -1959,6 +1969,17 @@
     logkitty "^0.7.1"
     picocolors "^1.1.1"
 
+"@react-native-community/cli-platform-android@21.1.2":
+  version "21.1.2"
+  resolved "https://registry.yarnpkg.com/@react-native-community/cli-platform-android/-/cli-platform-android-21.1.2.tgz#00541019c9d905bf54d9bb57e1960c9fdcba855f"
+  integrity sha512-kSPFDU/HyfOUmlrzePCctB/cXZx9+N0rfgno59A64kQCmN2APMLp3YX6WVlRfCgYVSIyUpKlHoKRhdxbjWwSag==
+  dependencies:
+    "@react-native-community/cli-config-android" "21.1.2"
+    "@react-native-community/cli-tools" "21.1.2"
+    execa "^5.0.0"
+    logkitty "^0.7.1"
+    picocolors "^1.1.1"
+
 "@react-native-community/cli-platform-apple@20.2.0":
   version "20.2.0"
   resolved "https://registry.yarnpkg.com/@react-native-community/cli-platform-apple/-/cli-platform-apple-20.2.0.tgz#95554f3bde9e8277af6ed7bb72158cbea7fc4863"
@@ -1997,6 +2018,22 @@
   version "20.2.0"
   resolved "https://registry.yarnpkg.com/@react-native-community/cli-tools/-/cli-tools-20.2.0.tgz#f3dad79acc147bb58d0b88196b9b118c944c93c0"
   integrity sha512-A5W2nqlTidPzGyXzS57jvHsMpQd8iOGSjePj4H318uMbhIdeIHQ5e59fNbdHahS62ISs+2p9s78sVHMbGVa1bg==
+  dependencies:
+    "@vscode/sudo-prompt" "^9.0.0"
+    appdirsjs "^1.2.4"
+    execa "^5.0.0"
+    find-up "^5.0.0"
+    launch-editor "^2.9.1"
+    mime "^2.4.1"
+    ora "^5.4.1"
+    picocolors "^1.1.1"
+    prompts "^2.4.2"
+    semver "^7.5.2"
+
+"@react-native-community/cli-tools@21.1.2":
+  version "21.1.2"
+  resolved "https://registry.yarnpkg.com/@react-native-community/cli-tools/-/cli-tools-21.1.2.tgz#c950761b57152eabfb44ea46df632be94435df0a"
+  integrity sha512-xeGHe5MAWtqG11Nm+Y16qVrg3BKtDDZgLqRi5JomYuMmlq22+SWHgZK3AzX9J8GOciQVKNou3wNBr49HF9jzkg==
   dependencies:
     "@vscode/sudo-prompt" "^9.0.0"
     appdirsjs "^1.2.4"
