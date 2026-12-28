@@ -183,7 +183,7 @@ const Card: React.FunctionComponent<{
           look,
         ]}
       >
-        <Animated.View style={content}>
+        <Animated.View aria-hidden={slot.deck} style={content}>
           <View onLayout={e => onMeasure(e.nativeEvent.layout.height)}>
             <BannerPlainContext.Provider value={true}>
               {children}

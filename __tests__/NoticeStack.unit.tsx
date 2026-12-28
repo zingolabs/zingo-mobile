@@ -23,15 +23,35 @@ const renderStack = (notices: Notice[], onHeight = jest.fn()) =>
   );
 
 const measure = (key: string, height: number) =>
-  fireEvent(screen.getByTestId(`card.${key}`).parent!, 'layout', {
-    nativeEvent: { layout: { height } },
-  });
+  fireEvent(
+    screen.getByTestId(`card.${key}`, { includeHiddenElements: true }).parent!,
+    'layout',
+    {
+      nativeEvent: { layout: { height } },
+    },
+  );
 
 test('Tests that the label offers the hidden notices when two notices pile up. Pressing it switches to Show less.', () => {
   renderStack([notice('seed'), notice('price')]);
   expect(screen.getByText('notices.more-one')).toBeTruthy();
   fireEvent.press(screen.getByTestId('noticestack.toggle'));
   expect(screen.getByText('notices.less')).toBeTruthy();
+});
+
+test('Tests that screen readers skip the notices behind the front one when the stack is closed.', () => {
+  renderStack([notice('seed'), notice('price')]);
+  measure('seed', 80);
+  measure('price', 46);
+  expect(
+    screen.queryByTestId('card.price', { includeHiddenElements: false }),
+  ).toBeNull();
+  expect(
+    screen.getByTestId('card.seed', { includeHiddenElements: false }),
+  ).toBeTruthy();
+  fireEvent.press(screen.getByTestId('noticestack.toggle'));
+  expect(
+    screen.getByTestId('card.price', { includeHiddenElements: false }),
+  ).toBeTruthy();
 });
 
 test('Tests that no label renders when the stack holds one notice.', () => {
