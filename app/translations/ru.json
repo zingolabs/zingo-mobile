@@ -1826,14 +1826,14 @@
     "ISK": "Исландская крона"
   },
   "updates": {
-    "notice-title": "Доступна Zingo {version} ({build})",
+    "notice-title": "Доступна {app} {version} ({build})",
     "notice-text": "Скачайте её с GitHub. Браузер работает не через Nym.",
     "copy-link": "Копировать ссылку",
     "view-release": "Открыть релиз",
     "dismiss": "Скрыть до следующей версии",
     "setting-title": "Уведомление о новой версии",
     "setting-desc": "Раз в день проверяет GitHub через Nym.",
-    "up-to-date": "У вас последняя версия Zingo",
+    "up-to-date": "У вас последняя версия {app}",
     "about-latest": "У вас последняя версия. Проверено: {when}.",
     "new": "Новая"
   }

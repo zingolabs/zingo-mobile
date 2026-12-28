@@ -1826,14 +1826,14 @@
     "ISK": "İzlanda Kronu"
   },
   "updates": {
-    "notice-title": "Zingo {version} ({build}) kullanılabilir",
+    "notice-title": "{app} {version} ({build}) kullanılabilir",
     "notice-text": "GitHub'dan indirin. Tarayıcınız Nym üzerinden geçmez.",
     "copy-link": "Bağlantıyı kopyala",
     "view-release": "Sürümü gör",
     "dismiss": "Sonraki sürüme kadar gizle",
     "setting-title": "Yeni sürüm bildirimi",
     "setting-desc": "GitHub'ı günde bir kez Nym üzerinden kontrol eder.",
-    "up-to-date": "Zingo'nun en son sürümünü kullanıyorsunuz",
+    "up-to-date": "En son {app} sürümünü kullanıyorsunuz",
     "about-latest": "En son sürümü kullanıyorsunuz. Denetlendi: {when}.",
     "new": "Yeni"
   }

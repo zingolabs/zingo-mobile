@@ -1826,14 +1826,14 @@
     "ISK": "Icelandic Krona"
   },
   "updates": {
-    "notice-title": "Zingo {version} ({build}) is available",
+    "notice-title": "{app} {version} ({build}) is available",
     "notice-text": "Download it from GitHub. Your browser doesn't go through Nym.",
     "copy-link": "Copy link",
     "view-release": "View release",
     "dismiss": "Hide until the next version",
     "setting-title": "New version notice",
     "setting-desc": "Checks GitHub over Nym once a day.",
-    "up-to-date": "You have the latest version of Zingo",
+    "up-to-date": "You have the latest version of {app}",
     "about-latest": "You have the latest version. Checked {when}.",
     "new": "New"
   }

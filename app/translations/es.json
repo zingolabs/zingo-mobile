@@ -1826,14 +1826,14 @@
     "ISK": "Corona islandesa"
   },
   "updates": {
-    "notice-title": "Zingo {version} ({build}) está disponible",
+    "notice-title": "{app} {version} ({build}) está disponible",
     "notice-text": "Descárgala desde GitHub. Tu navegador no pasa por Nym.",
     "copy-link": "Copiar enlace",
     "view-release": "Ver release",
     "dismiss": "Ocultar hasta la próxima versión",
     "setting-title": "Aviso de nueva versión",
     "setting-desc": "Consulta GitHub por Nym una vez al día.",
-    "up-to-date": "Tienes la última versión de Zingo",
+    "up-to-date": "Tienes la última versión de {app}",
     "about-latest": "Tienes la última versión. Comprobado: {when}.",
     "new": "Nueva"
   }
