@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-native';
 import { ChainNameEnum, remoteServer } from '@app/AppState';
 import NoticeStack from './NoticeStack';
 import SeedBackupNotice from '@screens/History/components/SeedBackupNotice';
+import UpdateNotice from '@screens/History/components/UpdateNotice';
 import { PriceCard } from './Header/components/PriceRow';
 import { mockInfo, mockZecPrice } from '../../.storybook/storyMocks';
 import {
@@ -25,6 +26,19 @@ const price = {
     />
   ),
 };
+const update = {
+  key: 'updates',
+  node: (
+    <UpdateNotice
+      release={{
+        version: '3.2.0',
+        build: 350,
+        url: 'https://github.com/zingolabs/zingo-mobile/releases/tag/zingo-3.2.0-350',
+      }}
+      onDismiss={() => {}}
+    />
+  ),
+};
 
 const meta: Meta<typeof NoticeStack> = {
   title: 'History/NoticeStack',
@@ -38,3 +52,5 @@ type Story = StoryObj<typeof NoticeStack>;
 
 export const Pile: Story = {};
 export const Single: Story = { args: { notices: [price] } };
+/** A short notice in front of taller ones, whose cards behind still show their bottom edge. */
+export const ShortFront: Story = { args: { notices: [price, seed, update] } };

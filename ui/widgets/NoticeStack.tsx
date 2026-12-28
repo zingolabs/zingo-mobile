@@ -174,7 +174,12 @@ const Card: React.FunctionComponent<{
       <Animated.View
         pointerEvents="box-none"
         style={[
-          { flexGrow: 1, overflow: 'hidden', borderRadius: RADIUS },
+          {
+            flexGrow: 1,
+            flexShrink: 1,
+            overflow: 'hidden',
+            borderRadius: RADIUS,
+          },
           look,
         ]}
       >
