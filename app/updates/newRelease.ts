@@ -152,6 +152,11 @@ export const resetNewRelease = () => {
   inFlight = undefined;
 };
 
+/** Reads the stored preferences once per session. */
+const startLoading = () => {
+  loading ??= load().catch(() => publish({ loaded: true }));
+};
+
 /** The release to tell the user about, what this session learned, and the notice's preference. */
 export function useNewRelease() {
   const [state, setState] = useState<State>(shared);
@@ -159,7 +164,7 @@ export function useNewRelease() {
   useEffect(() => {
     listeners.add(setState);
     setState(shared);
-    loading ??= load().catch(() => publish({ loaded: true }));
+    startLoading();
     return () => {
       listeners.delete(setState);
     };
