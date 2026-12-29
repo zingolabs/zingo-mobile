@@ -62,6 +62,9 @@ import ShieldSheet from './components/ShieldSheet';
 import { useShieldFunds } from '@app/hooks/useShieldFunds';
 import { useIronwoodNoticeHide } from '@app/hooks/useIronwoodNoticeHide';
 import ViewOnlyNotice from './components/ViewOnlyNotice';
+import UpdateNotice from './components/UpdateNotice';
+import { useUpdateCheck } from './useUpdateCheck';
+import { useNewRelease } from '@app/updates/newRelease';
 import { followsHere } from '@screens/Computing/sendProgress';
 import { transferSubject } from '@screens/Send/sendSubject';
 import NoticeStack, { Notice, NOTICE_RADIUS } from '@ui/widgets/NoticeStack';
@@ -235,6 +238,8 @@ const History: React.FunctionComponent<HistoryProps> = () => {
   const showSeedNotice = !readOnly && !seedBackedUp;
 
   const showPrice = fiatQuote(zecPrice, server, info.chainName).kind !== 'none';
+  useUpdateCheck();
+  const newRelease = useNewRelease();
 
   const notices: Notice[] = [];
   if (showShieldButton) {
@@ -302,6 +307,17 @@ const History: React.FunctionComponent<HistoryProps> = () => {
           info={info}
           server={server}
           style={{ borderRadius: NOTICE_RADIUS }}
+        />
+      ),
+    });
+  }
+  if (newRelease.shown) {
+    notices.push({
+      key: 'updates',
+      node: (
+        <UpdateNotice
+          release={newRelease.shown}
+          onDismiss={newRelease.dismiss}
         />
       ),
     });

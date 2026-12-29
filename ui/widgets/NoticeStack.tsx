@@ -174,11 +174,16 @@ const Card: React.FunctionComponent<{
       <Animated.View
         pointerEvents="box-none"
         style={[
-          { flexGrow: 1, overflow: 'hidden', borderRadius: RADIUS },
+          {
+            flexGrow: 1,
+            flexShrink: 1,
+            overflow: 'hidden',
+            borderRadius: RADIUS,
+          },
           look,
         ]}
       >
-        <Animated.View style={content}>
+        <Animated.View aria-hidden={slot.deck} style={content}>
           <View onLayout={e => onMeasure(e.nativeEvent.layout.height)}>
             <BannerPlainContext.Provider value={true}>
               {children}

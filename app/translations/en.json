@@ -344,6 +344,7 @@
     "unsaved-name-biometrics": "the biometric lock",
     "unsaved-name-blockexplorer": "the block explorer",
     "unsaved-name-currency": "the currency",
+    "unsaved-name-updates": "the new version notice",
     "ismemo": "You need to choose the download memos option to save.",
     "isthreshold": "You need to choose the transaction filter threshold option to save.",
     "title": "Settings",
@@ -1823,5 +1824,17 @@
     "NOK": "Norwegian Krone",
     "DKK": "Danish Krone",
     "ISK": "Icelandic Krona"
+  },
+  "updates": {
+    "notice-title": "{app} {version} ({build}) is available",
+    "notice-text": "Download it from GitHub. Your browser doesn't go through Nym.",
+    "copy-link": "Copy link",
+    "view-release": "View release",
+    "dismiss": "Hide until the next version",
+    "setting-title": "New version notice",
+    "setting-desc": "Checks GitHub over Nym once a day.",
+    "up-to-date": "You have the latest version of {app}",
+    "about-latest": "You have the latest version. Checked {when}.",
+    "new": "New"
   }
 }

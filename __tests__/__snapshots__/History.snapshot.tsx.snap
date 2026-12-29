@@ -518,6 +518,7 @@ exports[`Component History - test History privacy high - snapshot 1`] = `
                 {
                   "borderRadius": 12,
                   "flexGrow": 1,
+                  "flexShrink": 1,
                   "overflow": "hidden",
                 },
                 {},
@@ -525,6 +526,7 @@ exports[`Component History - test History privacy high - snapshot 1`] = `
             }
           >
             <View
+              aria-hidden={false}
               style={{}}
             >
               <View
@@ -2265,6 +2267,7 @@ exports[`Component History - test History privacy normal - snapshot 1`] = `
                 {
                   "borderRadius": 12,
                   "flexGrow": 1,
+                  "flexShrink": 1,
                   "overflow": "hidden",
                 },
                 {},
@@ -2272,6 +2275,7 @@ exports[`Component History - test History privacy normal - snapshot 1`] = `
             }
           >
             <View
+              aria-hidden={false}
               style={{}}
             >
               <View

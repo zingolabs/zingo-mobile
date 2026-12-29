@@ -344,6 +344,7 @@
     "unsaved-name-biometrics": "biyometrik kilit",
     "unsaved-name-blockexplorer": "blok gezgini",
     "unsaved-name-currency": "para birimi",
+    "unsaved-name-updates": "yeni sürüm bildirimi",
     "ismemo": "Kaydetmek için notları indirme seçeneğini seçmeniz gerekiyor.",
     "isthreshold": "Kaydetmek için işlem filtre eşiği seçeneğini seçmeniz gerekiyor.",
     "title": "Ayarlar",
@@ -1823,5 +1824,17 @@
     "NOK": "Norveç Kronu",
     "DKK": "Danimarka Kronu",
     "ISK": "İzlanda Kronu"
+  },
+  "updates": {
+    "notice-title": "{app} {version} ({build}) kullanılabilir",
+    "notice-text": "GitHub'dan indirin. Tarayıcınız Nym üzerinden geçmez.",
+    "copy-link": "Bağlantıyı kopyala",
+    "view-release": "Sürümü gör",
+    "dismiss": "Sonraki sürüme kadar gizle",
+    "setting-title": "Yeni sürüm bildirimi",
+    "setting-desc": "GitHub'ı günde bir kez Nym üzerinden kontrol eder.",
+    "up-to-date": "En son {app} sürümünü kullanıyorsunuz",
+    "about-latest": "En son sürümü kullanıyorsunuz. Denetlendi: {when}.",
+    "new": "Yeni"
   }
 }
