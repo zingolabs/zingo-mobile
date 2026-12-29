@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useTheme } from '@app/theme';
-import { I18n } from 'i18n-js';
+import { newI18n } from '@app/utils/newI18n';
 import * as RNLocalize from 'react-native-localize';
 import { defaultTo, isEqual, omit, uniq } from 'lodash';
 import { LoadingSession, useSession } from '@app/navigation/session';
@@ -334,9 +334,7 @@ export default function LoadedApp(props: LoadedAppProps) {
     [],
   );
   const i18n = useMemo(() => {
-    const instance = new I18n(file);
-    /** A key missing in a locale shows the English text, never `[missing … translation]`. */
-    instance.enableFallback = true;
+    const instance = newI18n(file);
     if (handoff.kind === 'handoff') {
       instance.locale = handoff.handoff.settings.language;
     }
