@@ -1779,6 +1779,18 @@ exports[`Component History - test History privacy high - snapshot 1`] = `
       />
     </View>
   </View>
+  <View
+    onLayout={[Function]}
+    pointerEvents="none"
+    style={
+      {
+        "left": 0,
+        "position": "absolute",
+        "right": 0,
+        "top": 0,
+      }
+    }
+  />
 </View>
 `;
 
@@ -3560,5 +3572,17 @@ exports[`Component History - test History privacy normal - snapshot 1`] = `
       />
     </View>
   </View>
+  <View
+    onLayout={[Function]}
+    pointerEvents="none"
+    style={
+      {
+        "left": 0,
+        "position": "absolute",
+        "right": 0,
+        "top": 0,
+      }
+    }
+  />
 </View>
 `;

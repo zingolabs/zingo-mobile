@@ -7,14 +7,17 @@ import { ContextAppLoaded } from '@app/context';
 import { REPO, Release } from '@app/updates/release';
 import { getZingoName } from '@app/utils/ZingoAppData';
 import {
+  iconSizeMd,
   iconSizeSm,
+  radiusMd,
   radiusSm,
-  radiusXs,
   slopFor,
   space4,
   space8,
   space12,
   space16,
+  space20,
+  space24,
   textVariants,
   useTheme,
 } from '@app/theme';
@@ -44,7 +47,7 @@ const UpdateSheet = forwardRef<BottomSheetModal, UpdateSheetProps>(
     const [before, after] = t('updates.sheet-verify').split('{repo}');
 
     return (
-      <AppSheetModal ref={ref} handle>
+      <AppSheetModal ref={ref}>
         {release && (
           <View testID="updates.sheet" style={styles.body}>
             <View style={styles.head}>
@@ -54,13 +57,13 @@ const UpdateSheet = forwardRef<BottomSheetModal, UpdateSheetProps>(
                   { backgroundColor: colors.bgAccentSubtle },
                 ]}
               >
-                <DownloadIcon size={iconSizeSm} color={colors.fgAccent} />
+                <DownloadIcon size={iconSizeMd} color={colors.fgAccent} />
               </View>
               <View style={styles.headText}>
                 <Text variant="bodyStrong">
                   {`${getZingoName()} ${release.version} (${release.build})`}
                 </Text>
-                <Text variant="caption" tone="muted">
+                <Text variant="bodySmall" tone="muted">
                   {t('updates.sheet-sub')}
                 </Text>
               </View>
@@ -85,13 +88,13 @@ const UpdateSheet = forwardRef<BottomSheetModal, UpdateSheetProps>(
               ]}
             >
               <InfoIcon size={iconSizeSm} color={colors.fgMuted} />
-              <Text variant="caption" tone="muted" style={styles.flexText}>
+              <Text variant="bodySmall" tone="muted" style={styles.flexText}>
                 {t('updates.sheet-note')}
               </Text>
             </View>
             <View style={styles.verify}>
               <CheckIcon size={iconSizeSm} color={colors.fgAccent} />
-              <Text variant="caption" tone="muted" style={styles.flexText}>
+              <Text variant="bodySmall" tone="muted" style={styles.flexText}>
                 {before}
                 <Text variant="address" style={styles.repo}>
                   {REPO}
@@ -105,7 +108,6 @@ const UpdateSheet = forwardRef<BottomSheetModal, UpdateSheetProps>(
                   <Button
                     testID="updates.copy"
                     variant="secondary"
-                    size="small"
                     icon={CopyIcon}
                     title={t('updates.copy-link')}
                     onPress={() => {
@@ -119,7 +121,6 @@ const UpdateSheet = forwardRef<BottomSheetModal, UpdateSheetProps>(
                   <Button
                     testID="updates.open"
                     variant="primary"
-                    size="small"
                     title={t('updates.open-github')}
                     onPress={() => {
                       close();
@@ -137,24 +138,24 @@ const UpdateSheet = forwardRef<BottomSheetModal, UpdateSheetProps>(
 );
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: space16, gap: space12 },
-  head: { flexDirection: 'row', alignItems: 'center', gap: space8 },
+  body: { paddingTop: space24, paddingHorizontal: space20, gap: space16 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space12 },
   tile: {
-    width: 24,
-    height: 24,
-    borderRadius: radiusXs,
+    width: 36,
+    height: 36,
+    borderRadius: radiusSm,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headText: { flex: 1 },
+  headText: { flex: 1, gap: space4 },
   note: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: space8,
-    paddingVertical: space8,
-    paddingHorizontal: space12,
+    paddingVertical: space12,
+    paddingHorizontal: space16,
     borderWidth: 1,
-    borderRadius: radiusSm,
+    borderRadius: radiusMd,
   },
   verify: {
     flexDirection: 'row',
@@ -163,9 +164,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: space4,
   },
   flexText: { flex: 1 },
-  repo: { fontSize: textVariants.caption.fontSize, fontWeight: '600' },
-  footer: { paddingHorizontal: space16, paddingTop: space12 },
-  actions: { flexDirection: 'row', gap: space8 },
+  repo: { fontSize: textVariants.bodySmall.fontSize, fontWeight: '600' },
+  footer: { paddingHorizontal: space20, paddingTop: space20 },
+  actions: { flexDirection: 'row', gap: space12 },
   action: { flex: 1 },
 });
 
