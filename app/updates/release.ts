@@ -4,7 +4,9 @@ export type Release = { version: string; build: number; url: string };
 /** The build this app is: its version, its build number and its channel. */
 export type AppBuild = { version: string; build: number; beta: boolean };
 
-const TAG_PAGE = 'https://github.com/zingolabs/zingo-mobile/releases/tag/';
+/** The official repository, as the update sheet names it. */
+export const REPO = 'github.com/zingolabs/zingo-mobile';
+const TAG_PAGE = `https://${REPO}/releases/tag/`;
 const TAG_LINK =
   /href="https:\/\/github\.com\/zingolabs\/zingo-mobile\/releases\/tag\/zingo-(beta-)?(\d+)\.(\d+)\.(\d+)-(\d+)"/g;
 
