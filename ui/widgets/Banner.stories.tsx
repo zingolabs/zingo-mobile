@@ -39,6 +39,9 @@ const Banners = () => (
     <Banner tone="info" title="Syncing">
       Balances update as blocks arrive.
     </Banner>
+    <Banner tone="update" title="New version">
+      Zingo 3.2.0 (350) is available on GitHub.
+    </Banner>
   </View>
 );
 

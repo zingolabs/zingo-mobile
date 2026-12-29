@@ -35,6 +35,7 @@ import { ArrowRightIcon } from './ArrowRightIcon';
 import { ArrowUpIcon } from './ArrowUpIcon';
 import { CheckCircleLineIcon } from './CheckCircleLineIcon';
 import { CloudDownloadIcon } from './CloudDownloadIcon';
+import { DownloadIcon } from './DownloadIcon';
 import { CoinsIcon } from './CoinsIcon';
 import { CompassIcon } from './CompassIcon';
 import { NymIcon } from './NymIcon';
@@ -90,6 +91,7 @@ const icons = {
   ArrowUp: ArrowUpIcon,
   CheckCircleLine: CheckCircleLineIcon,
   CloudDownload: CloudDownloadIcon,
+  Download: DownloadIcon,
   Coins: CoinsIcon,
   Compass: CompassIcon,
   Nym: NymIcon,

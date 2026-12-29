@@ -1746,6 +1746,39 @@ exports[`Component History - test History privacy high - snapshot 1`] = `
       </View>
     </View>
   </View>
+  <View
+    style={
+      [
+        {
+          "borderTopLeftRadius": 28,
+          "borderTopRightRadius": 28,
+          "overflow": "hidden",
+        },
+        {
+          "backgroundColor": "#031124",
+          "paddingBottom": 24,
+        },
+        undefined,
+      ]
+    }
+  >
+    <View
+      collapsable={false}
+      onLayout={[Function]}
+      style={
+        {
+          "flexGrow": 1,
+        }
+      }
+    >
+      <View
+        onLayout={[Function]}
+      />
+      <View
+        onLayout={[Function]}
+      />
+    </View>
+  </View>
 </View>
 `;
 
@@ -3492,6 +3525,39 @@ exports[`Component History - test History privacy normal - snapshot 1`] = `
           </View>
         </View>
       </View>
+    </View>
+  </View>
+  <View
+    style={
+      [
+        {
+          "borderTopLeftRadius": 28,
+          "borderTopRightRadius": 28,
+          "overflow": "hidden",
+        },
+        {
+          "backgroundColor": "#031124",
+          "paddingBottom": 24,
+        },
+        undefined,
+      ]
+    }
+  >
+    <View
+      collapsable={false}
+      onLayout={[Function]}
+      style={
+        {
+          "flexGrow": 1,
+        }
+      }
+    >
+      <View
+        onLayout={[Function]}
+      />
+      <View
+        onLayout={[Function]}
+      />
     </View>
   </View>
 </View>

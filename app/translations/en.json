@@ -1826,10 +1826,15 @@
     "ISK": "Icelandic Krona"
   },
   "updates": {
-    "notice-title": "{app} {version} ({build}) is available",
+    "notice-title": "New version",
+    "notice-body": "{app} {version} ({build}) is available on GitHub.",
     "notice-text": "Download it from GitHub. Your browser doesn't go through Nym.",
     "copy-link": "Copy link",
-    "view-release": "View release",
+    "update": "Update",
+    "sheet-sub": "New version available on GitHub",
+    "sheet-note": "The download opens in your browser, outside the Nym network. You can also copy the link to open it wherever you prefer.",
+    "sheet-verify": "Always check that you are downloading from our official GitHub repository: {repo}",
+    "open-github": "Open on GitHub",
     "dismiss": "Hide until the next version",
     "setting-title": "New version notice",
     "setting-desc": "Checks GitHub over Nym once a day.",

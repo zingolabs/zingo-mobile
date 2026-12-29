@@ -63,6 +63,7 @@ import { useShieldFunds } from '@app/hooks/useShieldFunds';
 import { useIronwoodNoticeHide } from '@app/hooks/useIronwoodNoticeHide';
 import ViewOnlyNotice from './components/ViewOnlyNotice';
 import UpdateNotice from './components/UpdateNotice';
+import UpdateSheet from './components/UpdateSheet';
 import { useUpdateCheck } from './useUpdateCheck';
 import { useNewRelease } from '@app/updates/newRelease';
 import { followsHere } from '@screens/Computing/sendProgress';
@@ -149,6 +150,7 @@ const History: React.FunctionComponent<HistoryProps> = () => {
     syncingStatus,
   } = context;
   const shieldSheetRef = useRef<BottomSheetModal>(null);
+  const updateSheetRef = useRef<BottomSheetModal>(null);
   const { showShieldButton, shieldingFee, shieldNow } = useShieldFunds({
     readOnly,
     setShieldingAmount,
@@ -317,6 +319,7 @@ const History: React.FunctionComponent<HistoryProps> = () => {
       node: (
         <UpdateNotice
           release={newRelease.shown}
+          onUpdate={() => updateSheetRef.current?.present()}
           onDismiss={newRelease.dismiss}
         />
       ),
@@ -1233,6 +1236,7 @@ const History: React.FunctionComponent<HistoryProps> = () => {
         mixnetView={mixnetView}
         onShield={shieldNow}
       />
+      <UpdateSheet ref={updateSheetRef} release={newRelease.shown} />
     </View>
   );
 };

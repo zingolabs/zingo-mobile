@@ -1826,10 +1826,15 @@
     "ISK": "İzlanda Kronu"
   },
   "updates": {
-    "notice-title": "{app} {version} ({build}) kullanılabilir",
+    "notice-title": "Yeni sürüm",
+    "notice-body": "{app} {version} ({build}) GitHub'da kullanılabilir.",
     "notice-text": "GitHub'dan indirin. Tarayıcınız Nym üzerinden geçmez.",
     "copy-link": "Bağlantıyı kopyala",
-    "view-release": "Sürümü gör",
+    "update": "Güncelle",
+    "sheet-sub": "Yeni sürüm GitHub'da mevcut",
+    "sheet-note": "İndirme, Nym ağının dışında, tarayıcınızda açılır. Bağlantıyı kopyalayıp istediğiniz yerde de açabilirsiniz.",
+    "sheet-verify": "Her zaman resmi GitHub depomuzdan indirdiğinizi doğrulayın: {repo}",
+    "open-github": "GitHub'da aç",
     "dismiss": "Sonraki sürüme kadar gizle",
     "setting-title": "Yeni sürüm bildirimi",
     "setting-desc": "GitHub'ı günde bir kez Nym üzerinden kontrol eder.",

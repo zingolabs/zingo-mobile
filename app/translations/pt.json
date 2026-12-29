@@ -1826,10 +1826,15 @@
     "ISK": "Coroa islandesa"
   },
   "updates": {
-    "notice-title": "{app} {version} ({build}) está disponível",
+    "notice-title": "Nova versão",
+    "notice-body": "{app} {version} ({build}) está disponível no GitHub.",
     "notice-text": "Baixe pelo GitHub. Seu navegador não passa pela Nym.",
     "copy-link": "Copiar link",
-    "view-release": "Ver release",
+    "update": "Atualizar",
+    "sheet-sub": "Nova versão disponível no GitHub",
+    "sheet-note": "O download abre no seu navegador, fora da rede Nym. Você também pode copiar o link para abri-lo onde preferir.",
+    "sheet-verify": "Confira sempre se está baixando do nosso repositório oficial no GitHub: {repo}",
+    "open-github": "Abrir no GitHub",
     "dismiss": "Ocultar até a próxima versão",
     "setting-title": "Aviso de nova versão",
     "setting-desc": "Consulta o GitHub pela Nym uma vez por dia.",
