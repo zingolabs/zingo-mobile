@@ -57,7 +57,7 @@
     "transparent": "Transparente"
   },
   "addressbook": {
-    "title": "Address Book",
+    "title": "Contatos",
     "end": "Fim",
     "loadmore": "Carregar Mais",
     "label-placeholder": "Apelido/Tag",
@@ -207,7 +207,7 @@
     "report": "Relatório de sincronia",
     "fundpools": "Pools",
     "insight": "Visão Financeira",
-    "addressbook": "Agenda de Endereços",
+    "addressbook": "Contatos",
     "support": "E-mail de suporte do {app}",
     "changeservernew-error": "Error ao tentar alterar para um novo servidor: ",
     "readingwallet-error": "Error ao tentar ler a carteira com o novo servidor:",
@@ -923,6 +923,7 @@
     "late-toast": "Seu {coin} chegou depois que este swap foi encerrado. Está voltando para seu endereço de reembolso.",
     "going-back-line": "{amount} voltando para você",
     "result-try-again": "Tentar de novo",
+    "quoting": "Cotando…",
     "result-incomplete-title": "Chegou menos do que o necessário",
     "result-incomplete-line": "Seu pagamento chegou, mas não é suficiente para esta rota. O provedor o devolve ao seu endereço de reembolso ou espera o restante.",
     "result-arrived": "Chegou",
@@ -1758,7 +1759,7 @@
     },
     "menu": {
       "title": "Menu e ajustes",
-      "body": "Acesse sua Agenda de endereços, servidores, idioma e configurações da carteira."
+      "body": "Acesse seus Contatos, servidores, idioma e configurações da carteira."
     },
     "seed": {
       "title": "Salve sua frase-semente",
@@ -1779,7 +1780,7 @@
       "multiwallet-title": "Multicarteira",
       "multiwallet-body": "Adicione e alterne entre várias carteiras independentes.",
       "swaps-title": "Trocas blindadas",
-      "swaps-body": "Trocas blindadas com NEAR e Maya, e acesso rápido pelo Address Book.",
+      "swaps-body": "Trocas blindadas com NEAR e Maya, e acesso rápido pelos Contatos.",
       "fiat-title": "Mais de 30 moedas",
       "fiat-body": "Veja o preço do ZEC e cotações de trocas ao vivo em mais de 30 moedas locais.",
       "network-title": "Rede e exploradores",

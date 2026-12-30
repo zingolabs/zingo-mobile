@@ -47,7 +47,9 @@ export default class WalletBackend {
     this.mixnetOnline = false;
     this.mixnetCoordinator.goOffline();
   }
+  /** Stops the timers and drops the reads under way, whose answers may belong to the wallet being left. */
   async clearTimers() {
+    this.dataService.retire();
     return this.syncCoordinator.clearTimers();
   }
   async stopSyncProcess(waitMs: number) {
