@@ -199,6 +199,8 @@ import type {
 import { forgetWallet } from '@app/services/WalletLocalData';
 import type { FfiResult } from '@app/walletBackend';
 import { writeSavedBalance } from '@app/services/savedBalance';
+import { pickSavedAddress } from '@app/services/savedAddress';
+import { SwapStore } from '@app/swap/SwapStore';
 import { isZnsAlias } from '@app/uris/znsName';
 import {
   leaveHandoff,
@@ -751,6 +753,9 @@ export class LoadedAppClass extends Component<
   health: ServerHealthMonitor;
   appstate: NativeEventSubscription;
   unsubscribeNetInfo: NetInfoSubscription;
+  unsubscribeSwaps: () => void = () => {};
+  /** The address last saved for the other wallets to offer, '' before any. */
+  savedAddress: string = '';
   /** The shared book as on file, which the screens read joined to the open wallet's tags. */
   contacts: AddressBookFileClass[];
   constructor(props: LoadedAppClassProps) {
@@ -925,6 +930,7 @@ export class LoadedAppClass extends Component<
   }
 
   componentDidMount = async () => {
+    this.unsubscribeSwaps = SwapStore.subscribe(() => this.saveOwnAddress());
     this.publishReportState();
     await this.refreshWallets();
     this.arrive();
@@ -1339,6 +1345,7 @@ export class LoadedAppClass extends Component<
         console.log(`Error removing listener ${name}`, e);
       }
     };
+    this.unsubscribeSwaps();
     safeRemove(this.appstate, 'appstate');
     safeRemove(this.unsubscribeNetInfo, 'netInfo');
   };
@@ -1684,7 +1691,7 @@ export class LoadedAppClass extends Component<
   ) => {
     if (!isEqual(this.state.addresses, addresses)) {
       //const start = Date.now();
-      this.setState({ addresses });
+      this.setState({ addresses }, this.saveOwnAddress);
     }
     if (addresses.length > 0) {
       // the last Unified Address created.
@@ -1699,6 +1706,33 @@ export class LoadedAppClass extends Component<
       }
     } else {
       this.setState({ defaultUnifiedAddress: '' });
+    }
+  };
+
+  /** Saves the open wallet's newest unified address no swap made, which the other wallets offer as a recipient. */
+  saveOwnAddress = async (): Promise<void> => {
+    if (this.state.switching.kind === 'opening') {
+      return;
+    }
+    const walletId = this.state.walletId;
+    const unified = (this.state.addresses ?? []).filter(
+      (a): a is UnifiedAddressClass => a.addressKind === AddressKindEnum.u,
+    );
+    const pick = pickSavedAddress(
+      unified,
+      new Set(await SwapStore.madeAddressesFor(walletId)),
+    );
+    const known =
+      this.savedAddress ||
+      this.state.wallets.find(w => w.id === walletId)?.meta.savedAddress;
+    if (pick.kind === 'none' || pick.address === known) {
+      return;
+    }
+    const written = await updateWalletMeta(walletId, {
+      savedAddress: pick.address,
+    });
+    if (written.ok) {
+      this.savedAddress = pick.address;
     }
   };
 

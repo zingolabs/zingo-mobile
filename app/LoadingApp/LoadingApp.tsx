@@ -95,6 +95,7 @@ import {
 } from '@app/walletBackend';
 import type { WalletErrorKind } from '@app/wallet/types';
 import { finishWalletOpen } from '@app/services/openWallet';
+import { readSavedAddresses } from '@app/services/readSavedAddresses';
 import { entryChain, entryServer } from '@app/services/recoveryImport';
 import { askDiskRetry, isDiskFull } from '@app/services/diskFull';
 import { defaultWalletName } from '@screens/AddWallet/draftParts';
@@ -561,6 +562,7 @@ export class LoadingAppClass extends Component<
 
     if (exists) {
       this.setState({ walletExists: true });
+      await readSavedAddresses();
       await this.loadExistingWalletOnBoot();
     } else {
       // no wallet file -> go to the initial menu.

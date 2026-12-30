@@ -39,6 +39,8 @@ export type WalletMeta = {
   fromPrevious?: boolean;
   /** The names the user gave to addresses of this wallet, by address. */
   addressTags?: AddressTags;
+  /** The newest unified address no swap made, which the other wallets offer as a recipient. */
+  savedAddress?: string;
 };
 
 /** The meta fields a patch may set; the store owns the rest. */
@@ -76,7 +78,7 @@ function parsed<T>(
   }
 }
 
-/** The wallets in the order they were added, and the one the app opens. */
+/** The wallets in the user's order, and the one the app opens. */
 export async function walletsOnDevice(): Promise<FfiResult<WalletsOnDevice>> {
   return parsed(await callFfi(RPCModule.walletsInfo()), json => {
     const wire = json as WireWallets;
