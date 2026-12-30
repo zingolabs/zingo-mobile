@@ -97,6 +97,8 @@ export class DataService {
   fetchAddressesLock: boolean = false;
   fetchZingolibVersionLock: boolean = false;
   getWalletSaveRequiredLock: boolean = false;
+  /** Moves on each time the timers stop: a read begun before drops its answer, which may be another wallet's. */
+  private epoch: number = 0;
 
   constructor(config: WalletBackendConfig) {
     this.config = config;
@@ -104,11 +106,17 @@ export class DataService {
     resetFreshness();
   }
 
+  /** Drops the answers of every read already under way. */
+  retire(): void {
+    this.epoch += 1;
+  }
+
   async fetchTotalBalance() {
     if (this.fetchTotalBalanceLock) {
       return;
     }
     this.fetchTotalBalanceLock = true;
+    const epoch = this.epoch;
     try {
       const start = Date.now();
       const spendableStr: string =
@@ -141,6 +149,9 @@ export class DataService {
         return;
       }
       const balanceJSON: RPCBalancesType = await JSON.parse(balanceStr);
+      if (epoch !== this.epoch) {
+        return;
+      }
       const readZats: number = spendableJSON.spendable_balance || 0;
       const shownZats: number = this.spendableShown(
         readZats,
@@ -184,6 +195,7 @@ export class DataService {
       return;
     }
     this.fetchAddressesLock = true;
+    const epoch = this.epoch;
     try {
       const start = Date.now();
       const unifiedAddressesStr: string =
@@ -219,6 +231,9 @@ export class DataService {
       }
       const transparentAddressesJSON: RPCTransparentAddressType[] =
         (await JSON.parse(transparentAddressStr)) || [];
+      if (epoch !== this.epoch) {
+        return;
+      }
 
       const allAddresses: (UnifiedAddressClass | TransparentAddressClass)[] =
         [];
@@ -263,6 +278,7 @@ export class DataService {
       return;
     }
     this.fetchWalletHeightLock = true;
+    const epoch = this.epoch;
     try {
       const start = Date.now();
       const heightStr: string = await RPCModule.getLatestBlockWalletInfo();
@@ -277,6 +293,9 @@ export class DataService {
         return;
       }
       const heightJSON: RPCWalletHeight = await JSON.parse(heightStr);
+      if (epoch !== this.epoch) {
+        return;
+      }
       this.lastWalletBlockHeight = heightJSON.height;
       noteHeights(
         this.lastWalletBlockHeight,
@@ -332,6 +351,7 @@ export class DataService {
       return;
     }
     this.fetchInfoAndServerHeightLock = true;
+    const epoch = this.epoch;
     try {
       // No server, no info. The empty shape is what an unreadable answer
       // already publishes; rejecting instead would reach the catch and report
@@ -358,6 +378,9 @@ export class DataService {
       }
 
       const infoJSON: RPCInfoType = await JSON.parse(infoStr);
+      if (epoch !== this.epoch) {
+        return;
+      }
 
       const info: InfoType = {
         chainName: infoJSON.chain_name,
@@ -458,10 +481,11 @@ export class DataService {
       return;
     }
     this.fetchWalletBirthdaySeedUfvkLock = true;
+    const epoch = this.epoch;
     try {
       const wallet = await fetchWallet(this.config.readOnly);
 
-      if (wallet) {
+      if (wallet && epoch === this.epoch) {
         this.walletBirthday = wallet.birthday;
         this.config.onBirthdayChanged(wallet.birthday || 0);
         if (wallet.birthdayAdjustedFrom && !this.birthdayAdjustedNoticed) {
@@ -522,6 +546,7 @@ export class DataService {
       return;
     }
     this.fetchTandZandOValueTransfersLock = true;
+    const epoch = this.epoch;
     try {
       await this.fetchServerHeight();
 
@@ -539,6 +564,9 @@ export class DataService {
       }
       const valueTransfersJSON: RPCValueTransfersType =
         await JSON.parse(valueTransfersStr);
+      if (epoch !== this.epoch) {
+        return;
+      }
 
       const vtList: ValueTransferType[] =
         valueTransfersJSON?.value_transfers?.map((vt: RPCValueTransferType) => {
@@ -579,6 +607,7 @@ export class DataService {
       return;
     }
     this.fetchTandZandOMessagesLock = true;
+    const epoch = this.epoch;
     try {
       const start = Date.now();
       const messagesStr: string = await RPCModule.getMessagesInfo('');
@@ -593,6 +622,9 @@ export class DataService {
         return;
       }
       const messagesJSON: RPCValueTransfersType = await JSON.parse(messagesStr);
+      if (epoch !== this.epoch) {
+        return;
+      }
 
       const mList: ValueTransferType[] =
         messagesJSON?.value_transfers?.map((m: RPCValueTransferType) => {
