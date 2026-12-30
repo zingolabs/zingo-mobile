@@ -18,6 +18,7 @@ import {
   textVariants,
 } from '@app/theme';
 import Text, { TextScaleContext } from '@ui/primitives/Text';
+import { DownloadIcon } from '@ui/primitives/Icons/DownloadIcon';
 import { InfoIcon } from '@ui/primitives/Icons/InfoIcon';
 import { SnowflakeIcon } from '@ui/primitives/Icons/SnowflakeIcon';
 import { SproutIcon } from '@ui/primitives/Icons/SproutIcon';
@@ -33,7 +34,7 @@ import { XIcon } from '@ui/primitives/Icons/XIcon';
 export const BannerPlainContext = createContext(false);
 
 /** No danger tone: errors belong next to what failed, or in a sheet. */
-export type BannerTone = 'seed' | 'warning' | 'viewOnly' | 'info';
+export type BannerTone = 'seed' | 'warning' | 'viewOnly' | 'info' | 'update';
 
 type BannerProps = {
   tone: BannerTone;
@@ -132,6 +133,12 @@ const Banner = forwardRef<View, BannerProps>(function BannerCard(
       tile: colors.bgMutedSubtle,
       icon: <InfoIcon size={iconSizeSm} color={colors.fgMuted} />,
     },
+    update: {
+      bg: colors.bgSurface,
+      edge: colors.bottomSheetBorder,
+      tile: colors.bgAccentSubtle,
+      icon: <DownloadIcon size={iconSizeSm} color={colors.fgAccent} />,
+    },
   }[tone];
 
   if (!inStack) {
@@ -144,12 +151,14 @@ const Banner = forwardRef<View, BannerProps>(function BannerCard(
       warning: TriangleAlert,
       viewOnly: SnowflakeIcon,
       info: InfoIcon,
+      update: DownloadIcon,
     }[tone];
     const iconColor = {
       seed: colors.fgAccent,
       warning: colors.fgWarning,
       viewOnly: colors.fgViewOnly,
       info: colors.fgMuted,
+      update: colors.fgAccent,
     }[tone];
     return (
       <View

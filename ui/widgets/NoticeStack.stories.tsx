@@ -35,6 +35,7 @@ const update = {
         build: 350,
         url: 'https://github.com/zingolabs/zingo-mobile/releases/tag/zingo-3.2.0-350',
       }}
+      onUpdate={() => {}}
       onDismiss={() => {}}
     />
   ),

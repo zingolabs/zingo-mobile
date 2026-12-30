@@ -199,8 +199,9 @@ zingodisclosure@proton.me
 - New version notice, for an APK installed from GitHub only (never on iOS, Play or another store): once
   a session, 30 to 180 s after Nym is ready, the app reads GitHub's releases feed over Nym (at most once a
   day, never over clearnet). A newer release of the same channel (prod or beta) shows a card at the end of
-  Home's notices with View release and Copy link, hidden until the next release with its X. About shows the
-  new release or when the app was last found up to date. Nothing is downloaded or installed by the app.
+  Home's notices, hidden until the next release with its X. Its Update button opens a sheet that warns the
+  browser leaves Nym, names the official repository, and offers Copy link and Open on GitHub. About shows
+  the new release or when the app was last found up to date. Nothing is downloaded or installed by the app.
   On by default, with a switch in Settings
 
 ## Building The App

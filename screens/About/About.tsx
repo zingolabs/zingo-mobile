@@ -128,19 +128,17 @@ const About: React.FunctionComponent<AboutProps> = ({ navigation }) => {
                 }}
               >
                 <Text variant="bodyStrong">
-                  {(translate('updates.notice-title') as string)
-                    .replace('{version}', known.release.version)
-                    .replace('{build}', String(known.release.build))}
+                  {`${getZingoName()} ${known.release.version} (${known.release.build})`}
                 </Text>
                 <Tag tone="accent">{translate('updates.new') as string}</Tag>
               </View>
               <FadeText>{translate('updates.notice-text') as string}</FadeText>
               <Button
-                testID="about.view-release"
+                testID="about.open-github"
                 variant="primary"
                 size="small"
                 inline
-                title={translate('updates.view-release') as string}
+                title={translate('updates.open-github') as string}
                 onPress={() => Linking.openURL(known.release.url)}
               />
             </View>
