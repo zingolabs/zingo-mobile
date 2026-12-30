@@ -23,7 +23,8 @@ zingodisclosure@proton.me
   the open one first, within 8 minutes 30 seconds on Android
 - Create from a new seed, restore from a seed, or import a Unified Full Viewing Key (view-only)
 - Several wallets, each with its own name, network and server. The header switches between them, and the
-  Wallets sheet adds, renames or deletes one
+  Wallets sheet adds, renames or deletes one. Order list sorts each network's wallets, with arrows or by
+  dragging a row after a long press, and every list of wallets follows that order
 - Wallets left on the device by a previous install are found and imported again
 - Mainnet, Testnet and Regtest, fixed when the wallet is created; a server on another network is caught
   on opening, with a switch to the right one
@@ -164,6 +165,10 @@ zingodisclosure@proton.me
 - Tags name addresses of one wallet (yours from Receive, and the address a swap makes). They live with
   that wallet and leave with it
 - An address of the open wallet with a tag and a contact shows both names, as `tag / contact`
+- Other wallets: the recipient picker lists the user's other wallets of the network, each with the newest
+  unified address no swap made. Each wallet saves that address when it opens, and the first launch after
+  an update reads it from the wallets offline. Send marks such an address as `Wallet · name` and never
+  offers it as a contact, and its transaction reads as sent to that wallet, with Send more
 - Contacts on other chains too, with Swap To / Swap From
 - Scan a QR into a contact, or save one from Send, Swap or a transaction's detail
 - Zcash Names: type `alice`, `alice.zcash` or `alice.zec` in Send, or a full name in a contact, and it
