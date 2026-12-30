@@ -837,24 +837,37 @@ export function useSwapForm({
     requestQuote,
   ]);
 
-  /** With no routes on screen the clock above is still, and only this ends the hand-refresh wait. */
+  /** With no routes on screen the clock above is still: the hand-refresh wait ticks it, for its countdown and its end. */
   useEffect(() => {
-    const wait = manualRefreshCooldownUntilMs - Date.now();
-    if (wait <= 0) {
+    if (manualRefreshCooldownUntilMs <= Date.now()) {
       return;
     }
-    const timer = setTimeout(() => setNowMs(Date.now()), wait);
-    return () => clearTimeout(timer);
+    const timer = setInterval(() => {
+      const now = Date.now();
+      setNowMs(now);
+      if (now >= manualRefreshCooldownUntilMs) {
+        clearInterval(timer);
+      }
+    }, 1000);
+    return () => clearInterval(timer);
   }, [manualRefreshCooldownUntilMs]);
 
   const refreshDisabled =
     quoting || reviewing || rateLimited || nowMs < manualRefreshCooldownUntilMs;
   const refreshNow = useCallback(() => {
-    setManualRefreshCooldownUntilMs(Date.now() + MANUAL_REFRESH_COOLDOWN_MS);
+    /** The clock may have stopped long ago; the countdown starts from now. */
+    const now = Date.now();
+    setNowMs(now);
+    setManualRefreshCooldownUntilMs(now + MANUAL_REFRESH_COOLDOWN_MS);
     // A hand-asked quote is a new attempt by definition.
     setQuoteAttemptFailed(false);
     requestQuote();
   }, [requestQuote]);
+
+  const retryWaitSeconds = Math.max(
+    0,
+    Math.ceil((manualRefreshCooldownUntilMs - nowMs) / 1000),
+  );
 
   /** Reverses the swap, selling what the chosen route would have bought, or nothing with no quote. */
   const flip = useCallback(() => {
@@ -985,6 +998,7 @@ export function useSwapForm({
     secondsToRefresh,
     refreshNow,
     refreshDisabled,
+    retryWaitSeconds,
     slippageBps,
     setSlippageBps,
     maxSpendableForSwap,

@@ -924,6 +924,7 @@
     "going-back-line": "{amount} size geri dönüyor",
     "result-try-again": "Yeniden dene",
     "quoting": "Fiyat alınıyor…",
+    "retry-wait": "{seconds} sn sonra",
     "result-incomplete-title": "Gerekenden az geldi",
     "result-incomplete-line": "Ödemeniz geldi ama bu rota için yeterli değil. Sağlayıcı iade adresinize geri gönderir ya da kalanını bekler.",
     "result-arrived": "Gelen",

@@ -924,6 +924,7 @@
     "going-back-line": "{amount} voltando para você",
     "result-try-again": "Tentar de novo",
     "quoting": "Cotando…",
+    "retry-wait": "Disponível em {seconds} s",
     "result-incomplete-title": "Chegou menos do que o necessário",
     "result-incomplete-line": "Seu pagamento chegou, mas não é suficiente para esta rota. O provedor o devolve ao seu endereço de reembolso ou espera o restante.",
     "result-arrived": "Chegou",

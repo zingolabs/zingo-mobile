@@ -924,6 +924,7 @@
     "going-back-line": "{amount} volviendo a ti",
     "result-try-again": "Probar de nuevo",
     "quoting": "Pidiendo precio…",
+    "retry-wait": "Disponible en {seconds} s",
     "result-incomplete-title": "Ha llegado menos de lo necesario",
     "result-incomplete-line": "Tu pago ha llegado, pero no basta para esta ruta. El proveedor lo devuelve a tu dirección de reembolso o espera el resto.",
     "result-arrived": "Ha llegado",

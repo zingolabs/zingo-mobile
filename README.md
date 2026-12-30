@@ -124,6 +124,7 @@ zingodisclosure@proton.me
 - Reversing a swap keeps the coin chosen and sells what the quote would have bought (1 ZEC → 800 USDT
   becomes 800 USDT → ZEC). With no quote yet the amount is cleared
 - A quote that fails with no route on screen offers Try again, which can be pressed again every five seconds
+  and counts the seconds left beside it
 - Routes compared against the market rate, with the slippage tolerance chosen
 - Swap history, detail and tracking, with links to each chain's explorer and refund tracking. A completed
   swap shows what it cost, and Swap more starts a new one the same way
