@@ -46,6 +46,7 @@ import AppSheetModal, { SheetScrollView } from '@ui/primitives/AppSheetModal';
 import Button from '@ui/primitives/Button';
 import Text from '@ui/primitives/Text';
 import TextField from '@ui/primitives/TextField';
+import SearchField from '@ui/widgets/SearchField';
 import { ChevronLeft } from '@ui/primitives/Icons/Chevron';
 import { XIcon } from '@ui/primitives/Icons/XIcon';
 import { PlusIcon } from '@ui/primitives/Icons/PlusIcon';
@@ -66,6 +67,8 @@ import OrderRow from './components/OrderRow';
 
 /** A wallet's name, at most this long. */
 const NAME_MAX = 24;
+/** Past this many wallets the list gets a filter, as zingo-pc's. */
+const FILTER_FROM = 6;
 /** The icon disc of the previous backups row, as an option card's. */
 const HISTORY_DISC = 40;
 /** A row action's square, as Address Book's. */
@@ -110,6 +113,7 @@ export default function WalletsSheet() {
   /** The list is being ordered: grips and arrows on each row instead of switching. */
   const [ordering, setOrdering] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [filter, setFilter] = useState('');
   const [deleting, setDeleting] = useState<{
     wallet: WalletEntry;
     context: DeleteWalletContext;
@@ -119,6 +123,7 @@ export default function WalletsSheet() {
     () =>
       registerWalletsListener(() => {
         setOrdering(false);
+        setFilter('');
         refreshWallets();
         listRef.current?.present();
       }),
@@ -208,12 +213,23 @@ export default function WalletsSheet() {
     deleteRef.current?.present();
   };
 
-  const groups = NETWORKS.map(chain => ({
+  /** Ordering moves a wallet among all of its network, so all of it is listed. */
+  const filterable = !ordering && wallets.length > FILTER_FROM;
+  const needle = filterable ? filter.trim().toLowerCase() : '';
+  const networks = NETWORKS.map(chain => ({
     chain,
     list: wallets.filter(
       w => (w.meta.chain || ChainNameEnum.mainChainName) === chain,
     ),
-  })).filter(group => group.list.length > 0);
+  }));
+  const groups = networks
+    .map(group => ({
+      chain: group.chain,
+      list: group.list.filter(
+        w => !needle || w.meta.name.toLowerCase().includes(needle),
+      ),
+    }))
+    .filter(group => group.list.length > 0);
 
   /** Writes the network's new order, stopping at the first wallet that fails, then lists what was stored. */
   const reorder = async (list: WalletEntry[], change: OrderChange) => {
@@ -231,7 +247,7 @@ export default function WalletsSheet() {
     setSaving(false);
   };
 
-  const canOrder = groups.some(group => group.list.length > 1);
+  const canOrder = networks.some(group => group.list.length > 1);
 
   return (
     <>
@@ -266,6 +282,25 @@ export default function WalletsSheet() {
               style={{ marginHorizontal: space4 }}
             >
               {t('wallets.reorder-hint')}
+            </Text>
+          )}
+          {filterable && (
+            <SearchField
+              testID="wallets.filter"
+              value={filter}
+              onChangeText={setFilter}
+              placeholder={t('wallets.search')}
+              clearLabel={t('clear')}
+            />
+          )}
+          {groups.length === 0 && (
+            <Text
+              testID="wallets.no-match"
+              variant="bodySmall"
+              tone="muted"
+              style={{ textAlign: 'center' }}
+            >
+              {t('wallets.no-match')}
             </Text>
           )}
           {groups.map(group => (

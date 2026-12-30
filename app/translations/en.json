@@ -1633,6 +1633,8 @@
     "reorder-hint": "Drag a wallet by its grip, or use the arrows, to order each network.",
     "move-up": "Move {name} up",
     "move-down": "Move {name} down",
+    "search": "Search wallets",
+    "no-match": "No wallet matches",
     "not-backed-up": "Not backed up",
     "type-seed": "Seed phrase",
     "type-key": "Viewing key",

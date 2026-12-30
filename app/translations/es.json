@@ -1633,6 +1633,8 @@
     "reorder-hint": "Arrastra una billetera por su asa, o usa las flechas, para ordenar cada red.",
     "move-up": "Subir {name}",
     "move-down": "Bajar {name}",
+    "search": "Buscar billeteras",
+    "no-match": "Ninguna billetera coincide",
     "not-backed-up": "Sin copia",
     "type-seed": "Frase semilla",
     "type-key": "Clave de visualización",

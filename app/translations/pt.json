@@ -1633,6 +1633,8 @@
     "reorder-hint": "Arraste uma carteira pela alça, ou use as setas, para ordenar cada rede.",
     "move-up": "Mover {name} para cima",
     "move-down": "Mover {name} para baixo",
+    "search": "Buscar carteiras",
+    "no-match": "Nenhuma carteira corresponde",
     "not-backed-up": "Sem backup",
     "type-seed": "Frase semente",
     "type-key": "Chave de visualização",

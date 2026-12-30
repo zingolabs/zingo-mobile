@@ -1633,6 +1633,8 @@
     "reorder-hint": "Her ağı sıralamak için cüzdanı tutamacından sürükleyin veya okları kullanın.",
     "move-up": "{name} yukarı taşı",
     "move-down": "{name} aşağı taşı",
+    "search": "Cüzdan ara",
+    "no-match": "Eşleşen cüzdan yok",
     "not-backed-up": "Yedeklenmedi",
     "type-seed": "Tohum ifadesi",
     "type-key": "Görüntüleme anahtarı",
