@@ -96,6 +96,7 @@ import {
 } from '@app/price/fiatQuote';
 import { HomeTabScreenProps, WalletNavigation } from '@app/types';
 import { ContextAppLoaded } from '@app/context';
+import { OtherWalletMatch, otherWalletOf } from '@app/services/savedAddress';
 import Header from '@ui/widgets/Header';
 import BottomSheet, { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useDismissSheetsOnBlur } from '@app/hooks/useDismissSheetsOnBlur';
@@ -164,6 +165,9 @@ const Send: React.FunctionComponent<SendProps> = () => {
     setPrivacyOption,
     mixnetView,
     sendPermitNow,
+    wallets,
+    walletId,
+    walletChainName,
   } = context;
   const { colors } = useTheme();
   const showFiat = fiatEligible(server, server.chainName);
@@ -1130,6 +1134,15 @@ const Send: React.FunctionComponent<SendProps> = () => {
             ),
         )
       : undefined;
+  const otherWallet: OtherWalletMatch =
+    validAddress === 1
+      ? otherWalletOf(
+          wallets,
+          walletId,
+          walletChainName || server.chainName,
+          addressText,
+        )
+      : { kind: 'none' };
   /** Contacts whose name starts with what is typed, while it is not an address. */
   const contactMatches = (() => {
     const typed = addressText.trim().toLowerCase();
@@ -1246,6 +1259,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
                       ? zns.alias
                       : ''
                   }
+                  otherWallet={otherWallet}
                   matches={contactMatches}
                   lookup={nameLookup}
                   onPickContact={entry => {

@@ -56,13 +56,17 @@ export function otherWalletsOf(
   );
 }
 
+/** Whether an address is one of the user's other wallets. */
+export type OtherWalletMatch =
+  { kind: 'none' } | { kind: 'wallet'; wallet: OtherWallet };
+
 /** The user's other wallet of this network whose saved address this is. */
 export function otherWalletOf(
   wallets: WalletEntry[],
   openId: string,
   chain: ChainNameEnum,
   address: string,
-): { kind: 'none' } | { kind: 'wallet'; wallet: OtherWallet } {
+): OtherWalletMatch {
   const wallet = otherWalletsOf(wallets, openId, chain).find(
     w => w.address === address,
   );

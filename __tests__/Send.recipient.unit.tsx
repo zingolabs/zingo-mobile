@@ -56,6 +56,7 @@ const field = ({
         onBlur={jest.fn()}
         contact={undefined}
         pickedName=""
+        otherWallet={{ kind: 'none' }}
         matches={[]}
         lookup={{ kind: 'none' }}
         onOpenBook={jest.fn()}
@@ -245,5 +246,39 @@ describe('RecipientField', () => {
   test('Tests that a unified address warns that the payment is public when it lands in the transparent receiver', () => {
     const { view } = field({ text: 'u1abc', valid: 1, publicReceiver: true });
     expect(view.getByText('send.to-public')).toBeTruthy();
+  });
+
+  describe('other wallets', () => {
+    const savings = {
+      kind: 'wallet' as const,
+      wallet: {
+        id: 'savings',
+        name: 'Savings',
+        address: 'u1savings',
+        viewOnly: false,
+      },
+    };
+
+    test('Tests that the field marks the address as the wallet and offers no contact to save when it is another wallet of the user.', () => {
+      const { view } = field({
+        text: 'u1savings',
+        valid: 1,
+        otherWallet: savings,
+      });
+      expect(view.getByTestId('send.token.wallet')).toBeTruthy();
+      expect(view.getByTestId('send.address.wallet')).toBeTruthy();
+      expect(view.queryByTestId('send.add-address')).toBeNull();
+    });
+
+    test('Tests that the field shows the contact name beside the wallet tag when the wallet is also a contact.', () => {
+      const { view } = field({
+        text: 'u1savings',
+        valid: 1,
+        contact: irene,
+        otherWallet: savings,
+      });
+      expect(view.getByTestId('send.token')).toHaveTextContent(/Irene/);
+      expect(view.getByTestId('send.token.wallet')).toBeTruthy();
+    });
   });
 });

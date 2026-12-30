@@ -26,6 +26,9 @@ import { ContactIcon } from '@ui/primitives/Icons/ContactIcon';
 import { CheckIcon } from '@ui/primitives/Icons/CheckIcon';
 import { TriangleAlert } from '@ui/primitives/Icons/TriangleAlert';
 import { SearchIcon } from '@ui/primitives/Icons/SearchIcon';
+import { WalletIcon } from '@ui/primitives/Icons/WalletIcon';
+import Tag from '@ui/widgets/Tag';
+import { OtherWalletMatch } from '@app/services/savedAddress';
 
 /** Where a Zcash Name typed in the field stands. */
 export type NameLookup =
@@ -52,6 +55,8 @@ type RecipientFieldProps = {
   contact: AddressBookFileClass | undefined;
   /** The Zcash Name the address was picked from, when it was. */
   pickedName: string;
+  /** The user's other wallet the address belongs to, which is never offered as a contact. */
+  otherWallet: OtherWalletMatch;
   /** Contacts whose name starts with what is typed. */
   matches: AddressBookFileClass[];
   lookup: NameLookup;
@@ -86,6 +91,7 @@ export default function RecipientField({
   onBlur,
   contact,
   pickedName,
+  otherWallet,
   matches,
   lookup,
   onPickContact,
@@ -100,7 +106,10 @@ export default function RecipientField({
   const { translate, addressBook } = useContext(ContextAppLoaded);
   const { colors } = useTheme();
   const t = (key: string) => (translate(key) as string).trim();
-  const token = valid === 1 && (!!contact || !!pickedName);
+  const walletName =
+    otherWallet.kind === 'wallet' ? otherWallet.wallet.name : '';
+  const token = valid === 1 && (!!contact || !!pickedName || !!walletName);
+  const walletTag = t('send.wallet-tag').replace('{name}', walletName);
   /** Tapped while shortened: the input comes back and takes the focus. */
   const [editing, setEditing] = useState(false);
   /**
@@ -177,7 +186,19 @@ export default function RecipientField({
             </>,
           )
         : token && !legacyReceiver
-          ? undefined
+          ? walletName
+            ? line(
+                <WalletIcon size={iconSizeSm} color={colors.fgViewOnly} />,
+                <Text
+                  testID="send.address.wallet"
+                  variant="bodySmall"
+                  color={colors.fgViewOnly}
+                  style={{ flexShrink: 1 }}
+                >
+                  {t('send.wallet-recognized')}
+                </Text>,
+              )
+            : undefined
           : line(
               <CheckIcon size={iconSizeSm} color={colors.fgAccent} />,
               <>
@@ -208,11 +229,39 @@ export default function RecipientField({
         paddingVertical: space4,
       }}
     >
-      {avatarFor(contact?.label ?? pickedName, contact?.color)}
+      {contact || pickedName ? (
+        avatarFor(contact?.label ?? pickedName, contact?.color)
+      ) : (
+        <Avatar kind="wallet" size="md" />
+      )}
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text variant="bodyStrong" numberOfLines={1}>
-          {contact?.label ?? pickedName}
-        </Text>
+        {contact || pickedName ? (
+          <View
+            style={{ flexDirection: 'row', alignItems: 'center', gap: space8 }}
+          >
+            <Text
+              variant="bodyStrong"
+              numberOfLines={1}
+              style={{ flexShrink: 1 }}
+            >
+              {contact?.label ?? pickedName}
+            </Text>
+            {!!walletName && (
+              <Tag testID="send.token.wallet" tone="viewOnly">
+                {walletTag}
+              </Tag>
+            )}
+          </View>
+        ) : (
+          <Text
+            testID="send.token.wallet"
+            variant="bodyStrong"
+            color={colors.fgViewOnly}
+            numberOfLines={1}
+          >
+            {walletTag}
+          </Text>
+        )}
         <Text variant="address" tone="muted" numberOfLines={1}>
           {Utils.trimToSmall(text, 6)}
         </Text>
