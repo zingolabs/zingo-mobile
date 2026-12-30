@@ -14,7 +14,7 @@ import { maskName } from '@app/utils/reveal';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { radiusMd, useTheme, iconSizeSm } from '@app/theme';
+import { radiusMd, space8, useTheme, iconSizeSm } from '@app/theme';
 import Pressable from '@ui/primitives/Pressable';
 import {
   BlockExplorerEnum,
@@ -48,6 +48,7 @@ import { transferIcon } from '@screens/History/transferIcon';
 import Avatar, { avatarCategoryOf } from '@ui/widgets/Avatar';
 import { poolTitleKey } from '@screens/Pools/poolTitleKey';
 import { ADDRESS_KIND_KEY, useAddressKind } from '@app/hooks/useAddressKind';
+import { otherWalletOf } from '@app/services/savedAddress';
 
 type ValueTransferDetailProps = NativeStackScreenProps<
   AppDrawerParamList,
@@ -81,6 +82,9 @@ const ValueTransferDetail: React.FunctionComponent<
     launchAddTagModal,
     readOnly,
     zecPrice,
+    wallets,
+    walletId,
+    walletChainName,
   } = useContext(ContextAppLoaded);
   const { colors } = useTheme();
   const t = (key: string) => (translate(key) as string).trim();
@@ -95,6 +99,16 @@ const ValueTransferDetail: React.FunctionComponent<
   const contact = vt.address
     ? addressBook.find(entry => entry.address === vt.address)
     : undefined;
+  const other =
+    sent && vt.address
+      ? otherWalletOf(
+          wallets,
+          walletId,
+          walletChainName || server.chainName,
+          vt.address,
+        )
+      : { kind: 'none' as const };
+  const walletName = other.kind === 'wallet' ? other.wallet.name : '';
   const ownAddress = (address: string) =>
     !!addresses?.some(entry => entry.address === address);
 
@@ -121,13 +135,15 @@ const ValueTransferDetail: React.FunctionComponent<
         return t('history.rejection');
       case ValueTransferKindEnum.TexDeshield:
         return t('history.texdeshield');
-      default:
-        return contact
+      default: {
+        const name = contact?.label ?? walletName;
+        return name
           ? t('history.sent-to').replace(
               '{name}',
-              amounts.hidden ? maskName(contact.label) : contact.label,
+              amounts.hidden ? maskName(name) : name,
             )
           : t('history.sent');
+      }
     }
   })();
 
@@ -142,6 +158,9 @@ const ValueTransferDetail: React.FunctionComponent<
           size="lg"
         />
       );
+    }
+    if (walletName) {
+      return <Avatar kind="wallet" size="lg" />;
     }
     /** The same drawing as the transaction's History row. */
     const { icon, danger } = transferIcon(vt);
@@ -178,6 +197,8 @@ const ValueTransferDetail: React.FunctionComponent<
                 category={avatarCategoryOf(contact.color)}
                 size="md"
               />
+            ) : walletName ? (
+              <Avatar kind="wallet" size="md" />
             ) : undefined,
           },
           ...(addressKind === 'unknown'
@@ -330,6 +351,18 @@ const ValueTransferDetail: React.FunctionComponent<
         >
           {head}
         </Text>
+        {!!walletName && (
+          <View style={{ marginTop: space8 }}>
+            <Tag testID="valuetransferdetail.wallet" tone="viewOnly">
+              {contact
+                ? t('send.wallet-tag').replace(
+                    '{name}',
+                    amounts.hidden ? maskName(walletName) : walletName,
+                  )
+                : t('send.own-wallet')}
+            </Tag>
+          </View>
+        )}
         <Pressable
           kind="link"
           accessibilityRole="button"
@@ -377,7 +410,7 @@ const ValueTransferDetail: React.FunctionComponent<
       {sent &&
         !!vt.address &&
         !ownAddress(vt.address) &&
-        (!contact ? (
+        (!contact && !walletName ? (
           <SaveContactButton
             testID="valuetransferdetail.save-contact"
             label={t('swap.save-contact')}
