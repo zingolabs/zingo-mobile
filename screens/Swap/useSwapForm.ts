@@ -837,6 +837,16 @@ export function useSwapForm({
     requestQuote,
   ]);
 
+  /** With no routes on screen the clock above is still, and only this ends the hand-refresh wait. */
+  useEffect(() => {
+    const wait = manualRefreshCooldownUntilMs - Date.now();
+    if (wait <= 0) {
+      return;
+    }
+    const timer = setTimeout(() => setNowMs(Date.now()), wait);
+    return () => clearTimeout(timer);
+  }, [manualRefreshCooldownUntilMs]);
+
   const refreshDisabled =
     quoting || reviewing || rateLimited || nowMs < manualRefreshCooldownUntilMs;
   const refreshNow = useCallback(() => {

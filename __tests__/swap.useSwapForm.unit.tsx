@@ -404,3 +404,30 @@ test('Tests that a quote for the previous amount is dropped when the amount chan
     '2',
   );
 });
+
+test('Tests that Try again quotes again after the five-second wait when the last quote failed', async () => {
+  const quote = jest.fn(async (_input: QuoteInput) => {
+    throw new Error('no route');
+  });
+  const swapService = {
+    quote,
+    listRoutableTokens: jest.fn(async () => [BTC]),
+  } as unknown as SwapService;
+  const { result } = render(swapService);
+  await waitFor(() => expect(result.current.selectedToken).toEqual(BTC));
+
+  act(() => result.current.setAmount('1'));
+  await settle(1000);
+  await waitFor(() => expect(result.current.quoteError).not.toBe(''));
+  expect(quote).toHaveBeenCalledTimes(1);
+
+  act(() => result.current.refreshNow());
+  await waitFor(() => expect(quote).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(result.current.quoting).toBe(false));
+  expect(result.current.refreshDisabled).toBe(true);
+
+  await settle(5000);
+  expect(result.current.refreshDisabled).toBe(false);
+  act(() => result.current.refreshNow());
+  await waitFor(() => expect(quote).toHaveBeenCalledTimes(3));
+});

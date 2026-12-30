@@ -917,6 +917,7 @@
     "late-toast": "Tu {coin} llegó después de que este swap se cerrara. Está volviendo a tu dirección de reembolso.",
     "going-back-line": "{amount} volviendo a ti",
     "result-try-again": "Probar de nuevo",
+    "quoting": "Pidiendo precio…",
     "result-incomplete-title": "Ha llegado menos de lo necesario",
     "result-incomplete-line": "Tu pago ha llegado, pero no basta para esta ruta. El proveedor lo devuelve a tu dirección de reembolso o espera el resto.",
     "result-arrived": "Ha llegado",
