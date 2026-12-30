@@ -56,6 +56,13 @@ import RadioRow, { RadioList, type Pill } from '@ui/widgets/RadioRow';
 import OverflowMenu from '@ui/widgets/OverflowMenu';
 import TitleBar from '@ui/widgets/TitleBar';
 import DetailRows from '@screens/Swap/components/DetailRows';
+import {
+  movedIds,
+  OrderChange,
+  orderPatches,
+  placedIds,
+} from '@app/services/walletOrder';
+import OrderRow from './components/OrderRow';
 
 /** A wallet's name, at most this long. */
 const NAME_MAX = 24;
@@ -100,6 +107,9 @@ export default function WalletsSheet() {
   } | null>(null);
   const [balances, setBalances] = useState<Record<string, SavedBalance>>({});
   const [editing, setEditing] = useState<WalletEntry | null>(null);
+  /** The list is being ordered: grips and arrows on each row instead of switching. */
+  const [ordering, setOrdering] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<{
     wallet: WalletEntry;
     context: DeleteWalletContext;
@@ -108,6 +118,7 @@ export default function WalletsSheet() {
   useEffect(
     () =>
       registerWalletsListener(() => {
+        setOrdering(false);
         refreshWallets();
         listRef.current?.present();
       }),
@@ -204,6 +215,24 @@ export default function WalletsSheet() {
     ),
   })).filter(group => group.list.length > 0);
 
+  /** Writes the network's new order, stopping at the first wallet that fails, then lists what was stored. */
+  const reorder = async (list: WalletEntry[], change: OrderChange) => {
+    if (change.kind === 'none') {
+      return;
+    }
+    setSaving(true);
+    for (const patch of orderPatches(list, change.ids)) {
+      const written = await updateWalletMeta(patch.id, { order: patch.order });
+      if (!written.ok) {
+        break;
+      }
+    }
+    await refreshWallets();
+    setSaving(false);
+  };
+
+  const canOrder = groups.some(group => group.list.length > 1);
+
   return (
     <>
       <AppSheetModal
@@ -229,6 +258,16 @@ export default function WalletsSheet() {
             rowGap: space12,
           }}
         >
+          {ordering && (
+            <Text
+              testID="wallets.reorder-hint"
+              variant="bodySmall"
+              tone="muted"
+              style={{ marginHorizontal: space4 }}
+            >
+              {t('wallets.reorder-hint')}
+            </Text>
+          )}
           {groups.map(group => (
             <View key={group.chain} style={{ rowGap: space8 }}>
               {groups.length > 1 && (
@@ -240,57 +279,124 @@ export default function WalletsSheet() {
                   {t(`settings.value-chainname-${group.chain}`)}
                 </Text>
               )}
-              <RadioList testID={`wallets.${group.chain}`}>
-                {group.list.map((wallet, index) => (
-                  <WalletRow
-                    key={wallet.id}
-                    wallet={wallet}
-                    first={index === 0}
-                    selected={wallet.id === walletId}
-                    unavailable={!!wallet.meta.openFailed}
-                    pill={
-                      wallet.meta.openFailed
-                        ? { text: t('wallets.cant-open'), tone: 'danger' }
-                        : isViewOnly(wallet)
-                          ? { text: t('wallets.view-only'), tone: 'viewOnly' }
-                          : !isBackedUp(wallet) &&
-                              (wallet.meta.kind || wallet.id === walletId)
-                            ? {
-                                text: t('wallets.not-backed-up'),
-                                tone: 'warning',
-                              }
-                            : undefined
-                    }
-                    sub={subOf(wallet)}
-                    labels={{
-                      actions: t('wallets.actions-acc').replace(
-                        '{name}',
-                        wallet.meta.name,
-                      ),
-                      edit: t('wallets.edit'),
-                      delete: t('wallets.delete'),
-                    }}
-                    onPress={() =>
-                      wallet.meta.openFailed ? openBroken(wallet) : pick(wallet)
-                    }
-                    onEdit={() => edit(wallet)}
-                    onDelete={() => askDelete(wallet)}
-                  />
-                ))}
-              </RadioList>
+              {ordering ? (
+                <Card flush testID={`wallets.order.${group.chain}`}>
+                  {group.list.map((wallet, index) => (
+                    <OrderRow
+                      key={wallet.id}
+                      id={wallet.id}
+                      name={wallet.meta.name}
+                      category={categoryOf(wallet)}
+                      sub={subOf(wallet)}
+                      index={index}
+                      count={group.list.length}
+                      first={index === 0}
+                      busy={saving}
+                      labels={{
+                        up: t('wallets.move-up').replace(
+                          '{name}',
+                          wallet.meta.name,
+                        ),
+                        down: t('wallets.move-down').replace(
+                          '{name}',
+                          wallet.meta.name,
+                        ),
+                      }}
+                      onMove={move =>
+                        reorder(
+                          group.list,
+                          movedIds(group.list, wallet.id, move),
+                        )
+                      }
+                      onPlace={to =>
+                        reorder(
+                          group.list,
+                          placedIds(group.list, wallet.id, to),
+                        )
+                      }
+                    />
+                  ))}
+                </Card>
+              ) : (
+                <RadioList testID={`wallets.${group.chain}`}>
+                  {group.list.map((wallet, index) => (
+                    <WalletRow
+                      key={wallet.id}
+                      wallet={wallet}
+                      first={index === 0}
+                      selected={wallet.id === walletId}
+                      unavailable={!!wallet.meta.openFailed}
+                      pill={
+                        wallet.meta.openFailed
+                          ? { text: t('wallets.cant-open'), tone: 'danger' }
+                          : isViewOnly(wallet)
+                            ? { text: t('wallets.view-only'), tone: 'viewOnly' }
+                            : !isBackedUp(wallet) &&
+                                (wallet.meta.kind || wallet.id === walletId)
+                              ? {
+                                  text: t('wallets.not-backed-up'),
+                                  tone: 'warning',
+                                }
+                              : undefined
+                      }
+                      sub={subOf(wallet)}
+                      labels={{
+                        actions: t('wallets.actions-acc').replace(
+                          '{name}',
+                          wallet.meta.name,
+                        ),
+                        edit: t('wallets.edit'),
+                        delete: t('wallets.delete'),
+                      }}
+                      onPress={() =>
+                        wallet.meta.openFailed
+                          ? openBroken(wallet)
+                          : pick(wallet)
+                      }
+                      onEdit={() => edit(wallet)}
+                      onDelete={() => askDelete(wallet)}
+                    />
+                  ))}
+                </RadioList>
+              )}
             </View>
           ))}
-          <Button
-            testID="wallets.add"
-            variant="text"
-            icon={PlusIcon}
-            title={t('wallets.add')}
-            onPress={() => {
-              closeList();
-              navigateWallet({ screen: Route.AddWallet });
-            }}
-          />
-          {previous > 0 && (
+          {ordering ? (
+            <Button
+              testID="wallets.reorder-done"
+              variant="text"
+              title={t('wallets.reorder-done')}
+              onPress={() => setOrdering(false)}
+            />
+          ) : (
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'center',
+                columnGap: space12,
+              }}
+            >
+              <Button
+                testID="wallets.add"
+                variant="text"
+                icon={PlusIcon}
+                title={t('wallets.add')}
+                onPress={() => {
+                  closeList();
+                  navigateWallet({ screen: Route.AddWallet });
+                }}
+              />
+              {canOrder && (
+                <Button
+                  testID="wallets.reorder"
+                  variant="text"
+                  title={t('wallets.reorder')}
+                  onPress={() => setOrdering(true)}
+                />
+              )}
+            </View>
+          )}
+          {!ordering && previous > 0 && (
             <Card flush>
               <ListRow
                 testID="wallets.previous"
