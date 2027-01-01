@@ -36,7 +36,6 @@ import {
   claimClient,
   doSave,
   isWalletAddress,
-  loadExistingWallet,
   loadWallet,
   deleteWallet,
   createNewWallet,
@@ -113,7 +112,6 @@ import Toast from 'react-native-toast-message';
 import { FullWindowOverlay } from 'react-native-screens';
 import { ACTION_SNACKBAR_MS, toastConfig } from '@ui/widgets/toastConfig';
 import { MASK } from '@ui/widgets/PrivateAmount';
-import { RPCSeedType } from '@app/walletBackend/types/RPCSeedType';
 import Launching from '@screens/Launching';
 import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
 import {
@@ -160,7 +158,6 @@ import {
 import type { SwapDepositArgs } from '@app/walletBackend';
 import { RPCSyncStatusType } from '@app/walletBackend/types/RPCSyncStatusType';
 import { rescanStep } from '@app/walletBackend/utils/syncProgress';
-import { RPCUfvkType } from '@app/walletBackend/types/RPCUfvkType';
 import {
   INITIAL_MIXNET_VIEW,
   MixnetView,
@@ -1862,80 +1859,48 @@ export class LoadedAppClass extends Component<
     selectServer: SelectServerEnum,
     toast: boolean,
   ): Promise<SetServerResult> => {
-    // The server is changing — stop the ongoing sync tasks before touching
-    // anything else.
+    // The wallet moves to the new server in place: zingolib connects to it
+    // first and only then leaves the old one, restarting a running sync
+    // there. A server that does not answer changes nothing, so there is
+    // nothing to put back. Offline is the empty uri: the wallet lets go of
+    // its server.
+    const moved = await changeServer(nativeUri(value));
+
+    if (!moved.ok) {
+      if (toast) {
+        this.addLastSnackbar(
+          `${this.state.translate('loadedapp.readingwallet-error')} ${nativeUri(value)}`,
+        );
+      }
+      return {
+        kind: 'error',
+        message: Utils.humanizeChainTokens(
+          moved.error.message,
+          this.state.translate,
+        ),
+      };
+    }
+
+    // What was read and shown belongs to the server being left.
     await this.rpc.clearTimers();
     this.setSyncingStatus({} as RPCSyncStatusType);
     this.keepAwake(false);
-
-    // The wallet's network never changes: open it on the new server.
-    const result = await loadExistingWallet(
-      nativeUri(value),
-      value.chainName,
-      DEFAULT_PERFORMANCE_LEVEL,
-      GlobalConst.minConfirmations.toString(),
-    );
-
-    let openError: string | null = null;
-    if (!result.ok) {
-      openError = result.error.message;
-    } else if (!result.value) {
-      openError = 'loadExistingWallet returned empty';
-    } else {
-      try {
-        // `resultJson` may carry an `error` field for watch-only wallets,
-        // which is actually fine — we treat it as success.
-        const resultJson: RPCSeedType & RPCUfvkType = JSON.parse(result.value);
-        if (resultJson.error) {
-          openError = String(resultJson.error);
-        }
-      } catch (e) {
-        openError = (e as Error).message ?? 'JSON parse error';
-      }
-    }
-
-    if (openError === null) {
-      // Success path.
-      if (toast && value.kind === 'remote') {
-        this.addLastSnackbar(
-          `${this.state.translate('loadedapp.readingwallet')} ${value.uri}`,
-        );
-      }
-      await SettingsFileImpl.writeServer(value, selectServer);
-      this.setState({
-        server: value,
-        selectServer: selectServer,
-      });
-      // Propagate the new server into WalletBackend so sub-services
-      // (DataService etc.) stop using the URI captured at construction.
-      this.rpc.setServer(value);
-      this.rpc.walletReopened();
-      this.watchServer(value, selectServer);
-      await this.rpc.clearTimers();
-      await this.rpc.configure();
-      return { kind: 'ok' };
-    }
-
-    // Same chain but wallet open failed (RPC blip, network, JSON parse).
-    // Restore the previous server and surface the error to the caller via
-    // the result. NO navigation — the previous heavy-handed jump to
-    // Seed/Ufvk on any RPC blip was the root cause of the "Settings save
-    // sometimes doesn't apply" reports.
-    const oldSettings = await SettingsFileImpl.readSettings();
-    await changeServer(nativeUri(oldSettings.server));
-    this.setState({
-      server: oldSettings.server,
-      selectServer: oldSettings.selectServer,
-    });
-    if (toast) {
+    if (toast && value.kind === 'remote') {
       this.addLastSnackbar(
-        `${this.state.translate('loadedapp.readingwallet-error')} ${nativeUri(value)}`,
+        `${this.state.translate('loadedapp.readingwallet')} ${value.uri}`,
       );
     }
-    return {
-      kind: 'error',
-      message: Utils.humanizeChainTokens(openError, this.state.translate),
-    };
+    await SettingsFileImpl.writeServer(value, selectServer);
+    this.setState({
+      server: value,
+      selectServer: selectServer,
+    });
+    // Propagate the new server into WalletBackend so sub-services
+    // (DataService etc.) stop using the URI captured at construction.
+    this.rpc.setServer(value);
+    this.watchServer(value, selectServer);
+    await this.rpc.configure();
+    return { kind: 'ok' };
   };
 
   setServerHealth = (serverHealth: ServerHealthView) => {
