@@ -2806,7 +2806,10 @@ export class LoadedAppClass extends Component<
             enabled={this.state.flipToHide}
             onFlip={this.toggleFlipHidden}
           />
-          <SwapServiceProvider chainName={this.state.walletChainName}>
+          <SwapServiceProvider
+            chainName={this.state.walletChainName}
+            offline={this.state.server.kind === 'offline'}
+          >
             <PriceTrafficDriver />
             <SwapExpiryNotice />
             <GestureHandlerRootView>

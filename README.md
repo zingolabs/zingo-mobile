@@ -29,7 +29,8 @@ zingodisclosure@proton.me
 - Wallets left on the device by a previous install are found and imported again
 - Mainnet, Testnet and Regtest, fixed when the wallet is created; a server on another network is caught
   on opening, with a switch to the right one
-- Offline mode: create or restore a wallet with no server, and sync once one is chosen
+- Offline mode: create or restore a wallet with no server, and sync once one is chosen. No swap is quoted or tracked
+  while the wallet is Offline
 - Seed backup flow (the words, a check that they are on paper, three words to confirm), with a reminder
   in History until it is done; a restored wallet counts as backed up
 - Seed phrase and viewing key screens, behind device authentication
