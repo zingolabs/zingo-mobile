@@ -5,10 +5,12 @@ import {
   ServerHealthLevel,
   ServerHealthState,
   SyncLaunch,
+  SyncSession,
   isSettled,
   upToDate,
   recordAnswer,
   recordSyncLaunch,
+  recordSyncSession,
 } from './serverHealth';
 
 /** Probes every this often while something is wrong, and only then. */
@@ -28,6 +30,8 @@ export type ServerHealthView = {
   lastLatencyMs: number | null;
   /** The highest block the open wallet's server gave, 0 when none. */
   height: number;
+  /** The sync sessions kept failing and the wallet launches no new one. */
+  syncStopped: boolean;
   /** The default server answers again, up to date, while the wallet is on another in Automatic. */
   defaultBack: boolean;
   /** The default server watched for, '' when none is. */
@@ -40,6 +44,7 @@ export const INITIAL_SERVER_HEALTH_VIEW: ServerHealthView = {
   lastError: '',
   lastLatencyMs: null,
   height: 0,
+  syncStopped: false,
   defaultBack: false,
   defaultUri: '',
 };
@@ -158,6 +163,20 @@ export class ServerHealthMonitor {
     this.emit();
   }
 
+  /** A failure counts only while the app can reach the server. */
+  syncSession(session: SyncSession): void {
+    if (session.kind === 'failed' && this.frozen()) {
+      return;
+    }
+    this.state = recordSyncSession(this.state, session);
+    this.followState();
+    this.emit();
+  }
+
+  syncStopped(): boolean {
+    return this.state.syncStopped;
+  }
+
   /** Probing runs while something is wrong or pending, and stops once all is fine. */
   private followState(): void {
     if (isSettled(this.state)) {
@@ -186,6 +205,7 @@ export class ServerHealthMonitor {
       lastError: this.state.lastError,
       lastLatencyMs: this.state.lastLatencyMs,
       height: this.state.height,
+      syncStopped: this.state.syncStopped,
       defaultBack: this.defaultBack,
       defaultUri: this.returnTo ?? '',
     };

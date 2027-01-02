@@ -1233,6 +1233,7 @@
     "slow-sub": "Answers take over 2 seconds.",
     "down-sub": "It did not answer the last checks.",
     "unusable-sub": "It answers, but the wallet does not move past its block.",
+    "stopped-sub": "Sync failed several times and stopped. Choose another server or rescan the wallet.",
     "manual": "Manual",
     "details": "Technical details",
     "send": "Send status",

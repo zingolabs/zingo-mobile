@@ -1233,6 +1233,7 @@
     "slow-sub": "As respostas passam de 2 segundos.",
     "down-sub": "Não respondeu às últimas verificações.",
     "unusable-sub": "Responde, mas a carteira não avança de bloco.",
+    "stopped-sub": "A sincronização falhou várias vezes e parou. Escolha outro servidor ou reescaneie a carteira.",
     "manual": "Manual",
     "details": "Detalhes técnicos",
     "send": "Enviar estado",

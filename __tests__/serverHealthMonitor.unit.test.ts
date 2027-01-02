@@ -175,3 +175,31 @@ test('Tests that the default is not watched when the wallet is on it', async () 
   expect(probe).not.toHaveBeenCalled();
   m.stop();
 });
+
+test('Tests that failed sync sessions are ignored without internet', () => {
+  const m = monitor();
+  m.watch(remoteServer(ZEC_GLOBAL, main), null);
+  m.answer(ZEC_GLOBAL, { kind: 'answered', latencyMs: 100, height: 10 });
+  m.setConditions({ online: false, foreground: true, network: 'none' });
+  Array.from({ length: 6 }).forEach((_, i) =>
+    m.syncSession({ kind: 'failed', error: 'x', at: i * 60_000 }),
+  );
+  expect(last().level).toBe('ok');
+  expect(m.syncStopped()).toBe(false);
+  m.stop();
+});
+
+test('Tests that the sync stops after six failed sessions over two minutes, and a new server starts it again', () => {
+  const m = monitor();
+  m.watch(remoteServer(ZEC_GLOBAL, main), null);
+  m.answer(ZEC_GLOBAL, { kind: 'answered', latencyMs: 100, height: 10 });
+  Array.from({ length: 6 }).forEach((_, i) =>
+    m.syncSession({ kind: 'failed', error: 'x', at: i * 60_000 }),
+  );
+  expect(last().level).toBe('unusable');
+  expect(last().syncStopped).toBe(true);
+  expect(m.syncStopped()).toBe(true);
+  m.watch(remoteServer(OTHER, main), null);
+  expect(m.syncStopped()).toBe(false);
+  m.stop();
+});
