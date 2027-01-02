@@ -56,6 +56,8 @@ zingodisclosure@proton.me
   `tu1…` address with Ironwood is unified and paid shielded. One whose only receiver is post-quantum
   shows as "Post-quantum transparent" in Send, the review, the contact sheet and the transaction
   detail, which also gains an "Address type" row. Send refuses an address whose expiry has passed
+- Only the Max button sends the maximum: an amount typed by hand is sent as typed, the maximum included. A Max
+  send whose amount changed after the review sends nothing and asks for a new review
 - Max sends what fits one transaction. A wallet with more notes keeps the rest, which a later send
   can move
 - Encrypted memos, with a byte counter

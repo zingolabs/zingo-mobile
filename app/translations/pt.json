@@ -563,6 +563,7 @@
     "confirm-memo": "Memo(s)",
     "duplicate-nullifier-error": "Seus fundos ainda estão sendo confirmados e provavelmente sincronizados. Você pode esperar até que os fundos sejam confirmados ou tentar enviar agora com um valor menor. A compilação da transação falhou!",
     "dust-error": "A quantia que você está tentando enviar para um endereço Transparente é muito pequena. A compilação da transação falhou!",
+    "amount-changed-error": "O valor que você pode enviar mudou depois da revisão. Nada foi enviado. Revise o valor e envie de novo.",
     "needtoshield": "Você tem fundos para blindar",
     "calc-error": "Erro de cálculo",
     "confirm-privacy-level": "Nível de Privacidade",

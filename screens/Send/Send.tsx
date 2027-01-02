@@ -250,7 +250,8 @@ const Send: React.FunctionComponent<SendProps> = () => {
   // figure MAX offered — the change output the send path always writes costs
   // one more ZIP 317 action — and it writes that corrected amount into the
   // field, so the intent cannot be read back from the amount alone.
-  const sendAllRef = useRef<boolean>(false);
+  /** The amount MAX put in the field, '' once the user types one. */
+  const maxTextRef = useRef<string>('');
   const sendSheetRef = useRef<BottomSheet>(null);
   const sendErrorSheetRef = useRef<BottomSheetModal>(null);
 
@@ -319,16 +320,11 @@ const Send: React.FunctionComponent<SendProps> = () => {
     setSpendableBalanceLastError('');
   }, [spendableTotal]);
 
-  // Whether this send empties the wallet: MAX was pressed, or the amount
-  // typed is the maximum itself. Both travel the send-all path, so the fee
-  // quoted and the transaction sent come from the same proposal.
+  /** Whether `amountPar` is the amount MAX set: a typed amount is an ordinary send, the maximum included. */
   const isSendAllAmount = useCallback(
     (amountPar: string): boolean =>
-      sendAllRef.current ||
-      (maxAmount > 0 &&
-        Utils.parseStringLocaleToNumberFloat(amountPar) ===
-          Number(maxAmount.toFixed(8))),
-    [maxAmount],
+      maxTextRef.current !== '' && amountPar === maxTextRef.current,
+    [],
   );
 
   const calculateFeeWithPropose = useCallback(
@@ -381,7 +377,8 @@ const Send: React.FunctionComponent<SendProps> = () => {
       // A MAX send is proposed as a send-all: the figure the spendable
       // balance reports is sized by zingolib's send-max proposal, which an
       // ordinary send request for the same amount can be refused for.
-      const runPropose = isSendAllAmount(amountPar)
+      const sendsAll = isSendAllAmount(amountPar);
+      const runPropose = sendsAll
         ? await sendAllPreview(
             addressPar,
             memoEnabled
@@ -431,14 +428,12 @@ const Send: React.FunctionComponent<SendProps> = () => {
               destination: runProposeJson.destination_pools ?? [],
             };
             if (runProposeJson.amount !== undefined) {
-              const newAmount = runProposeJson.amount / 10 ** 8;
-              updateToField(
-                null,
-                toAmountInput(newAmount) || '0',
-                null,
-                null,
-                null,
-              );
+              const shown =
+                toAmountInput(runProposeJson.amount / 10 ** 8) || '0';
+              if (sendsAll && isSendAllAmount(amountPar)) {
+                maxTextRef.current = shown;
+              }
+              updateToField(null, shown, null, null, null);
               setProposeSendLastError('');
             }
           }
@@ -904,7 +899,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
   const clearState = () => {
     feeCalculationGenRef.current += 1;
     spendableGenRef.current += 1;
-    sendAllRef.current = false;
+    maxTextRef.current = '';
     setAddressText('');
     setAmountText('');
     setAmountCurrencyText('');
@@ -1292,7 +1287,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
                   value={inputZec ? amountText : amountCurrencyText}
                   onChangeText={text => {
                     // typing an amount drops the MAX intent
-                    sendAllRef.current = false;
+                    maxTextRef.current = '';
                     if (inputZec) {
                       updateToField(
                         null,
@@ -1354,7 +1349,7 @@ const Send: React.FunctionComponent<SendProps> = () => {
                       return;
                     }
                     const maxStr = toAmountInput(maxAmount);
-                    sendAllRef.current = true;
+                    maxTextRef.current = maxStr;
                     updateToField(null, maxStr, null, null, null);
                     calculateFeeWithPropose(
                       maxStr,

@@ -7,6 +7,14 @@ export type SendFailureClass =
   | { readonly kind: 'dust'; readonly error: string }
   | { readonly kind: 'other'; readonly error: string };
 
+/** A MAX send whose amount moved after the user reviewed it. */
+export class SendAllAmountChanged extends Error {
+  constructor() {
+    super('the amount of the send-all proposal changed');
+    this.name = 'SendAllAmountChanged';
+  }
+}
+
 const DUPLICATE_NULLIFIER_MARKERS = [
   '18: bad-txns-sapling-duplicate-nullifier',
   '18: bad-txns-sprout-duplicate-nullifier',
@@ -29,7 +37,10 @@ export function classifySendFailure(error: string): SendFailureClass {
  */
 export type SendFailureText =
   | ErrorKeyed<
-      'send.duplicate-nullifier-error' | 'send.dust-error' | SendRefusalKey
+      | 'send.duplicate-nullifier-error'
+      | 'send.dust-error'
+      | 'send.amount-changed-error'
+      | SendRefusalKey
     >
   | { readonly kind: 'verbatim'; readonly text: string };
 

@@ -1,6 +1,8 @@
 import { FfiError, FfiFailure, FfiResult } from '@app/walletBackend/ffi';
 import { RPCShieldType } from '@app/walletBackend/types/RPCShieldType';
+import { errorKeyed } from '@app/AppState/types/Result';
 import {
+  SendAllAmountChanged,
   SendFailureText,
   classifySendFailure,
   sendFailureText,
@@ -100,6 +102,14 @@ export async function settleSend(
       ? { kind: 'failed', failure: outcome, stage: 'create', since }
       : { kind: 'sent', txids: txidsOf(outcome.receipt) };
   } catch (thrown) {
+    if (thrown instanceof SendAllAmountChanged) {
+      return {
+        kind: 'failed',
+        failure: errorKeyed('send.amount-changed-error'),
+        stage: 'create',
+        since,
+      };
+    }
     const typed = thrown instanceof FfiFailure ? thrown.failure : undefined;
     const error = typed ? typed.message : String(thrown);
     return {

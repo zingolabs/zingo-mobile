@@ -1,5 +1,6 @@
 import { errorKeyed } from '@app/AppState/types/Result';
 import { FfiFailure } from '@app/walletBackend/ffi';
+import { SendAllAmountChanged } from '@app/walletBackend/transforms/sendFailureTransform';
 import {
   computingEnd,
   failureStage,
@@ -223,4 +224,12 @@ describe('shieldEnd', () => {
       txids: [],
     });
   });
+});
+
+test('Tests that a send fails while creating, with its own text, when the MAX amount changed after the review.', async () => {
+  expect(
+    await settleSend(async () => {
+      throw new SendAllAmountChanged();
+    }),
+  ).toEqual(failed(errorKeyed('send.amount-changed-error'), 'create'));
 });
