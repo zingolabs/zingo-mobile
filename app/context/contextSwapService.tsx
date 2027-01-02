@@ -36,6 +36,8 @@ import { ContextAppLoaded } from './contextAppLoaded';
  *
  * The value is `null` off mainnet, a second gate behind the UI hiding its
  * entry points: SwapKit routes none of our providers on testnet or regtest.
+ * It is `null` for an Offline wallet too: part of the swap traffic leaves
+ * the device directly, not through the wallet's server.
  */
 const SwapServiceContext = createContext<SwapService | null>(null);
 
@@ -54,6 +56,8 @@ async function newShieldedAddress(): Promise<string> {
 
 export type SwapServiceProviderProps = {
   chainName: ChainNameEnum;
+  /** The wallet is Offline: the store stays bound, nothing is quoted or polled. */
+  offline?: boolean;
   /** Override the bundled API key. Intended for tests. */
   apiKey?: string;
   children: ReactNode;
@@ -61,6 +65,7 @@ export type SwapServiceProviderProps = {
 
 export function SwapServiceProvider({
   chainName,
+  offline = false,
   apiKey,
   children,
 }: SwapServiceProviderProps) {
@@ -86,7 +91,7 @@ export function SwapServiceProvider({
         }
         await adoptWalletOnFile(walletId);
         await SwapStore.bindToWallet(walletId);
-        if (cancelled || chainName !== ChainNameEnum.mainChainName) {
+        if (cancelled || offline || chainName !== ChainNameEnum.mainChainName) {
           return;
         }
         created = createSwapService({
@@ -119,7 +124,7 @@ export function SwapServiceProvider({
       resetPinnedAddress();
       resetIronwoodNoticeHide();
     };
-  }, [chainName, apiKey]);
+  }, [chainName, offline, apiKey]);
 
   usePayoutClaims(service);
   useRefundClaims(service);

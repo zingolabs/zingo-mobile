@@ -17,7 +17,7 @@ import { mockTotalBalance } from '../__mocks__/dataMocks/mockTotalBalance';
 import { mockValueTransfers } from '../__mocks__/dataMocks/mockValueTransfers';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AppDrawerParamList } from '@app/types';
-import { Route } from '@app/AppState';
+import { ChainNameEnum, Route } from '@app/AppState';
 import mockNavigation from '../__mocks__/dataMocks/mockNavigation';
 
 function makeDrawerProps(
@@ -113,6 +113,31 @@ describe('Component History ValueTransferDetail - test', () => {
       ] as never,
     });
     expect(screen.queryByTestId('valuetransferdetail.save-contact')).toBe(null);
+  });
+
+  test('Tests that a send to another wallet of the user is marked as that wallet and offers Send more instead of a contact when it is opened.', () => {
+    const savings = {
+      id: 'savings',
+      hasFile: true,
+      meta: {
+        v: 1,
+        id: 'savings',
+        order: 1,
+        createdAt: 0,
+        name: 'Savings',
+        savedAddress: mockValueTransfers[0].address ?? '',
+      },
+    };
+    open(0, {
+      ...state,
+      addressBook: [],
+      walletId: 'open',
+      wallets: [savings],
+      walletChainName: ChainNameEnum.mainChainName,
+    });
+    expect(screen.getByTestId('valuetransferdetail.wallet')).toBeTruthy();
+    expect(screen.queryByTestId('valuetransferdetail.save-contact')).toBe(null);
+    expect(screen.getByTestId('valuetransferdetail.send-more')).toBeTruthy();
   });
 
   test('Tests that the amount carries a sign only when money left or came into the wallet', () => {

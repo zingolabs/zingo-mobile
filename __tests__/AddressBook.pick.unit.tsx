@@ -256,3 +256,87 @@ describe('AddressBook as a picker for another chain', () => {
     expect(goBack).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('AddressBook other wallets tab', () => {
+  const goBack = jest.fn();
+  const meta = (id: string, name: string, extra: object) => ({
+    v: 1,
+    id,
+    order: 0,
+    createdAt: 0,
+    name,
+    chain: ChainNameEnum.mainChainName,
+    ...extra,
+  });
+  const wallets = [
+    {
+      id: 'open',
+      hasFile: true,
+      meta: meta('open', 'Open', { savedAddress: 'u1open' }),
+    },
+    {
+      id: 'savings',
+      hasFile: true,
+      meta: meta('savings', 'Savings', { savedAddress: 'u1savings' }),
+    },
+    {
+      id: 'watch',
+      hasFile: true,
+      meta: meta('watch', 'Watch', { savedAddress: 'u1watch', kind: 'ufvk' }),
+    },
+    {
+      id: 'test',
+      hasFile: true,
+      meta: meta('test', 'Test', {
+        savedAddress: 'utest1',
+        chain: ChainNameEnum.testChainName,
+      }),
+    },
+    { id: 'unread', hasFile: true, meta: meta('unread', 'Unread', {}) },
+  ];
+
+  const picker = (list = wallets) =>
+    render(
+      <ContextAppLoadedProvider
+        value={{
+          ...defaultAppContextLoaded,
+          translate: mockTranslate,
+          walletChainName: ChainNameEnum.mainChainName,
+          walletId: 'open',
+          wallets: list as never,
+        }}
+      >
+        <AddressBook
+          navigation={{ goBack } as never}
+          route={{
+            key: 'Key-1',
+            name: 'AddressBook',
+            params: { pick: 'send.contact' },
+          }}
+        />
+      </ContextAppLoadedProvider>,
+    );
+
+  beforeEach(() => {
+    goBack.mockClear();
+    jest.mocked(deliver).mockClear();
+  });
+
+  test('Tests that the tab lists the other wallets of the network with a saved address and hands one back when it is tapped.', () => {
+    const screen = picker();
+    fireEvent.press(screen.getByTestId('addressbook.tab.others'));
+    expect(screen.queryByTestId('addressbook.others.open.head')).toBeNull();
+    expect(screen.queryByTestId('addressbook.others.test.head')).toBeNull();
+    expect(screen.queryByTestId('addressbook.others.unread.head')).toBeNull();
+    expect(screen.getByTestId('addressbook.others.watch.head')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('addressbook.others.savings.head'));
+    expect(deliver).toHaveBeenCalledWith('send.contact', 'u1savings');
+    expect(goBack).toHaveBeenCalledTimes(1);
+  });
+
+  test('Tests that the tab says there are no other wallets when the open one is alone on its network.', () => {
+    const screen = picker([wallets[0]]);
+    fireEvent.press(screen.getByTestId('addressbook.tab.others'));
+    expect(screen.getByTestId('addressbook.others-empty')).toBeTruthy();
+  });
+});

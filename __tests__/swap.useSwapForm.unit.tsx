@@ -405,7 +405,7 @@ test('Tests that a quote for the previous amount is dropped when the amount chan
   );
 });
 
-test('Tests that Try again quotes again after the five-second wait when the last quote failed', async () => {
+test('Tests that Try again counts the seconds left and quotes again after the five-second wait when the last quote failed', async () => {
   const quote = jest.fn(async (_input: QuoteInput) => {
     throw new Error('no route');
   });
@@ -425,9 +425,14 @@ test('Tests that Try again quotes again after the five-second wait when the last
   await waitFor(() => expect(quote).toHaveBeenCalledTimes(2));
   await waitFor(() => expect(result.current.quoting).toBe(false));
   expect(result.current.refreshDisabled).toBe(true);
+  expect(result.current.retryWaitSeconds).toBe(5);
 
-  await settle(5000);
+  await settle(2000);
+  expect(result.current.retryWaitSeconds).toBe(3);
+
+  await settle(3000);
   expect(result.current.refreshDisabled).toBe(false);
+  expect(result.current.retryWaitSeconds).toBe(0);
   act(() => result.current.refreshNow());
   await waitFor(() => expect(quote).toHaveBeenCalledTimes(3));
 });

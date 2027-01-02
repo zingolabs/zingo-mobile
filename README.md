@@ -23,11 +23,14 @@ zingodisclosure@proton.me
   the open one first, within 8 minutes 30 seconds on Android
 - Create from a new seed, restore from a seed, or import a Unified Full Viewing Key (view-only)
 - Several wallets, each with its own name, network and server. The header switches between them, and the
-  Wallets sheet adds, renames or deletes one
+  Wallets sheet adds, renames or deletes one. Order list sorts each network's wallets, with arrows or by
+  dragging a row after a long press, and every list of wallets follows that order. With more than six
+  wallets the sheet gets a filter by name
 - Wallets left on the device by a previous install are found and imported again
 - Mainnet, Testnet and Regtest, fixed when the wallet is created; a server on another network is caught
   on opening, with a switch to the right one
-- Offline mode: create or restore a wallet with no server, and sync once one is chosen
+- Offline mode: create or restore a wallet with no server, and sync once one is chosen. No swap is quoted or tracked
+  while the wallet is Offline
 - Seed backup flow (the words, a check that they are on paper, three words to confirm), with a reminder
   in History until it is done; a restored wallet counts as backed up
 - Seed phrase and viewing key screens, behind device authentication
@@ -75,6 +78,10 @@ zingodisclosure@proton.me
 
 - Automatic, from a list, custom (with a test that shows each step) or offline, chosen per wallet. Zingo's
   zingod servers (zec.global, testnet.zec.global) are recommended on the main screen
+- A server chosen for the open wallet, or Offline, takes over in place: the wallet stays open, the sync restarts
+  on the new server, and one that does not answer leaves the wallet where it was. Automatic is kept even when the default
+  server does not answer: the wallet reopens on it and syncs once it does. A wallet on a network with no
+  default server (regtest) leaves Offline by typing a custom one
 - Live list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), without servers under
   95% uptime over 30 days, followed by the built-in servers it lacks. Each server is timed from the device, and once every one has answered or
   timed out the list sorts quickest first, silent ones last. A server behind the chain tip is marked
@@ -122,6 +129,7 @@ zingodisclosure@proton.me
 - Reversing a swap keeps the coin chosen and sells what the quote would have bought (1 ZEC → 800 USDT
   becomes 800 USDT → ZEC). With no quote yet the amount is cleared
 - A quote that fails with no route on screen offers Try again, which can be pressed again every five seconds
+  and counts the seconds left beside it
 - Routes compared against the market rate, with the slippage tolerance chosen
 - Swap history, detail and tracking, with links to each chain's explorer and refund tracking. A completed
   swap shows what it cost, and Swap more starts a new one the same way
@@ -165,6 +173,11 @@ zingodisclosure@proton.me
 - Tags name addresses of one wallet (yours from Receive, and the address a swap makes). They live with
   that wallet and leave with it
 - An address of the open wallet with a tag and a contact shows both names, as `tag / contact`
+- Other wallets: the recipient picker lists the user's other wallets of the network, each with the newest
+  unified address no swap made. Each wallet saves that address when it opens, and the first launch after
+  an update reads it from the wallets offline. Send marks such an address as `Wallet · name` and never
+  offers it as a contact, the review before sending names the wallet, and its transaction reads as sent
+  to that wallet, with Send more
 - Contacts on other chains too, with Swap To / Swap From
 - Scan a QR into a contact, or save one from Send, Swap or a transaction's detail
 - Zcash Names: type `alice`, `alice.zcash` or `alice.zec` in Send, or a full name in a contact, and it

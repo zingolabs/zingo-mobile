@@ -53,6 +53,7 @@ import { themeTokens } from '@app/theme';
 import { useScrollEdges } from '@ui/widgets/ScrollEdges';
 import { dismissOnDrag } from '@ui/primitives/keyboardDismiss';
 import { compareText } from '@app/utils/compareText';
+import { otherWalletsOf } from '@app/services/savedAddress';
 
 const SIDE = 22;
 const SOFT_INK = themeTokens.fgMuted;
@@ -66,7 +67,7 @@ type SwapWith =
   | { kind: 'none' }
   | { kind: 'contact'; contact: AddressBookFileClass; coins: SwapCoins };
 
-type Tab = 'contacts' | 'wallet';
+type Tab = 'contacts' | 'wallet' | 'others';
 
 /** One of the wallet's own addresses, as Receive offers them. */
 export type MineEntry = {
@@ -165,6 +166,8 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
     readOnly,
     addLastSnackbar,
     setSendPageState,
+    wallets,
+    walletId,
   } = useContext(ContextAppLoaded);
   const optionsPanel = useOptionsPanel();
   const swapService = useSwapService();
@@ -217,6 +220,14 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
           query,
         )
       : [];
+
+  const allOthers =
+    pick && pickZcash && tab === 'others'
+      ? otherWalletsOf(wallets, walletId, walletChain)
+      : [];
+  const others = allOthers.filter(w =>
+    w.name.toLowerCase().includes(query.trim().toLowerCase()),
+  );
 
   const choose = (address: string, znsAlias = '') => {
     if (pick === 'send.contact') {
@@ -438,6 +449,11 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
                 label: translate('addressbook.tab-wallet') as string,
                 testID: 'addressbook.tab.wallet',
               },
+              {
+                key: 'others',
+                label: translate('addressbook.tab-others') as string,
+                testID: 'addressbook.tab.others',
+              },
             ]}
             value={tab}
             onChange={setTab}
@@ -458,7 +474,73 @@ const AddressBook: React.FunctionComponent<AddressBookProps> = ({
           paddingBottom: pick ? bottomPad : 16,
         }}
       >
-        {tab === 'wallet' && pickZcash ? (
+        {tab === 'others' && pickZcash ? (
+          others.length > 0 ? (
+            <>
+              <View
+                testID="addressbook.others"
+                style={{
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: colors.bottomSheetBorder,
+                  backgroundColor: colors.bgSurface,
+                  overflow: 'hidden',
+                }}
+              >
+                {others.map((w, index) => (
+                  <View
+                    key={w.id}
+                    style={{
+                      borderTopWidth: index === 0 ? 0 : 1,
+                      borderTopColor: ROW_LINE,
+                    }}
+                  >
+                    <AddressRowHead
+                      testID={`addressbook.others.${w.id}`}
+                      name={w.name}
+                      ticker=""
+                      address={w.address}
+                      avatar={{ kind: 'wallet' }}
+                      tag={w.viewOnly ? 'viewOnly' : 'none'}
+                      expanded="none"
+                      onPress={() => choose(w.address)}
+                    />
+                  </View>
+                ))}
+              </View>
+              <Text
+                style={{
+                  marginTop: 12,
+                  marginHorizontal: 2,
+                  color: SOFT_INK,
+                  fontSize: 12,
+                  lineHeight: 17,
+                }}
+              >
+                {translate('addressbook.others-note') as string}
+              </Text>
+            </>
+          ) : (
+            <Text
+              testID="addressbook.others-empty"
+              style={{
+                marginVertical: 26,
+                marginHorizontal: 10,
+                textAlign: 'center',
+                color: SOFT_INK,
+                fontSize: 13,
+                lineHeight: 19,
+              }}
+            >
+              {allOthers.length === 0
+                ? (translate('addressbook.no-other-wallets') as string)
+                : (translate('addressbook.no-match') as string).replace(
+                    '{query}',
+                    query.trim(),
+                  )}
+            </Text>
+          )
+        ) : tab === 'wallet' && pickZcash ? (
           mine.length > 0 ? (
             <>
               <View
