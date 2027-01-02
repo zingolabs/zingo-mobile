@@ -4,6 +4,7 @@ jest.mock('@app/RPCModule', () =>
 
 import RPCModule from '@app/RPCModule';
 import { TransactionService } from '@app/walletBackend/modules/TransactionService';
+import { SendAllAmountChanged } from '@app/walletBackend/transforms/sendFailureTransform';
 
 const bridge = RPCModule as unknown as Record<string, jest.Mock>;
 
@@ -51,4 +52,28 @@ test('Tests that a send declines nothing when the proposal itself was refused', 
   await expect(send()).rejects.toThrow('refused');
 
   expect(bridge.declineProcess).not.toHaveBeenCalled();
+});
+
+const sendAll = () =>
+  service().sendTransaction([{ address: 'u1recipient', amount: 1000 }], true);
+
+test('Tests that a MAX send is confirmed when its proposal gives the amount reviewed', async () => {
+  bridge.sendAllProcess.mockResolvedValue(
+    JSON.stringify({ fee: 10000, amount: 1000 }),
+  );
+
+  await expect(sendAll()).resolves.toBe('tx');
+
+  expect(bridge.declineProcess).not.toHaveBeenCalled();
+});
+
+test('Tests that a MAX send is declined when its proposal gives another amount than the one reviewed', async () => {
+  bridge.sendAllProcess.mockResolvedValue(
+    JSON.stringify({ fee: 10000, amount: 6000 }),
+  );
+
+  await expect(sendAll()).rejects.toBeInstanceOf(SendAllAmountChanged);
+
+  expect(bridge.confirmProcess).not.toHaveBeenCalled();
+  expect(bridge.declineProcess).toHaveBeenCalledTimes(1);
 });

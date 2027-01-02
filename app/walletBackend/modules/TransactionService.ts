@@ -18,6 +18,7 @@ import {
   holdDeshield,
 } from '@app/swap/depositAfterDeshield';
 import { FfiError, FfiFailure, toFfiError } from '@app/walletBackend/ffi';
+import { SendAllAmountChanged } from '@app/walletBackend/transforms/sendFailureTransform';
 import { SyncCoordinator } from './SyncCoordinator';
 import { withSyncStopped } from '@app/walletBackend/utils/syncBracket';
 import { Buffer } from 'buffer';
@@ -66,6 +67,7 @@ export class TransactionService {
       let sendTxids: string = '';
       /** A proposal is stored and `confirm`, which always consumes it, has not run. */
       let stored = false;
+      let amountChanged = false;
       try {
         await withSyncStopped(async () => {
           // sendProcess and confirmProcess reject on failure (typed FFI
@@ -89,7 +91,11 @@ export class TransactionService {
               console.log(`Error propose ${proposeJSON.error}`);
               sendError = proposeJSON.error;
             }
-            if (!sendError) {
+            amountChanged =
+              sendAll &&
+              !sendError &&
+              proposeJSON.amount !== sendJson[0].amount;
+            if (!sendError && !amountChanged) {
               stored = false;
               const sendStr: string = await RPCModule.confirmProcess();
               if (!sendStr) {
@@ -128,6 +134,10 @@ export class TransactionService {
       }
       if (sendFailure) {
         reject(new FfiFailure(sendFailure));
+        return;
+      }
+      if (amountChanged) {
+        reject(new SendAllAmountChanged());
         return;
       }
       if (sendError) {
