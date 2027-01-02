@@ -1130,21 +1130,46 @@ const Swap: React.FunctionComponent<SwapProps> = ({
                       title={form.quoteError}
                       action={
                         /** The refresh ring lives beside routes, so a quote that found none needs its own retry. */
-                        <Button
-                          testID="swap.quote-retry"
-                          variant="secondary"
-                          size="small"
-                          inline
-                          disabled={form.refreshDisabled}
-                          title={
-                            translate(
-                              form.quoting
-                                ? 'swap.quoting'
-                                : 'swap.result-try-again',
-                            ) as string
-                          }
-                          onPress={form.refreshNow}
-                        />
+                        <View
+                          style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            columnGap: space8,
+                          }}
+                        >
+                          <Button
+                            testID="swap.quote-retry"
+                            variant="secondary"
+                            size="small"
+                            inline
+                            disabled={form.refreshDisabled}
+                            title={
+                              translate(
+                                form.quoting
+                                  ? 'swap.quoting'
+                                  : 'swap.result-try-again',
+                              ) as string
+                            }
+                            onPress={form.refreshNow}
+                          />
+                          {!form.quoting &&
+                            !form.rateLimited &&
+                            form.retryWaitSeconds > 0 && (
+                              <Text
+                                testID="swap.quote-retry-wait"
+                                variant="caption"
+                                tone="muted"
+                                style={{ fontVariant: ['tabular-nums'] }}
+                              >
+                                {(
+                                  translate('swap.retry-wait') as string
+                                ).replace(
+                                  '{seconds}',
+                                  String(form.retryWaitSeconds),
+                                )}
+                              </Text>
+                            )}
+                        </View>
                       }
                     />
                   )}

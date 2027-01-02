@@ -238,6 +238,15 @@ const Server: React.FunctionComponent<ServerProps> = ({
   const t = (key: string, values: Record<string, string> = {}) =>
     fill(translate(`server.${key}`) as string, values);
   const offline = server.kind === 'offline';
+  // A wallet on a network with no server of ours leaves Offline by typing
+  // one: the lists open while it is still Offline.
+  const [picking, setPicking] = useState(false);
+  const sealed = offline && !picking;
+  useEffect(() => {
+    if (!offline) {
+      setPicking(false);
+    }
+  }, [offline]);
   const [tab, setTab] = useState<ChainNameEnum>(
     initialChain ??
       (CHAINS.includes(server.chainName) ? server.chainName : CHAINS[0]),
@@ -299,16 +308,16 @@ const Server: React.FunctionComponent<ServerProps> = ({
 
   const draft = custom.draft(tab);
   const saved = custom.savedSame(tab);
-  const dirty = !offline && !!draft.host.trim() && customSelected && !saved;
+  const dirty = !sealed && !!draft.host.trim() && customSelected && !saved;
   const working = custom.working !== null;
-  const locked = busy || offline || working;
-  const lock = useSharedValue(offline ? LOCKED_OPACITY : 1);
+  const locked = busy || sealed || working;
+  const lock = useSharedValue(sealed ? LOCKED_OPACITY : 1);
   useEffect(() => {
-    lock.value = withTiming(offline ? LOCKED_OPACITY : 1, {
+    lock.value = withTiming(sealed ? LOCKED_OPACITY : 1, {
       duration: LOCK_MS,
       easing: ease.standard,
     });
-  }, [offline, lock]);
+  }, [sealed, lock]);
   const lockStyle = useAnimatedStyle(() => ({ opacity: lock.value }));
 
   const cardName = offline
@@ -433,7 +442,7 @@ const Server: React.FunctionComponent<ServerProps> = ({
       result={result}
       saved={saved}
       working={custom.working}
-      disabled={busy || offline}
+      disabled={busy || sealed}
       shake={custom.shake}
       pulse={custom.pulse}
       autoFocus={customOpen === tab}
@@ -642,7 +651,7 @@ const Server: React.FunctionComponent<ServerProps> = ({
         >
           <Animated.View
             style={[lockStyle, bodyFade]}
-            pointerEvents={offline ? 'none' : 'auto'}
+            pointerEvents={sealed ? 'none' : 'auto'}
           >
             {!!networkNote && (
               <Text
@@ -684,11 +693,19 @@ const Server: React.FunctionComponent<ServerProps> = ({
             </View>
             <Switch
               testID="server.offline"
-              value={offline}
+              value={sealed}
               disabled={busy || working}
               accessibilityLabel={t('offline')}
               onValueChange={() => {
                 setCustomOpen(null);
+                if (picking) {
+                  setPicking(false);
+                  return;
+                }
+                if (offline && regtest && networkLocked) {
+                  setPicking(true);
+                  return;
+                }
                 if (offline && regtest) {
                   setTab(ChainNameEnum.mainChainName);
                 }

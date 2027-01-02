@@ -8,12 +8,13 @@ import ButtonStack from '@ui/primitives/ButtonStack';
 import FullPanel from '@ui/widgets/FullPanel';
 import Banner from '@ui/widgets/Banner';
 import { ArrowUpIcon } from '@ui/primitives/Icons/ArrowUpIcon';
-import { space16, useTheme } from '@app/theme';
+import { space8, space16, useTheme } from '@app/theme';
 import { ContextAppLoaded } from '@app/context';
 import { useAuthorize } from '@app/hooks/useAuthorize';
 import DetailRows, { DetailRow } from '@screens/Swap/components/DetailRows';
 import NymNote from '@screens/Swap/components/NymNote';
 import Avatar, { avatarCategoryOf } from '@ui/widgets/Avatar';
+import Tag from '@ui/widgets/Tag';
 import {
   ADDRESS_KIND_KEY,
   isPublicKind,
@@ -28,6 +29,7 @@ import { fiatQuote } from '@app/price/fiatQuote';
 import { formatAmount, formatFiat } from '@app/utils/formatAmount';
 import { sendPermit } from '@app/walletBackend/transforms/sendPermit';
 import { namesRecipient } from '@app/uris/recheckZnsContact';
+import { otherWalletOf } from '@app/services/savedAddress';
 import { GlobalConst, Route, ProposalPoolsType } from '@app/AppState';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -66,6 +68,9 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
     defaultUnifiedAddress,
     server,
     addressBook,
+    wallets,
+    walletId,
+    walletChainName,
   } = context;
   const { colors } = useTheme();
   const t = (key: string) => translate(key) as string;
@@ -111,7 +116,17 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
     : zcashBook.find(entry => !!entry.znsAlias && entry.address === to.to);
   const kind = useAddressKind(to.to);
   const kindText = kind === 'unknown' ? '' : t(ADDRESS_KIND_KEY[kind]);
-  const who = contact?.label ?? (to.znsAlias || '');
+  /** Another of the user's wallets, by the address it offers the others; a name reached through ZNS is not one. */
+  const other = to.znsAlias
+    ? { kind: 'none' as const }
+    : otherWalletOf(
+        wallets,
+        walletId,
+        walletChainName || server.chainName,
+        to.to,
+      );
+  const walletName = other.kind === 'wallet' ? other.wallet.name : '';
+  const who = contact?.label ?? (to.znsAlias || walletName);
 
   const close = () => {
     if (navigation.canGoBack()) {
@@ -156,6 +171,8 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
       category={avatarCategoryOf(to.znsAlias)}
       size="lg"
     />
+  ) : walletName ? (
+    <Avatar kind="wallet" size="lg" />
   ) : (
     <Avatar kind="icon" icon={ArrowUpIcon} size="lg" />
   );
@@ -251,6 +268,15 @@ const Confirm: React.FunctionComponent<ConfirmProps> = ({
             kindText
           )}
         </Text>
+        {!!walletName && (
+          <View style={{ marginTop: space8 }}>
+            <Tag testID="send.confirm.wallet" tone="viewOnly">
+              {contact
+                ? t('send.wallet-tag').replace('{name}', walletName)
+                : t('send.own-wallet')}
+            </Tag>
+          </View>
+        )}
         <Text
           testID="send.confirm.amount"
           variant="balance"

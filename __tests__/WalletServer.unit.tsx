@@ -12,7 +12,7 @@ import {
   SelectServerEnum,
   TranslateType,
 } from '@app/AppState';
-import { remoteServer } from '@app/AppState/types/ServerType';
+import { offlineServer, remoteServer } from '@app/AppState/types/ServerType';
 import WalletServer from '@screens/Server/WalletServer';
 import { defaultServer } from '@app/services/serverPicking';
 import SettingsFileImpl from '@app/services/SettingsFileImpl';
@@ -46,7 +46,11 @@ const en = require('../app/translations/en.json');
 const translate = (key: string): TranslateType =>
   key.split('.').reduce((o, k) => o?.[k], en) ?? key;
 
-const mount = (setServerOption: jest.Mock, forWallet = '') => {
+const mount = (
+  setServerOption: jest.Mock,
+  forWallet = '',
+  over: Partial<typeof defaultAppContextLoaded> = {},
+) => {
   const navigation = {
     navigate: jest.fn(),
     goBack: jest.fn(),
@@ -67,6 +71,7 @@ const mount = (setServerOption: jest.Mock, forWallet = '') => {
         walletChainName: ChainNameEnum.mainChainName,
         netInfo: { ...defaultAppContextLoaded.netInfo, isConnected: true },
         setServerOption,
+        ...over,
         walletId: 'w1',
         wallets: ['w1', 'w2'].map((id, i) => ({
           id,
@@ -160,4 +165,20 @@ test('Tests that a server picked for another wallet is kept in its meta without 
     SelectServerEnum.auto,
   );
   expect(setServerOption).not.toHaveBeenCalled();
+});
+
+test('Tests that a wallet on a network with no default server leaves Offline through a typed server', async () => {
+  const setServerOption = jest.fn().mockResolvedValue({ kind: 'ok' });
+  mount(setServerOption, '', {
+    server: offlineServer(ChainNameEnum.regtestChainName),
+    walletChainName: ChainNameEnum.regtestChainName,
+  });
+  const checked = () =>
+    screen.getByTestId('server.offline').props.accessibilityState?.checked;
+  expect(checked()).toBe(true);
+  await act(async () => {
+    fireEvent.press(screen.getByTestId('server.offline'));
+  });
+  expect(setServerOption).not.toHaveBeenCalled();
+  expect(checked()).toBe(false);
 });

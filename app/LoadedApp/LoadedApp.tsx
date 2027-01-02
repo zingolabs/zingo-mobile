@@ -32,11 +32,9 @@ import {
 
 import WalletBackend from '@app/walletBackend';
 import {
-  changeServer,
   claimClient,
   doSave,
   isWalletAddress,
-  loadExistingWallet,
   loadWallet,
   deleteWallet,
   createNewWallet,
@@ -113,7 +111,6 @@ import Toast from 'react-native-toast-message';
 import { FullWindowOverlay } from 'react-native-screens';
 import { ACTION_SNACKBAR_MS, toastConfig } from '@ui/widgets/toastConfig';
 import { MASK } from '@ui/widgets/PrivateAmount';
-import { RPCSeedType } from '@app/walletBackend/types/RPCSeedType';
 import Launching from '@screens/Launching';
 import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
 import {
@@ -148,6 +145,7 @@ import {
 } from '@app/services/serverHealthMonitor';
 import { defaultServer, probeUri } from '@app/services/serverPicking';
 import { spendInFlight } from '@app/walletBackend/utils/syncBracket';
+import { moveWalletServer } from '@app/services/moveWalletServer';
 import { WalletNavigator } from '@app/navigation/WalletNavigator';
 import TooltipHost from '@ui/widgets/TooltipHost';
 import SpotlightTourOverlay from '@ui/widgets/SpotlightTourOverlay';
@@ -160,7 +158,6 @@ import {
 import type { SwapDepositArgs } from '@app/walletBackend';
 import { RPCSyncStatusType } from '@app/walletBackend/types/RPCSyncStatusType';
 import { rescanStep } from '@app/walletBackend/utils/syncProgress';
-import { RPCUfvkType } from '@app/walletBackend/types/RPCUfvkType';
 import {
   INITIAL_MIXNET_VIEW,
   MixnetView,
@@ -199,6 +196,8 @@ import type {
 import { forgetWallet } from '@app/services/WalletLocalData';
 import type { FfiResult } from '@app/walletBackend';
 import { writeSavedBalance } from '@app/services/savedBalance';
+import { pickSavedAddress } from '@app/services/savedAddress';
+import { SwapStore } from '@app/swap/SwapStore';
 import { isZnsAlias } from '@app/uris/znsName';
 import {
   leaveHandoff,
@@ -751,6 +750,9 @@ export class LoadedAppClass extends Component<
   health: ServerHealthMonitor;
   appstate: NativeEventSubscription;
   unsubscribeNetInfo: NetInfoSubscription;
+  unsubscribeSwaps: () => void = () => {};
+  /** The address last saved for the other wallets to offer, '' before any. */
+  savedAddress: string = '';
   /** The shared book as on file, which the screens read joined to the open wallet's tags. */
   contacts: AddressBookFileClass[];
   constructor(props: LoadedAppClassProps) {
@@ -927,6 +929,7 @@ export class LoadedAppClass extends Component<
   }
 
   componentDidMount = async () => {
+    this.unsubscribeSwaps = SwapStore.subscribe(() => this.saveOwnAddress());
     this.publishReportState();
     await this.refreshWallets();
     this.arrive();
@@ -1341,6 +1344,7 @@ export class LoadedAppClass extends Component<
         console.log(`Error removing listener ${name}`, e);
       }
     };
+    this.unsubscribeSwaps();
     safeRemove(this.appstate, 'appstate');
     safeRemove(this.unsubscribeNetInfo, 'netInfo');
   };
@@ -1686,7 +1690,7 @@ export class LoadedAppClass extends Component<
   ) => {
     if (!isEqual(this.state.addresses, addresses)) {
       //const start = Date.now();
-      this.setState({ addresses });
+      this.setState({ addresses }, this.saveOwnAddress);
     }
     if (addresses.length > 0) {
       // the last Unified Address created.
@@ -1701,6 +1705,33 @@ export class LoadedAppClass extends Component<
       }
     } else {
       this.setState({ defaultUnifiedAddress: '' });
+    }
+  };
+
+  /** Saves the open wallet's newest unified address no swap made, which the other wallets offer as a recipient. */
+  saveOwnAddress = async (): Promise<void> => {
+    if (this.state.switching.kind === 'opening') {
+      return;
+    }
+    const walletId = this.state.walletId;
+    const unified = (this.state.addresses ?? []).filter(
+      (a): a is UnifiedAddressClass => a.addressKind === AddressKindEnum.u,
+    );
+    const pick = pickSavedAddress(
+      unified,
+      new Set(await SwapStore.madeAddressesFor(walletId)),
+    );
+    const known =
+      this.savedAddress ||
+      this.state.wallets.find(w => w.id === walletId)?.meta.savedAddress;
+    if (pick.kind === 'none' || pick.address === known) {
+      return;
+    }
+    const written = await updateWalletMeta(walletId, {
+      savedAddress: pick.address,
+    });
+    if (written.ok) {
+      this.savedAddress = pick.address;
     }
   };
 
@@ -1830,80 +1861,59 @@ export class LoadedAppClass extends Component<
     selectServer: SelectServerEnum,
     toast: boolean,
   ): Promise<SetServerResult> => {
-    // The server is changing — stop the ongoing sync tasks before touching
-    // anything else.
+    // The wallet moves to the new server in place: zingolib connects to it
+    // first and only then leaves the old one, restarting a running sync
+    // there. A server that does not answer changes nothing, so there is
+    // nothing to put back; only Automatic reopens the wallet on it. Offline
+    // is the empty uri: the wallet lets go of its server.
+    const moved = await moveWalletServer({
+      walletId: this.state.walletId,
+      from: this.state.server,
+      to: value,
+      mode: selectServer,
+      spending: spendInFlight(),
+      stopSync: () => this.rpc.clearTimers(),
+    });
+
+    if (moved.kind === 'error') {
+      if (moved.reopened) {
+        this.rpc.walletReopened();
+        await this.rpc.configure();
+      }
+      if (toast) {
+        this.addLastSnackbar(
+          `${this.state.translate('loadedapp.readingwallet-error')} ${nativeUri(value)}`,
+        );
+      }
+      return {
+        kind: 'error',
+        message: Utils.humanizeChainTokens(moved.message, this.state.translate),
+      };
+    }
+
+    // What was read and shown belongs to the server being left.
     await this.rpc.clearTimers();
     this.setSyncingStatus({} as RPCSyncStatusType);
     this.keepAwake(false);
-
-    // The wallet's network never changes: open it on the new server.
-    const result = await loadExistingWallet(
-      nativeUri(value),
-      value.chainName,
-      DEFAULT_PERFORMANCE_LEVEL,
-      GlobalConst.minConfirmations.toString(),
-    );
-
-    let openError: string | null = null;
-    if (!result.ok) {
-      openError = result.error.message;
-    } else if (!result.value) {
-      openError = 'loadExistingWallet returned empty';
-    } else {
-      try {
-        // `resultJson` may carry an `error` field for watch-only wallets,
-        // which is actually fine — we treat it as success.
-        const resultJson: RPCSeedType & RPCUfvkType = JSON.parse(result.value);
-        if (resultJson.error) {
-          openError = String(resultJson.error);
-        }
-      } catch (e) {
-        openError = (e as Error).message ?? 'JSON parse error';
-      }
-    }
-
-    if (openError === null) {
-      // Success path.
-      if (toast && value.kind === 'remote') {
-        this.addLastSnackbar(
-          `${this.state.translate('loadedapp.readingwallet')} ${value.uri}`,
-        );
-      }
-      await SettingsFileImpl.writeServer(value, selectServer);
-      this.setState({
-        server: value,
-        selectServer: selectServer,
-      });
-      // Propagate the new server into WalletBackend so sub-services
-      // (DataService etc.) stop using the URI captured at construction.
-      this.rpc.setServer(value);
+    if (moved.kind === 'reopened') {
       this.rpc.walletReopened();
-      this.watchServer(value, selectServer);
-      await this.rpc.clearTimers();
-      await this.rpc.configure();
-      return { kind: 'ok' };
     }
-
-    // Same chain but wallet open failed (RPC blip, network, JSON parse).
-    // Restore the previous server and surface the error to the caller via
-    // the result. NO navigation — the previous heavy-handed jump to
-    // Seed/Ufvk on any RPC blip was the root cause of the "Settings save
-    // sometimes doesn't apply" reports.
-    const oldSettings = await SettingsFileImpl.readSettings();
-    await changeServer(nativeUri(oldSettings.server));
-    this.setState({
-      server: oldSettings.server,
-      selectServer: oldSettings.selectServer,
-    });
-    if (toast) {
+    if (toast && value.kind === 'remote') {
       this.addLastSnackbar(
-        `${this.state.translate('loadedapp.readingwallet-error')} ${nativeUri(value)}`,
+        `${this.state.translate('loadedapp.readingwallet')} ${value.uri}`,
       );
     }
-    return {
-      kind: 'error',
-      message: Utils.humanizeChainTokens(openError, this.state.translate),
-    };
+    await SettingsFileImpl.writeServer(value, selectServer);
+    this.setState({
+      server: value,
+      selectServer: selectServer,
+    });
+    // Propagate the new server into WalletBackend so sub-services
+    // (DataService etc.) stop using the URI captured at construction.
+    this.rpc.setServer(value);
+    this.watchServer(value, selectServer);
+    await this.rpc.configure();
+    return { kind: 'ok' };
   };
 
   setServerHealth = (serverHealth: ServerHealthView) => {
@@ -2809,7 +2819,10 @@ export class LoadedAppClass extends Component<
             enabled={this.state.flipToHide}
             onFlip={this.toggleFlipHidden}
           />
-          <SwapServiceProvider chainName={this.state.walletChainName}>
+          <SwapServiceProvider
+            chainName={this.state.walletChainName}
+            offline={this.state.server.kind === 'offline'}
+          >
             <PriceTrafficDriver />
             <SwapExpiryNotice />
             <GestureHandlerRootView>
