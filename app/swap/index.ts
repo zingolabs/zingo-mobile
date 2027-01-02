@@ -35,6 +35,7 @@ export type { SentPaymentType } from './saleDeposits';
 export {
   DepositAfterDeshieldError,
   heldDeshield,
+  recordDeshieldTxId,
 } from './depositAfterDeshield';
 export { NEAR_NO_REFUND_USD, nearRefusesSmallRefunds } from './nearSmallSwap';
 export type { SwapPrefillType } from './types/SwapPrefillType';

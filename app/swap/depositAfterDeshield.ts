@@ -1,3 +1,6 @@
+import { BroadcastStatusEnum } from './enums/BroadcastStatusEnum';
+import { SwapRecordType } from './types/SwapRecordType';
+
 /**
  * A sale's deposit that zingolib holds after its deshield: the deshield went
  * out and the vault payment did not. zingolib keeps the payment in memory
@@ -27,6 +30,17 @@ export function depositAfterDeshieldError(
   const kind = /waits to resume/i.test(message) ? 'pending' : 'failed';
   const deshieldTxId = message.match(/deshield ([0-9a-f]{64})/i)?.[1];
   return new DepositAfterDeshieldError(message, kind, deshieldTxId);
+}
+
+/** The deshield of a sale whose deposit stopped after it, when this one did. */
+export function recordDeshieldTxId(
+  record: Pick<SwapRecordType, 'broadcast'>,
+): string | undefined {
+  const { broadcast } = record;
+  return broadcast?.status === BroadcastStatusEnum.PendingBroadcast &&
+    !broadcast.txId
+    ? broadcast.allTxIds?.[0]
+    : undefined;
 }
 
 /**

@@ -132,3 +132,32 @@ describe('a swap in progress on a hash', () => {
     ).toBe(false);
   });
 });
+
+const halfPaid = {
+  status: BroadcastStatusEnum.PendingBroadcast,
+  allTxIds: ['deshield-txid'],
+};
+
+test('Tests that a sale stays when its deshield went out and its vault payment did not', () => {
+  expect(
+    canRemoveSwap(
+      inbound({
+        direction: SwapDirectionEnum.Outbound,
+        status: SwapStatusEnum.PendingDeposit,
+        broadcast: halfPaid,
+      }),
+    ),
+  ).toBe(false);
+});
+
+test('Tests that an expired sale stays when its deshield went out', () => {
+  expect(
+    canRemoveSwap(
+      inbound({
+        direction: SwapDirectionEnum.Outbound,
+        status: SwapStatusEnum.Expired,
+        broadcast: halfPaid,
+      }),
+    ),
+  ).toBe(false);
+});
