@@ -144,9 +144,9 @@ const ServerHealthSheet: React.FC = () => {
     }
   };
 
-  const chooseOther = () => {
+  const leaveTo = (target: Parameters<typeof navigateWallet>[0]) => {
     dismiss();
-    setTimeout(() => navigateWallet({ screen: Route.Server }), 0);
+    setTimeout(() => navigateWallet(target), 0);
   };
 
   return (
@@ -207,7 +207,11 @@ const ServerHealthSheet: React.FC = () => {
             selectServer === SelectServerEnum.auto
               ? 'server.automatic'
               : 'server-health.manual',
-          )} · ${t(`server-health.${level}-sub`)}`}
+          )} · ${t(
+            serverHealth.syncStopped
+              ? 'server-health.stopped-sub'
+              : `server-health.${level}-sub`,
+          )}`}
         </Text>
         <Pressable
           kind="link"
@@ -316,8 +320,17 @@ const ServerHealthSheet: React.FC = () => {
           variant={offer.kind === 'none' ? 'primary' : 'text'}
           disabled={busy}
           title={t('server-health.other')}
-          onPress={chooseOther}
+          onPress={() => leaveTo({ screen: Route.Server })}
         />
+        {serverHealth.syncStopped && (
+          <Button
+            testID="server-health.rescan"
+            variant="text"
+            disabled={busy}
+            title={t('sync.rescan-acc')}
+            onPress={() => leaveTo({ screen: Route.SyncReport })}
+          />
+        )}
       </View>
     </AppSheetModal>
   );

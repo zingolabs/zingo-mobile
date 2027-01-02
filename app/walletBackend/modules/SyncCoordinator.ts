@@ -37,6 +37,10 @@ import {
 export const lacksIndexer = (rejection: unknown): boolean =>
   toFfiError(rejection).code === 'Offline';
 
+/** Whether a poll rejection reports a sync session that ended in failure. */
+export const sessionFailed = (rejection: unknown): boolean =>
+  ['Sync', 'Panic'].includes(toFfiError(rejection).code);
+
 export class SyncCoordinator {
   config: WalletBackendConfig;
   dataService: DataService;
@@ -220,6 +224,7 @@ export class SyncCoordinator {
       this.config.keepAwake(true);
 
       if (fullRescan) {
+        this.config.onSyncSession?.({ kind: 'restarted' });
         await this.clearTimers();
         this.config.onValueTransfersChanged([], 0);
         this.config.onMessagesChanged([], 0);
@@ -342,6 +347,10 @@ export class SyncCoordinator {
         this.config.keepAwake(scanInProgress(ss));
       }
 
+      this.config.onSyncSession?.({
+        kind: 'scanned',
+        blocks: ss.total_blocks_scanned ?? 0,
+      });
       // store SyncStatus object for a new screen
       this.config.onSyncStatusChanged(ss as RPCSyncStatusType);
     } catch (error) {
@@ -378,6 +387,9 @@ export class SyncCoordinator {
       if (
         returnPoll.toLowerCase().startsWith('sync task has not been launched')
       ) {
+        if (this.config.syncStopped?.()) {
+          return;
+        }
         console.log('SYNC POLL -> RUN SYNC', returnPoll);
         setTimeout(async () => {
           await this.refreshSync();
@@ -425,6 +437,7 @@ export class SyncCoordinator {
         this.config.keepAwake(true);
       }
 
+      this.config.onSyncSession?.({ kind: 'completed' });
       console.log('SYNC POLL', sp);
 
       console.log('SYNC POLL -> FETCH STATUS');
@@ -434,6 +447,13 @@ export class SyncCoordinator {
     } catch (error) {
       console.log(`Critical Error sync poll ${error}`);
       this.config.onError(`Error sync poll: ${error}`);
+      if (sessionFailed(error)) {
+        this.config.onSyncSession?.({
+          kind: 'failed',
+          error: String(error),
+          at: Date.now(),
+        });
+      }
     } finally {
       this.fetchSyncPollLock = false;
     }

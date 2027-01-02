@@ -9,7 +9,11 @@ import {
 import { RPCSyncStatusType } from '@app/walletBackend/types/RPCSyncStatusType';
 import { RPCPerformanceLevelEnum } from '@app/walletBackend/enums/RPCPerformanceLevelEnum';
 import { MixnetTransportView } from '@app/walletBackend/transforms/mixnetView';
-import { ProbeAnswer, SyncLaunch } from '@app/services/serverHealth';
+import {
+  ProbeAnswer,
+  SyncLaunch,
+  SyncSession,
+} from '@app/services/serverHealth';
 
 // Every sub-service shares one reference to this config.
 export type WalletBackendConfig = {
@@ -29,6 +33,10 @@ export type WalletBackendConfig = {
   onError: (error: string) => void;
   /** Each sync launch, launched or failed. */
   onSyncLaunch?: (launch: SyncLaunch) => void;
+  /** Each sync session that failed, scanned, ended or started over. */
+  onSyncSession?: (session: SyncSession) => void;
+  /** Whether the sync sessions kept failing and none is to be launched. */
+  syncStopped?: () => boolean;
   /** Each direct answer of the server, or its failure. */
   onServerAnswer?: (uri: string, answer: ProbeAnswer) => void;
   onMixnetViewChanged: (view: MixnetTransportView) => void;

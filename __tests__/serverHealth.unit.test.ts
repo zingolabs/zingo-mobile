@@ -4,10 +4,15 @@ import {
   INITIAL_SERVER_HEALTH,
   ProbeAnswer,
   ServerHealthState,
+  SESSION_RUN,
+  SESSION_STOP_MS,
+  SESSION_STOP_RUN,
   SLOW_RUN,
+  SyncSession,
   UNUSABLE_RUN,
   recordAnswer,
   recordSyncLaunch,
+  recordSyncSession,
   upToDate,
 } from '@app/services/serverHealth';
 
@@ -90,4 +95,81 @@ test('Tests that a server more than five blocks behind the tip counts its gap, a
   expect(blocksBehind(990, 1000)).toBe(10);
   expect(blocksBehind(995, 1000)).toBe(0);
   expect(blocksBehind(0, 1000)).toBe(0);
+});
+
+const failedAt = (at: number): SyncSession => ({
+  kind: 'failed',
+  error: 'wallet height is ahead of the chain',
+  at,
+});
+
+const sessions = (
+  events: SyncSession[],
+  from: ServerHealthState = after([fast]),
+) => events.reduce(recordSyncSession, from);
+
+/** Six failed sessions, the last one SESSION_STOP_MS after the first. */
+const stopping = Array.from({ length: SESSION_STOP_RUN }, (_, i) =>
+  failedAt((i * SESSION_STOP_MS) / (SESSION_STOP_RUN - 1)),
+);
+
+test('Tests that the server is unusable when two sync sessions fail in a row while it answers', () => {
+  expect(sessions([failedAt(0)]).level).toBe('ok');
+  const state = sessions(Array(SESSION_RUN).fill(failedAt(0)));
+  expect(state.level).toBe('unusable');
+  expect(state.lastError).toBe('wallet height is ahead of the chain');
+});
+
+test('Tests that the next launch keeps the server unusable when the sessions fail', () => {
+  const state = recordSyncLaunch(
+    sessions(Array(SESSION_RUN).fill(failedAt(0))),
+    { kind: 'launched' },
+  );
+  expect(state.level).toBe('unusable');
+});
+
+test('Tests that the count of failed sessions starts again when the wallet scans a block', () => {
+  const state = sessions([
+    { kind: 'scanned', blocks: 10 },
+    failedAt(0),
+    failedAt(1),
+    { kind: 'scanned', blocks: 11 },
+  ]);
+  expect(state.sessionFailures).toBe(0);
+  expect(state.level).toBe('ok');
+});
+
+test('Tests that the count of failed sessions holds when the scanned blocks are the same', () => {
+  const state = sessions([
+    { kind: 'scanned', blocks: 10 },
+    failedAt(0),
+    failedAt(1),
+    { kind: 'scanned', blocks: 10 },
+  ]);
+  expect(state.level).toBe('unusable');
+});
+
+test('Tests that the sync stops when six sessions fail in a row over two minutes', () => {
+  expect(sessions(stopping.slice(0, -1)).syncStopped).toBe(false);
+  expect(sessions(stopping).syncStopped).toBe(true);
+});
+
+test('Tests that the sync goes on when six sessions fail within two minutes', () => {
+  expect(sessions(Array(SESSION_STOP_RUN).fill(failedAt(0))).syncStopped).toBe(
+    false,
+  );
+});
+
+test('Tests that the sync goes on when the sessions fail on a server that gives no answer', () => {
+  expect(sessions(stopping, after([failed])).syncStopped).toBe(false);
+});
+
+test('Tests that a stopped sync holds when a session ends well, and a rescan starts it again', () => {
+  const stopped = sessions(stopping);
+  const ended = recordSyncSession(stopped, { kind: 'completed' });
+  expect(ended.syncStopped).toBe(true);
+  expect(ended.level).toBe('unusable');
+  const restarted = recordSyncSession(stopped, { kind: 'restarted' });
+  expect(restarted.syncStopped).toBe(false);
+  expect(restarted.level).toBe('ok');
 });

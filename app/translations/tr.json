@@ -1226,6 +1226,7 @@
     "slow-sub": "Yanıtlar 2 saniyeyi aşıyor.",
     "down-sub": "Son kontrollere yanıt vermedi.",
     "unusable-sub": "Yanıt veriyor ama cüzdan bloğunun ötesine geçmiyor.",
+    "stopped-sub": "Eşitleme birkaç kez başarısız oldu ve durdu. Başka bir sunucu seçin veya cüzdanı yeniden tarayın.",
     "manual": "Elle",
     "details": "Teknik ayrıntılar",
     "send": "Durumu gönder",

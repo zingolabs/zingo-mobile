@@ -81,6 +81,8 @@ zingodisclosure@proton.me
 - Server health in the sync line, the menu and a status sheet: slow, down, or answering without
   syncing. The sheet offers the best other server it measured, never one it moved away from in this
   session. The app never changes server on its own
+- A sync session that fails twice in a row shows the server as not syncing, with the cause in the sheet. After six
+  failures over two minutes the wallet launches no more sessions until a server change or a rescan, both offered in the sheet
 - In Automatic on another server, the default server is checked every 10 minutes, and the way back is
   offered once it answers up to date
 - A wallet that cannot open because of its server offers Change server and Retry connection

@@ -1226,6 +1226,7 @@
     "slow-sub": "Las respuestas superan los 2 segundos.",
     "down-sub": "No responde a las últimas comprobaciones.",
     "unusable-sub": "Responde, pero la billetera no avanza de bloque.",
+    "stopped-sub": "La sincronización falló varias veces y se detuvo. Elige otro servidor o reescanea la billetera.",
     "manual": "Manual",
     "details": "Detalles técnicos",
     "send": "Enviar estado",

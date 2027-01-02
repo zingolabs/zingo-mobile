@@ -906,6 +906,8 @@ export class LoadedAppClass extends Component<
       onBirthdayAdjusted: this.noticeBirthdayAdjusted,
       onError: this.setLastError,
       onSyncLaunch: launch => this.health.syncLaunch(launch),
+      onSyncSession: session => this.health.syncSession(session),
+      syncStopped: () => this.health.syncStopped(),
       onServerAnswer: (uri, answer) => this.health.answer(uri, answer),
       onMixnetViewChanged: this.setMixnetView,
       mixnetSupported: true,
