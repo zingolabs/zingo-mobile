@@ -23,6 +23,7 @@ import {
 } from '@app/AppState';
 import AddressBookFileImpl from '@app/services/AddressBookFileImpl';
 import { ContextAppLoaded, useSwapRecords, useSwapService } from '@app/context';
+import { useCanSwap } from '@app/hooks/useCanSwap';
 import {
   SwapDirectionEnum,
   buildSwapKitTrackerUrl,
@@ -90,13 +91,12 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
     addressBook,
     setAddressBook,
     addLastSnackbar,
-    readOnly,
     zecPrice,
-    server,
   } = useContext(ContextAppLoaded);
   const saveSheetRef = useRef<BottomSheetModal>(null);
   const { colors } = useTheme();
   const swapService = useSwapService();
+  const canSwap = useCanSwap();
   const records = useSwapRecords();
   const record = useSwapRecord(recordId);
   const nowMs = useNowMs();
@@ -226,7 +226,6 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
           c.address === outsideAddress,
       )
     : undefined;
-  const canSwap = !readOnly && server.kind === 'remote' && !!swapService;
   /** A new swap the same way with the same coin, to or from that contact; the amount is left to the user. */
   const swapMore = () =>
     navigation.navigate(
@@ -413,7 +412,7 @@ const SwapDetail: React.FunctionComponent<SwapDetailProps> = ({
               onPress={() => removeSwap(record)}
             />
           )}
-          {(expired || outcome === 'failed') && (
+          {canSwap && (expired || outcome === 'failed') && (
             <Button
               testID="swap.detail.new-quote"
               variant="primary"

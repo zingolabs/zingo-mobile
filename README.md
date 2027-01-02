@@ -30,7 +30,8 @@ zingodisclosure@proton.me
 - Mainnet, Testnet and Regtest, fixed when the wallet is created; a server on another network is caught
   on opening, with a switch to the right one
 - Offline mode: create or restore a wallet with no server, and sync once one is chosen. No swap is quoted or tracked
-  while the wallet is Offline
+  while the wallet is Offline, and a swap in progress says it waits for a server. A sale whose deshield went out cannot be
+  deleted until its vault payment is sent
 - Seed backup flow (the words, a check that they are on paper, three words to confirm), with a reminder
   in History until it is done; a restored wallet counts as backed up
 - Seed phrase and viewing key screens, behind device authentication

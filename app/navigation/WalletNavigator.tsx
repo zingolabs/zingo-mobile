@@ -7,7 +7,8 @@ import {
 } from '@react-navigation/bottom-tabs';
 
 import { Route } from '@app/AppState';
-import { ContextAppLoaded, useSwapService } from '@app/context';
+import { ContextAppLoaded } from '@app/context';
+import { useCanSwap } from '@app/hooks/useCanSwap';
 import { AppDrawerParamList, HomeTabParamList } from '@app/types';
 import CustomTabBar from './CustomTabBar';
 import { skipExitingWithScreen } from './screenLayout';
@@ -129,7 +130,7 @@ const renderTabBar = (props: BottomTabBarProps) => <CustomTabBar {...props} />;
 // swap service, which exists on mainnet alone.
 function HomeTabs() {
   const { readOnly, server } = useContext(ContextAppLoaded);
-  const swapService = useSwapService();
+  const canSwap = useCanSwap();
   return (
     <Tab.Navigator
       detachInactiveScreens={true}
@@ -144,9 +145,7 @@ function HomeTabs() {
         <Tab.Screen name={Route.Send} component={Send} />
       )}
       <Tab.Screen name={Route.Receive} component={Receive} />
-      {!readOnly && server.kind === 'remote' && !!swapService && (
-        <Tab.Screen name={Route.Swap} component={Swap} />
-      )}
+      {canSwap && <Tab.Screen name={Route.Swap} component={Swap} />}
     </Tab.Navigator>
   );
 }

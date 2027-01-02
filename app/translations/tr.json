@@ -850,6 +850,7 @@
     "deposit-unsent-expired": "Bu takasın ayrıldığı fiyat teklifinin süresi doldu ve hiçbir şey gönderilmedi. Bugünkü fiyattan takas için yeni bir teklif alın.",
     "deposit-other-held": "Başka bir satışın depozitosu yarıda kaldı ve cüzdan, tamamlanana kadar ödemesini tutuyor. Önce o satışı yeniden deneyin ya da serbest bırakmak için uygulamayı yeniden başlatın.",
     "deposit-retry": "Depozitoyu yeniden dene",
+    "offline-note": "Bu cüzdan çevrimdışı. Bu takasa devam etmek için bir sunucu seçin.",
     "qr-carries-amount": "QR kodda adres ve tam tutar var",
     "qr-carries-memo": "QR kodda adres, tutar ve not var",
     "routes-needs-memo": "Not gerektirir. Borsalar bunu ekleyemez.",

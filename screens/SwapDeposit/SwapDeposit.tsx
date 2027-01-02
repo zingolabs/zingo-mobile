@@ -16,6 +16,7 @@ import {
   DepositAfterDeshieldError,
   SwapDirectionEnum,
   SwapStatusEnum,
+  canRemoveSwap,
   canResendSale,
   depositDeadlineMs,
   heldDeshield,
@@ -40,6 +41,7 @@ import { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { useSwapRecord } from '@screens/Swap/useSwapRecord';
 import { useRemoveSwap } from '@screens/Swap/useRemoveSwap';
 import { useAuthorize } from '@app/hooks/useAuthorize';
+import { useCanSwap } from '@app/hooks/useCanSwap';
 
 type SwapDepositProps = NativeStackScreenProps<
   AppDrawerParamList,
@@ -72,6 +74,7 @@ const SwapDeposit: React.FunctionComponent<SwapDepositProps> = ({
   const [retrying, setRetrying] = useState<boolean>(false);
   const sentSheetRef = useRef<BottomSheetModal>(null);
   const authorize = useAuthorize();
+  const canSwap = useCanSwap();
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), 30_000);
@@ -217,40 +220,44 @@ const SwapDeposit: React.FunctionComponent<SwapDepositProps> = ({
         onClose={() => leaveFlow(navigation)}
         footer={
           <ButtonStack>
-            <Button
-              testID="swap.deposit.remove"
-              variant="dangerText"
-              title={translate('swap.delete') as string}
-              disabled={retrying}
-              onPress={() => removeSwap(record)}
-            />
+            {canRemoveSwap(record, nowMs) && (
+              <Button
+                testID="swap.deposit.remove"
+                variant="dangerText"
+                title={translate('swap.delete') as string}
+                disabled={retrying}
+                onPress={() => removeSwap(record)}
+              />
+            )}
             {resendable ? (
               <Button
                 testID="swap.deposit.retry"
                 variant="nym"
                 title={translate('swap.deposit-retry') as string}
                 busy={retrying}
-                disabled={retrying}
+                disabled={retrying || !canSwap}
                 onPress={onRetry}
               />
             ) : (
-              <Button
-                testID="swap.deposit.new-quote"
-                variant="primary"
-                title={translate('swap.get-new-quote') as string}
-                onPress={() =>
-                  navigation.navigate(
-                    Route.Home,
-                    {
-                      screen: Route.Swap,
-                      params: {
-                        prefill: prefillFromRecord(record, Date.now()),
+              canSwap && (
+                <Button
+                  testID="swap.deposit.new-quote"
+                  variant="primary"
+                  title={translate('swap.get-new-quote') as string}
+                  onPress={() =>
+                    navigation.navigate(
+                      Route.Home,
+                      {
+                        screen: Route.Swap,
+                        params: {
+                          prefill: prefillFromRecord(record, Date.now()),
+                        },
                       },
-                    },
-                    { pop: true },
-                  )
-                }
-              />
+                      { pop: true },
+                    )
+                  }
+                />
+              )
             )}
           </ButtonStack>
         }
@@ -269,6 +276,16 @@ const SwapDeposit: React.FunctionComponent<SwapDepositProps> = ({
             ? (translate('swap.deposit-other-held') as string)
             : undefined}
         </Banner>
+        {!canSwap && (
+          <Text
+            testID="swap.deposit.offline"
+            variant="caption"
+            tone="muted"
+            style={{ marginTop: space8 }}
+          >
+            {translate('swap.offline-note') as string}
+          </Text>
+        )}
         {resendable && failure.kind === 'failed' && (
           <ErrorDetails
             subject={translate('swap.deposit-unsent-title') as string}
@@ -300,6 +317,7 @@ const SwapDeposit: React.FunctionComponent<SwapDepositProps> = ({
               testID="swap.deposit.sent"
               variant="primary"
               title={translate('swap.deposit-sent') as string}
+              disabled={!canSwap}
               onPress={() => sentSheetRef.current?.present()}
             />
             <Text
@@ -307,7 +325,11 @@ const SwapDeposit: React.FunctionComponent<SwapDepositProps> = ({
               tone="muted"
               style={{ textAlign: 'center' }}
             >
-              {translate('swap.deposit-leave-note') as string}
+              {
+                translate(
+                  canSwap ? 'swap.deposit-leave-note' : 'swap.offline-note',
+                ) as string
+              }
             </Text>
           </View>
         )

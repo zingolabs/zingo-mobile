@@ -16,6 +16,7 @@ import {
 } from '@app/swap';
 import Utils from '@app/utils';
 import { leaveFlow } from '@app/navigation/navigate';
+import { useCanSwap } from '@app/hooks/useCanSwap';
 import { useShieldFunds } from '@app/hooks/useShieldFunds';
 import Text from '@ui/primitives/Text';
 import Button from '@ui/primitives/Button';
@@ -54,6 +55,7 @@ const SwapResult: React.FunctionComponent<SwapResultProps> = ({
   const record = useSwapRecord(recordId);
   const shield = useShieldFunds(context);
 
+  const canSwap = useCanSwap();
   const home = useCallback(() => leaveFlow(navigation), [navigation]);
   const swapAgain = useCallback(
     () =>
@@ -245,12 +247,14 @@ const SwapResult: React.FunctionComponent<SwapResultProps> = ({
               title={translate('swap.close') as string}
               onPress={home}
             />
-            <Button
-              testID="swap.result.retry"
-              variant="primary"
-              title={translate('swap.result-try-again') as string}
-              onPress={swapAgain}
-            />
+            {canSwap && (
+              <Button
+                testID="swap.result.retry"
+                variant="primary"
+                title={translate('swap.result-try-again') as string}
+                onPress={swapAgain}
+              />
+            )}
           </ButtonStack>
         }
       >
@@ -384,12 +388,14 @@ const SwapResult: React.FunctionComponent<SwapResultProps> = ({
               title={translate('swap.close') as string}
               onPress={home}
             />
-            <Button
-              testID="swap.result.retry"
-              variant="primary"
-              title={translate('swap.result-try-again') as string}
-              onPress={swapAgain}
-            />
+            {canSwap && (
+              <Button
+                testID="swap.result.retry"
+                variant="primary"
+                title={translate('swap.result-try-again') as string}
+                onPress={swapAgain}
+              />
+            )}
           </ButtonStack>
         }
       >
