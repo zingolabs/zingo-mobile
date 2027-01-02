@@ -79,7 +79,8 @@ zingodisclosure@proton.me
 - Automatic, from a list, custom (with a test that shows each step) or offline, chosen per wallet. Zingo's
   zingod servers (zec.global, testnet.zec.global) are recommended on the main screen
 - A server chosen for the open wallet, or Offline, takes over in place: the wallet stays open, the sync restarts
-  on the new server, and one that does not answer leaves the wallet where it was. A wallet on a network with no
+  on the new server, and one that does not answer leaves the wallet where it was. Automatic is kept even when the default
+  server does not answer: the wallet reopens on it and syncs once it does. A wallet on a network with no
   default server (regtest) leaves Offline by typing a custom one
 - Live list from the community registry ([hosh.zec.rocks](https://hosh.zec.rocks)), without servers under
   95% uptime over 30 days, followed by the built-in servers it lacks. Each server is timed from the device, and once every one has answered or

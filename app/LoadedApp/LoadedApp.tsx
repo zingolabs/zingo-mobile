@@ -32,7 +32,6 @@ import {
 
 import WalletBackend from '@app/walletBackend';
 import {
-  changeServer,
   claimClient,
   doSave,
   isWalletAddress,
@@ -146,6 +145,7 @@ import {
 } from '@app/services/serverHealthMonitor';
 import { defaultServer, probeUri } from '@app/services/serverPicking';
 import { spendInFlight } from '@app/walletBackend/utils/syncBracket';
+import { moveWalletServer } from '@app/services/moveWalletServer';
 import { WalletNavigator } from '@app/navigation/WalletNavigator';
 import TooltipHost from '@ui/widgets/TooltipHost';
 import SpotlightTourOverlay from '@ui/widgets/SpotlightTourOverlay';
@@ -1862,11 +1862,22 @@ export class LoadedAppClass extends Component<
     // The wallet moves to the new server in place: zingolib connects to it
     // first and only then leaves the old one, restarting a running sync
     // there. A server that does not answer changes nothing, so there is
-    // nothing to put back. Offline is the empty uri: the wallet lets go of
-    // its server.
-    const moved = await changeServer(nativeUri(value));
+    // nothing to put back; only Automatic reopens the wallet on it. Offline
+    // is the empty uri: the wallet lets go of its server.
+    const moved = await moveWalletServer({
+      walletId: this.state.walletId,
+      from: this.state.server,
+      to: value,
+      mode: selectServer,
+      spending: spendInFlight(),
+      stopSync: () => this.rpc.clearTimers(),
+    });
 
-    if (!moved.ok) {
+    if (moved.kind === 'error') {
+      if (moved.reopened) {
+        this.rpc.walletReopened();
+        await this.rpc.configure();
+      }
       if (toast) {
         this.addLastSnackbar(
           `${this.state.translate('loadedapp.readingwallet-error')} ${nativeUri(value)}`,
@@ -1874,10 +1885,7 @@ export class LoadedAppClass extends Component<
       }
       return {
         kind: 'error',
-        message: Utils.humanizeChainTokens(
-          moved.error.message,
-          this.state.translate,
-        ),
+        message: Utils.humanizeChainTokens(moved.message, this.state.translate),
       };
     }
 
@@ -1885,6 +1893,9 @@ export class LoadedAppClass extends Component<
     await this.rpc.clearTimers();
     this.setSyncingStatus({} as RPCSyncStatusType);
     this.keepAwake(false);
+    if (moved.kind === 'reopened') {
+      this.rpc.walletReopened();
+    }
     if (toast && value.kind === 'remote') {
       this.addLastSnackbar(
         `${this.state.translate('loadedapp.readingwallet')} ${value.uri}`,
